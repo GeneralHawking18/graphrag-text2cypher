@@ -2,6 +2,7 @@ from typing import Any, Dict
 from langchain_core.language_models import BaseChatModel
 from langchain_core.prompts import ChatPromptTemplate
 from src.core.logging import logger
+from src.features.knowledge_graph.ai.agents.langgraph.chat_state import ChatGraphState
 
 CONDENSE_SYSTEM_PROMPT = (
     "Bạn viết lại câu hỏi hiện tại của người dùng thành một câu hỏi độc lập, đầy đủ ngữ cảnh, "
@@ -10,7 +11,7 @@ CONDENSE_SYSTEM_PROMPT = (
 )
 
 
-async def condense_question_node(state: Dict[str, Any], llm: BaseChatModel) -> Dict[str, Any]:
+async def condense_question_node(state: ChatGraphState, llm: BaseChatModel) -> Dict[str, Any]:
     """Node 1: Viết lại câu hỏi hiện tại thành câu hỏi độc lập dựa trên lịch sử hội thoại."""
     messages = state["messages"]
     current_question = messages[-1].content
