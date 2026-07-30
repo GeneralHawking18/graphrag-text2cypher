@@ -9,16 +9,21 @@ from src.features.knowledge_graph.infrastructure.repositories.neo4j_repository i
 
 class KGContainer(containers.DeclarativeContainer):
     """Container tiêm phụ thuộc cho Feature Knowledge Graph."""
-    
+
     # Infrastructure
     document_loader = providers.Singleton(LocalMarkdownLoader)
     graph_repository = providers.Singleton(Neo4jGraphRepository)
-    
+
     # AI Services & Extractors
     graph_extractor = providers.Singleton(GeminiGraphExtractor)
     graph_qa_service = providers.Singleton(LangchainGraphQAService)
-    ingestion_service = providers.Singleton(LangGraphIngestionService)
-    
+    ingestion_service = providers.Singleton(
+        LangGraphIngestionService,
+        document_loader=document_loader,
+        graph_extractor=graph_extractor,
+        graph_repository=graph_repository,
+    )
+
     # Use Cases
     ingest_use_case = providers.Factory(
         IngestDocumentsUseCase,
