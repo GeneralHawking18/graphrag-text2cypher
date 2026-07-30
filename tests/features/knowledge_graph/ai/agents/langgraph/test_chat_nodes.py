@@ -1,6 +1,8 @@
 from langchain_core.messages import HumanMessage, AIMessage, AIMessageChunk
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
-from src.features.knowledge_graph.ai.agents.langgraph.chat_nodes import condense_question_node
+from src.features.knowledge_graph.ai.agents.langgraph.chat_nodes import (
+    condense_question_node, generate_cypher_node, _extract_cypher,
+)
 
 
 async def test_condense_question_skips_llm_when_no_history():
@@ -22,3 +24,29 @@ async def test_condense_question_rewrites_followup_with_history():
     }
     result = await condense_question_node(state, llm=llm)
     assert result == {"standalone_question": "Kubeflow chạy trên nền tảng nào?"}
+
+
+def test_extract_cypher_strips_markdown_fence():
+    raw = "```cypher\nMATCH (n) RETURN n\n```"
+    assert _extract_cypher(raw) == "MATCH (n) RETURN n"
+
+
+def test_extract_cypher_passthrough_when_no_fence():
+    assert _extract_cypher("MATCH (n) RETURN n") == "MATCH (n) RETURN n"
+
+
+class FakeQaGraph:
+    schema = "(:Technology)-[:BUILT_ON]->(:Technology)"
+    refresh_called = False
+
+    def refresh_schema(self):
+        self.refresh_called = True
+
+
+async def test_generate_cypher_node_uses_schema_and_standalone_question():
+    llm = GenericFakeChatModel(messages=iter([AIMessageChunk(content="```cypher\nMATCH (n) RETURN n\n```")]))
+    graph = FakeQaGraph()
+    state = {"standalone_question": "Kubeflow chạy trên nền tảng nào?"}
+    result = await generate_cypher_node(state, llm=llm, graph=graph)
+    assert result == {"cypher_query": "MATCH (n) RETURN n"}
+    assert graph.refresh_called is True

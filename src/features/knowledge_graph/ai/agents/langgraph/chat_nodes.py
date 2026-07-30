@@ -1,6 +1,8 @@
+import re
 from typing import Any, Dict
 from langchain_core.language_models import BaseChatModel
 from langchain_core.prompts import ChatPromptTemplate
+from langchain_neo4j import Neo4jGraph
 from src.core.logging import logger
 from src.features.knowledge_graph.ai.agents.langgraph.chat_state import ChatGraphState
 
@@ -28,3 +30,31 @@ async def condense_question_node(state: ChatGraphState, llm: BaseChatModel) -> D
     result = await chain.ainvoke({"history": history_text, "question": current_question})
     logger.info(f"[condense_question] '{current_question}' -> '{result.content}'")
     return {"standalone_question": result.content}
+
+
+CYPHER_SYSTEM_PROMPT = (
+    "Bạn là chuyên gia Cypher cho Neo4j. Dựa vào schema đồ thị dưới đây, hãy viết MỘT câu lệnh "
+    "Cypher CHỈ ĐỌC (không dùng CREATE, MERGE, DELETE, SET, REMOVE, DROP) để trả lời câu hỏi. "
+    "Chỉ trả về câu lệnh Cypher, không giải thích thêm, không bọc trong markdown nếu không cần thiết.\n\n"
+    "Schema:\n{schema}"
+)
+
+
+def _extract_cypher(raw: str) -> str:
+    """Trích xuất câu lệnh Cypher từ chuỗi đầu vào, bỏ markdown fence nếu có."""
+    match = re.search(r"```(?:cypher)?\s*(.*?)```", raw, re.DOTALL | re.IGNORECASE)
+    return match.group(1).strip() if match else raw.strip()
+
+
+async def generate_cypher_node(state: ChatGraphState, llm: BaseChatModel, graph: Neo4jGraph) -> Dict[str, Any]:
+    """Node 2: Sinh câu lệnh Cypher từ câu hỏi độc lập, dựa trên schema đồ thị hiện tại."""
+    graph.refresh_schema()
+    prompt = ChatPromptTemplate.from_messages([
+        ("system", CYPHER_SYSTEM_PROMPT),
+        ("human", "{question}"),
+    ])
+    chain = prompt | llm
+    result = await chain.ainvoke({"schema": graph.schema, "question": state["standalone_question"]})
+    cypher = _extract_cypher(result.content)
+    logger.info(f"[generate_cypher] {cypher}")
+    return {"cypher_query": cypher}
