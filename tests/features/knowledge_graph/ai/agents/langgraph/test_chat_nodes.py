@@ -1,8 +1,10 @@
+import pytest
 from langchain_core.messages import HumanMessage, AIMessage, AIMessageChunk
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from src.features.knowledge_graph.ai.agents.langgraph.chat_nodes import (
-    condense_question_node, generate_cypher_node, _extract_cypher,
+    condense_question_node, generate_cypher_node, _extract_cypher, execute_cypher_node,
 )
+from src.features.knowledge_graph.domain.exceptions import GraphQueryError
 
 
 async def test_condense_question_skips_llm_when_no_history():
@@ -50,3 +52,30 @@ async def test_generate_cypher_node_uses_schema_and_standalone_question():
     result = await generate_cypher_node(state, llm=llm, graph=graph)
     assert result == {"cypher_query": "MATCH (n) RETURN n"}
     assert graph.refresh_called is True
+
+
+class FakeReadOnlyService:
+    def __init__(self, rows):
+        self.rows = rows
+        self.received_queries = []
+
+    async def run_read_query(self, query, parameters=None):
+        self.received_queries.append(query)
+        return self.rows
+
+
+async def test_execute_cypher_node_passes_through_read_query():
+    service = FakeReadOnlyService(rows=[{"n": "Kubeflow"}])
+    state = {"cypher_query": "MATCH (n) RETURN n"}
+    result = await execute_cypher_node(state, read_only_service=service)
+    assert result == {"query_result": [{"n": "Kubeflow"}]}
+    assert service.received_queries == ["MATCH (n) RETURN n"]
+
+
+@pytest.mark.parametrize("keyword", ["CREATE", "MERGE", "DELETE", "SET", "REMOVE", "DROP"])
+async def test_execute_cypher_node_blocks_write_keywords_before_calling_service(keyword):
+    service = FakeReadOnlyService(rows=[])
+    state = {"cypher_query": f"{keyword} (n:Test) RETURN n"}
+    with pytest.raises(GraphQueryError):
+        await execute_cypher_node(state, read_only_service=service)
+    assert service.received_queries == []

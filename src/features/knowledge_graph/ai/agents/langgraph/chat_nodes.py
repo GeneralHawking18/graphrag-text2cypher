@@ -5,6 +5,8 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_neo4j import Neo4jGraph
 from src.core.logging import logger
 from src.features.knowledge_graph.ai.agents.langgraph.chat_state import ChatGraphState
+from src.features.knowledge_graph.domain.interfaces.read_only_graph_query import IReadOnlyGraphQuery
+from src.features.knowledge_graph.domain.exceptions import GraphQueryError
 
 CONDENSE_SYSTEM_PROMPT = (
     "Bạn viết lại câu hỏi hiện tại của người dùng thành một câu hỏi độc lập, đầy đủ ngữ cảnh, "
@@ -58,3 +60,22 @@ async def generate_cypher_node(state: ChatGraphState, llm: BaseChatModel, graph:
     cypher = _extract_cypher(result.content)
     logger.info(f"[generate_cypher] {cypher}")
     return {"cypher_query": cypher}
+
+
+FORBIDDEN_KEYWORDS = ("CREATE", "MERGE", "DELETE", "SET", "REMOVE", "DROP")
+
+
+def _assert_read_only(cypher: str) -> None:
+    """Kiểm tra Cypher không chứa từ khoá ghi bị cấm."""
+    upper = cypher.upper()
+    for kw in FORBIDDEN_KEYWORDS:
+        if re.search(rf"\b{kw}\b", upper):
+            raise GraphQueryError(f"Câu Cypher chứa từ khoá ghi bị cấm: {kw}")
+
+
+async def execute_cypher_node(state: ChatGraphState, read_only_service: IReadOnlyGraphQuery) -> Dict[str, Any]:
+    """Node 3: Thực thi Cypher chỉ-đọc, chặn từ khoá ghi trước khi gọi DB."""
+    cypher = state["cypher_query"]
+    _assert_read_only(cypher)
+    result = await read_only_service.run_read_query(cypher)
+    return {"query_result": result}
