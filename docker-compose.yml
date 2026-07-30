@@ -20,7 +20,7 @@ services:
   mongodb:
     image: mongo:7
     ports:
-      - "27017:27017"
+      - "27018:27017"  # host 27017 already used by an unrelated pre-existing container
     volumes:
       - mongo_data:/data/db
 
