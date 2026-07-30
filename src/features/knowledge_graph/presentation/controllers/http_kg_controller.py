@@ -1,0 +1,42 @@
+from dependency_injector.wiring import inject, Provide
+from fastapi import APIRouter, Depends, HTTPException, status
+from src.features.knowledge_graph.application.use_cases.ingest_documents import IngestDocumentsCommand, IngestDocumentsUseCase
+from src.features.knowledge_graph.application.use_cases.chat_graph import ChatGraphCommand, ChatGraphUseCase
+from src.features.knowledge_graph.domain.exceptions import GraphQueryError, DocumentIngestionError
+from src.features.knowledge_graph.presentation.presenters.http_kg_presenter import (
+    IngestRequest, IngestResponse, ChatRequest, ChatResponse
+)
+from src.features.knowledge_graph.presentation.di_container import KGContainer
+
+router = APIRouter(prefix="/api/kg", tags=["Knowledge Graph"])
+
+@router.post("/ingest", response_model=IngestResponse, status_code=status.HTTP_200_OK)
+@inject
+async def ingest_documents(
+    request: IngestRequest,
+    use_case: IngestDocumentsUseCase = Depends(Provide[KGContainer.ingest_use_case])
+):
+    """Endpoint kích hoạt luồng LangGraph bóc tách Knowledge Graph từ tài liệu Markdown."""
+    try:
+        res = await use_case.execute(IngestDocumentsCommand(source_path=request.source_path))
+        return IngestResponse(
+            source_path=res["source_path"],
+            nodes_count=res["nodes_count"],
+            edges_count=res["edges_count"],
+            status=res["status"]
+        )
+    except DocumentIngestionError as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+@router.post("/chat", response_model=ChatResponse, status_code=status.HTTP_200_OK)
+@inject
+async def chat_with_graph(
+    request: ChatRequest,
+    use_case: ChatGraphUseCase = Depends(Provide[KGContainer.chat_use_case])
+):
+    """Endpoint truy vấn sơ đồ tri thức Neo4j bằng câu hỏi tự nhiên."""
+    try:
+        answer = await use_case.execute(ChatGraphCommand(question=request.question))
+        return ChatResponse(question=request.question, answer=answer)
+    except GraphQueryError as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))

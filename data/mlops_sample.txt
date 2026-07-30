@@ -1,0 +1,7 @@
+In machine learning, model serving is the process of making a trained machine learning model available to software applications so that they can use it to make predictions. Model serving is a critical part of the Machine Learning Operations (MLOps) lifecycle. 
+
+TensorFlow Serving is an open-source serving system created by Google for deploying machine learning models, primarily those built with TensorFlow. It provides a flexible, high-performance architecture designed for production environments.
+
+Kubeflow is a machine learning platform built on top of Kubernetes. It aims to make deployments of machine learning workflows on Kubernetes simple, portable and scalable. Kubeflow provides a component called KServe (formerly KFServing) for highly scalable, serverless model serving.
+
+Ray Serve is a scalable model serving library for building online inference APIs. Ray Serve is framework-agnostic, meaning you can use it to serve models built with PyTorch, TensorFlow, Scikit-Learn, or any other Python library. It is part of the Ray ecosystem, developed by Anyscale.
