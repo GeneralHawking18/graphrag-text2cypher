@@ -71,8 +71,8 @@ class LangGraphChatService(IGraphQAService):
                 config,
                 stream_mode="messages",
             ):
-                if meta.get("langgraph_node") == "synthesize_answer" and chunk.content:
-                    yield {"type": "token", "content": chunk.content}
+                if meta.get("langgraph_node") == "synthesize_answer" and chunk.text:
+                    yield {"type": "token", "content": chunk.text}
 
             final_state = await agent.aget_state(config)
             values = final_state.values or {}
@@ -94,4 +94,6 @@ class LangGraphChatService(IGraphQAService):
         config = {"configurable": {"thread_id": thread_id}}
         state = await agent.aget_state(config)
         messages = (state.values or {}).get("messages", [])
-        return [{"role": m.type, "content": m.content} for m in messages]
+        # `.text` (không phải `.content`) đảm bảo client luôn nhận chuỗi phẳng, kể cả khi
+        # message được lưu với content dạng list content-block (Gemini) thay vì string.
+        return [{"role": m.type, "content": m.text} for m in messages]

@@ -1,4 +1,5 @@
 """Cấu hình ứng dụng — đọc từ .env qua pydantic-settings."""
+import os
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -20,3 +21,12 @@ class AppSettings(BaseSettings):
 
 
 settings = AppSettings()
+
+# `init_chat_model` / `ChatGoogleGenerativeAI` đọc API key trực tiếp từ
+# `os.environ["GOOGLE_API_KEY"]` (không nhận qua pydantic-settings). Khi chạy trong
+# Docker, biến này đã có sẵn trong environment thật của container (docker-compose
+# truyền vào) — trường hợp đó KHÔNG được ghi đè bằng giá trị rỗng từ settings. Khi
+# chạy local (uvicorn trực tiếp), biến chỉ tồn tại trong `.env` nên cần đẩy nó vào
+# `os.environ` một lần ở đây, trước khi bất kỳ chat model nào được khởi tạo.
+if settings.GOOGLE_API_KEY and not os.environ.get("GOOGLE_API_KEY"):
+    os.environ["GOOGLE_API_KEY"] = settings.GOOGLE_API_KEY

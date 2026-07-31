@@ -21,20 +21,20 @@ CONDENSE_SYSTEM_PROMPT = (
 async def condense_question_node(state: ChatGraphState, llm: BaseChatModel) -> Dict[str, Any]:
     """Node 1: Viết lại câu hỏi hiện tại thành câu hỏi độc lập dựa trên lịch sử hội thoại."""
     messages = state["messages"]
-    current_question = messages[-1].content
+    current_question = messages[-1].text
 
     if len(messages) <= 1:
         return {"standalone_question": current_question}
 
-    history_text = "\n".join(f"{m.type}: {m.content}" for m in messages[:-1])
+    history_text = "\n".join(f"{m.type}: {m.text}" for m in messages[:-1])
     prompt = ChatPromptTemplate.from_messages([
         ("system", CONDENSE_SYSTEM_PROMPT),
         ("human", "Lịch sử hội thoại:\n{history}\n\nCâu hỏi hiện tại: {question}"),
     ])
     chain = prompt | llm.with_config(tags=[TAG_NOSTREAM])
     result = await chain.ainvoke({"history": history_text, "question": current_question})
-    logger.info(f"[condense_question] '{current_question}' -> '{result.content}'")
-    return {"standalone_question": result.content}
+    logger.info(f"[condense_question] '{current_question}' -> '{result.text}'")
+    return {"standalone_question": result.text}
 
 
 CYPHER_SYSTEM_PROMPT = (
@@ -60,7 +60,7 @@ async def generate_cypher_node(state: ChatGraphState, llm: BaseChatModel, graph:
     ])
     chain = prompt | llm.with_config(tags=[TAG_NOSTREAM])
     result = await chain.ainvoke({"schema": graph.schema, "question": state["standalone_question"]})
-    cypher = _extract_cypher(result.content)
+    cypher = _extract_cypher(result.text)
     logger.info(f"[generate_cypher] {cypher}")
     return {"cypher_query": cypher}
 
@@ -101,4 +101,4 @@ async def synthesize_answer_node(state: ChatGraphState, llm: BaseChatModel) -> D
         "question": state["standalone_question"],
         "result": json.dumps(state["query_result"], ensure_ascii=False),
     })
-    return {"messages": [AIMessage(content=response.content, id=response.id)]}
+    return {"messages": [AIMessage(content=response.text, id=response.id)]}
