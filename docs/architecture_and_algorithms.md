@@ -36,7 +36,9 @@ Khi chạy trên hàng trăm file, thực thể "Kubeflow" có thể xuất hi�
   - Thuật toán của Neo4j sẽ quét qua Index Tree. Nếu ID 'Kubeflow' đã tồn tại, nó trả về tham chiếu của Node cũ; nếu chưa, nó tạo Node mới. Nhờ đó, các mảnh tri thức rời rạc từ 50 file khác nhau sẽ tự động "hội tụ" về chung 1 Node trung tâm trên đồ thị.
 
 ### 2.4. Thuật Toán Truy Vấn Text-to-Cypher (Retrieval Algorithm)
-Khi User hỏi "Nền tảng nào chạy trên Kubernetes?", hệ thống dùng `GraphCypherQAChain`:
+Khi User hỏi "Nền tảng nào chạy trên Kubernetes?", hệ thống áp dụng nguyên lý Text-to-Cypher sau
+(cơ chế thực thi hiện tại là pipeline LangGraph 4 node, không còn dùng `GraphCypherQAChain` —
+xem chi tiết state machine thực tế tại §5.3):
 1. **Schema Extraction:** Đẩy toàn bộ sơ đồ cơ sở dữ liệu (Node Types, Edge Types) hiện có trong Neo4j cho LLM.
 2. **Query Generation:** LLM dùng thuật toán dịch tự nhiên sang câu lệnh Cypher: `MATCH (n)-[:BUILT_ON]->(m:Technology {id: 'Kubernetes'}) RETURN n`
 3. **Execution & Synthesis:** Hệ thống chạy Cypher trên Neo4j, lấy kết quả thô (JSON) và gửi ngược lại cho LLM để LLM trả lời bằng ngôn ngữ tự nhiên.
@@ -70,7 +72,10 @@ Toàn bộ quá trình Ingestion không viết theo dạng hàm nối hàm (proc
 ## 5. Hướng Dẫn Triển Khai Chạy Thực Tế (Deployment)
 
 ### 5.1. Môi Trường Cơ Sở
-- **Docker Compose:** Quản lý cơ sở dữ liệu. File `docker-compose.yml` định nghĩa service `neo4j` bản `5.20`, mở port `7474` (UI) và `7687` (Bolt), map volumes ra ngoài để dữ liệu đồ thị không bị mất khi tắt Docker.
+- **Docker Compose:** File `docker-compose.yml` định nghĩa đầy đủ 5 service: `neo4j` (bản `5.20`, mở
+  port `7474` UI và `7687` Bolt, map volumes ra ngoài để dữ liệu đồ thị không bị mất khi tắt Docker),
+  `mongodb` (lưu checkpoint hội thoại), `ingest-service`, `chat-service`, và `chat-ui`. Xem §5.3 để
+  biết chi tiết vai trò từng service và các biến môi trường cần thiết.
 - **Quản lý Package bằng `uv`:** Công cụ quản lý môi trường ảo siêu tốc bằng Rust.
   - Khắc phục sự cố tương thích (như trên máy CentOS 7 dùng glibc cũ): `uv` tải thẳng bản biên dịch Python 3.13 độc lập (standalone binaries), giúp dự án chạy ở mọi hệ điều hành mà không cần lo cài đặt Python rườm rà.
 
@@ -78,6 +83,28 @@ Toàn bộ quá trình Ingestion không viết theo dạng hàm nối hàm (proc
 - Khi chạy kịch bản quét toàn khóa học (`run_batch_ingestion.py`), hệ thống đọc đệ quy mọi file Markdown.
 - Lệnh gọi Gemini `extract()` có cơ chế timeout/retry tích hợp sẵn trong LangChain để xử lý lỗi Rate Limit (429) nếu gửi quá nhiều yêu cầu đồng thời.
 
-### 5.3. Vận Hành Tích Hợp (API Server)
-- Sử dụng `FastAPI` để bọc các Use Cases thành các Endpoints (`/api/kg/ingest`, `/api/kg/chat`).
-- Chạy bằng `uvicorn` cho hiệu năng xử lý bất đồng bộ (asyncio) cao nhất.
+### 5.3. Vận Hành Tích Hợp (Microservices)
+- Hệ thống chạy dưới dạng 5 container qua `docker-compose.yml`: `neo4j`, `mongodb`, `ingest-service`
+  (`POST /api/kg/ingest`), `chat-service` (`POST /api/kg/chat` streaming SSE, `GET /api/kg/history/{thread_id}`),
+  và `chat-ui` (giao diện Chainlit tại `localhost:8501`).
+- `chat-service` dùng LangGraph state machine (`condense_question → generate_cypher → execute_cypher →
+  synthesize_answer`) thay cho `GraphCypherQAChain`, với bộ nhớ hội thoại lưu persistent qua
+  `langgraph-checkpoint-mongodb`, chặn ghi bằng keyword blocklist + Neo4j read transaction.
+- Xem chi tiết thiết kế tại `docs/superpowers/specs/2026-07-30-chatbot-microservices-design.md`.
+
+**Lưu ý quan trọng về `NEO4J_AUTH`:** Biến `NEO4J_AUTH` (dựng từ `NEO4J_USERNAME`/`NEO4J_PASSWORD`
+trong `.env`) chỉ được image `neo4j` áp dụng ở lần khởi tạo ĐẦU TIÊN của named volume `neo4j_data`.
+Nếu volume này đã tồn tại từ lần chạy trước, đổi `NEO4J_USERNAME`/`NEO4J_PASSWORD` trong `.env` sau đó
+sẽ ÂM THẦM không có tác dụng gì — Neo4j vẫn dùng user/password đã lưu trong volume cũ. Muốn áp dụng
+thông tin đăng nhập mới, phải xoá volume trước (`docker compose down -v` hoặc
+`docker volume rm <project>_neo4j_data`) rồi `docker compose up` lại từ đầu (mất toàn bộ dữ liệu đồ thị
+hiện có).
+
+**Biến môi trường cần thiết:** Tạo `.env` ở thư mục gốc (copy từ `.env.example`) với tối thiểu các biến
+sau — xem `docker-compose.yml` để biết toàn bộ danh sách và giá trị mặc định:
+- Bắt buộc: `GOOGLE_API_KEY` (không có giá trị mặc định — thiếu biến này container vẫn "healthy"
+  nhưng mọi lệnh gọi LLM sẽ lỗi ngay khi có request đầu tiên).
+- Có giá trị mặc định, nên xem lại: `NEO4J_USERNAME` (mặc định `neo4j`), `NEO4J_PASSWORD` (mặc định
+  `password123`), `LLM_MODEL` (mặc định `google_genai:gemini-3.5-flash-lite`).
+- Tuỳ chọn, chỉ cần khi port mặc định bị chiếm trên máy host: `NEO4J_HTTP_PORT`, `NEO4J_BOLT_PORT`,
+  `MONGODB_PORT`, `INGEST_SERVICE_PORT`, `CHAT_SERVICE_PORT`, `CHAT_UI_PORT`.

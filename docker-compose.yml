@@ -1,9 +1,19 @@
 services:
   neo4j:
     image: neo4j:5.20
+    restart: unless-stopped
     ports:
-      - "7474:7474"  # HTTP Web Interface
-      - "7687:7687"  # Bolt Protocol (Database Connection)
+      # Canonical defaults are 7474/7687, but on THIS dev machine those host
+      # ports are already permanently held by a different, shared Neo4j
+      # container (knowledge_graph_builder-neo4j-1) that must keep running —
+      # a naive `docker compose up` would fail to bind. Override via
+      # NEO4J_HTTP_PORT / NEO4J_BOLT_PORT env vars when that collision
+      # exists; a clean machine gets the standard ports untouched.
+      # Container-to-container traffic (bolt://neo4j:7687 below) resolves by
+      # compose service-name DNS and does NOT depend on what is published to
+      # the host, so this override never affects app connectivity.
+      - "${NEO4J_HTTP_PORT:-7474}:7474"
+      - "${NEO4J_BOLT_PORT:-7687}:7687"
     environment:
       - NEO4J_AUTH=${NEO4J_USERNAME:-neo4j}/${NEO4J_PASSWORD:-password123}
       # Enable APOC plugin which is very helpful for complex graph operations
@@ -16,9 +26,110 @@ services:
       - neo4j_logs:/logs
       - neo4j_import:/var/lib/neo4j/import
       - neo4j_plugins:/plugins
+    healthcheck:
+      test: ["CMD-SHELL", "cypher-shell -u ${NEO4J_USERNAME:-neo4j} -p ${NEO4J_PASSWORD:-password123} 'RETURN 1' || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  mongodb:
+    image: mongo:7
+    restart: unless-stopped
+    ports:
+      # host 27017 is already used by an unrelated pre-existing "mongodb"
+      # container on this machine, so the default here stays 27018 (set by
+      # commit cfd9dc9 for that exact reason, and matched by MONGODB_URI in
+      # the root .env and each service's own .env for local `uv run` use).
+      # Still overridable via MONGODB_PORT, same pattern as neo4j above, for
+      # machines where 27018 also collides.
+      - "${MONGODB_PORT:-27018}:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+
+  ingest-service:
+    build:
+      context: services/ingest-service
+    restart: unless-stopped
+    ports:
+      - "${INGEST_SERVICE_PORT:-8001}:8000"
+    environment:
+      # NEO4J_URI is hardcoded to the in-network service name, NOT
+      # interpolated from .env — the root .env's NEO4J_URI points at
+      # localhost/host-published ports for local `uv run` usage, which is
+      # wrong/unreachable from inside a container. Compose DNS resolves
+      # `neo4j` by service name regardless of published host ports.
+      - NEO4J_URI=bolt://neo4j:7687
+      - NEO4J_USERNAME=${NEO4J_USERNAME:-neo4j}
+      - NEO4J_PASSWORD=${NEO4J_PASSWORD:-password123}
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      # Must keep the `google_genai:` prefix - without it init_chat_model
+      # guesses Vertex AI and GeminiGraphExtractor raises during DI resolution.
+      - "LLM_MODEL=${LLM_MODEL:-google_genai:gemini-3.5-flash-lite}"
+    volumes:
+      # So the documented smoke-test path (/app/data/mlops_sample.txt)
+      # actually resolves inside the container. Read-only: ingestion only
+      # reads source documents, never writes them.
+      - ./data:/app/data:ro
+    depends_on:
+      neo4j:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  chat-service:
+    build:
+      context: services/chat-service
+    restart: unless-stopped
+    ports:
+      # Canonical default 8002; on this dev machine an unrelated container
+      # (another-local-container) already holds host 8002, so this is
+      # overridable the same way as the neo4j/mongodb ports above.
+      - "${CHAT_SERVICE_PORT:-8002}:8000"
+    environment:
+      - NEO4J_URI=bolt://neo4j:7687
+      - NEO4J_USERNAME=${NEO4J_USERNAME:-neo4j}
+      - NEO4J_PASSWORD=${NEO4J_PASSWORD:-password123}
+      - MONGODB_URI=mongodb://mongodb:27017
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - "LLM_MODEL=${LLM_MODEL:-google_genai:gemini-3.5-flash-lite}"
+    depends_on:
+      neo4j:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  chat-ui:
+    build:
+      context: services/chat-ui
+    restart: unless-stopped
+    ports:
+      - "${CHAT_UI_PORT:-8501}:8000"
+    environment:
+      - CHAT_SERVICE_URL=http://chat-service:8000
+    depends_on:
+      chat-service:
+        condition: service_healthy
 
 volumes:
   neo4j_data:
   neo4j_logs:
   neo4j_import:
   neo4j_plugins:
+  mongo_data:
