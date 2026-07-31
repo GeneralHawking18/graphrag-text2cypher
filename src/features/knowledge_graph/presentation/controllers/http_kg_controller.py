@@ -1,11 +1,12 @@
-import uuid
+import json
 from dependency_injector.wiring import inject, Provide
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import StreamingResponse
 from src.features.knowledge_graph.application.use_cases.ingest_documents import IngestDocumentsCommand, IngestDocumentsUseCase
-from src.features.knowledge_graph.application.use_cases.chat_graph import ChatGraphUseCase
+from src.features.knowledge_graph.application.use_cases.chat_graph import ChatGraphCommand, ChatGraphUseCase
 from src.features.knowledge_graph.domain.exceptions import DocumentIngestionError
 from src.features.knowledge_graph.presentation.presenters.http_kg_presenter import (
-    IngestRequest, IngestResponse, ChatRequest, ChatResponse
+    IngestRequest, IngestResponse, ChatRequest
 )
 from src.features.knowledge_graph.presentation.di_container import KGContainer
 
@@ -29,23 +30,25 @@ async def ingest_documents(
     except DocumentIngestionError as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
-@router.post("/chat", response_model=ChatResponse, status_code=status.HTTP_200_OK)
+@router.post("/chat", status_code=status.HTTP_200_OK)
 @inject
 async def chat_with_graph(
     request: ChatRequest,
     use_case: ChatGraphUseCase = Depends(Provide[KGContainer.chat_use_case])
 ):
-    """Endpoint truy vấn sơ đồ tri thức Neo4j bằng câu hỏi tự nhiên.
+    """Endpoint hỏi-đáp dạng streaming (SSE) trên Knowledge Graph, có nhớ hội thoại theo thread_id."""
+    async def event_stream():
+        async for event in use_case.execute(ChatGraphCommand(thread_id=request.thread_id, question=request.question)):
+            yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
 
-    NOTE: đây là bản tạm thời gom (drain) luồng token thành một câu trả lời đầy đủ để giữ
-    tương thích với `ChatResponse` hiện có. Task 8 sẽ thay endpoint này bằng một endpoint
-    SSE thực sự streaming, dùng trực tiếp `use_case.stream_answer`.
-    """
-    thread_id = str(uuid.uuid4())
-    tokens = []
-    async for event in use_case.stream_answer(thread_id, request.question):
-        if event["type"] == "token":
-            tokens.append(event["content"])
-        elif event["type"] == "error":
-            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=event["message"])
-    return ChatResponse(question=request.question, answer="".join(tokens))
+    return StreamingResponse(event_stream(), media_type="text/event-stream")
+
+@router.get("/history/{thread_id}", status_code=status.HTTP_200_OK)
+@inject
+async def get_chat_history(
+    thread_id: str,
+    use_case: ChatGraphUseCase = Depends(Provide[KGContainer.chat_use_case])
+):
+    """Endpoint lấy lại lịch sử hội thoại theo thread_id từ checkpoint Mongo."""
+    messages = await use_case.get_history(thread_id)
+    return {"thread_id": thread_id, "messages": messages}
