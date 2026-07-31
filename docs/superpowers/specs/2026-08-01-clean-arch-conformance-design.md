@@ -504,7 +504,7 @@ Tách việc dựng Cypher params khỏi `Neo4jGraphRepository.save_graph` (hi�
 | # | Việc |
 |---|---|
 | 7 | Hai script chết: lấy UseCase từ `KGContainer` thay vì khởi tạo trực tiếp; đường dẫn qua tham số CLI thay vì hardcode `~/workspaces/study/mlops/...`; bỏ `import sys` dư ở `run_batch_ingestion.py` |
-| 9 | `NEO4J_PASSWORD: str` bỏ default `"password123"` (cả hai service) → app fail loud khi thiếu env. Cập nhật `.env.example` và `docker-compose.yml` nếu cần |
+| 9 | `NEO4J_PASSWORD: str` bỏ default `"password123"` (cả hai service) → app fail loud khi thiếu env. **Đây là breaking change cho local dev**: `.env.example` và `docker-compose.yml` **bắt buộc** cập nhật kèm, và `.env` trên máy dev phải có `NEO4J_PASSWORD` trước khi merge — nếu không, `uv run` sẽ fail ngay lúc boot thay vì lúc query |
 | 10 | Bỏ `MONGODB_URI` khỏi `ingest-service/src/core/config.py` |
 | 13 | Bỏ `DocumentIngestionError` khỏi chat-service; bỏ `GraphQueryError` khỏi ingest-service |
 | 15 | Bỏ `IGraphRepository.execute_query` và impl tương ứng |
@@ -541,7 +541,7 @@ Làm **ingest-service trước** — service nhỏ hơn, không có streaming v�
 2. **chat-service**: `CypherQuery` + `ChatEvent` + `ChatMessage` + `IGraphSchemaProvider`/`Neo4jSchemaProvider` → đổi tên `IGraphQAService` → sửa nodes/service/DI → tách 2 UseCase (#1, #2) → presenter/controller (#14) → test 4 tầng + đánh dấu integration (#17).
 3. **Dọn chung**: docstring (#16), `rm -rf src/ __pycache__/`.
 
-Mỗi bước phải để repo ở trạng thái test xanh trước khi sang bước sau.
+Mỗi bước phải để repo ở trạng thái test xanh trước khi sang bước sau. **"Test xanh" ở đây nghĩa là `uv run pytest -m "not integration"`** — không phải toàn bộ test suite. Theo mục 8, các integration test cần Neo4j và Mongo thật nên không chạy được trên máy sạch; đặt chúng vào gate của từng bước sẽ tạo ra một điều kiện không thể đạt. Integration test chạy riêng khi có `docker compose up`.
 
 ## 10. Ngoài phạm vi
 
