@@ -67,13 +67,28 @@ async def generate_cypher_node(state: ChatGraphState, llm: BaseChatModel, graph:
 
 FORBIDDEN_KEYWORDS = ("CREATE", "MERGE", "DELETE", "SET", "REMOVE", "DROP")
 
+# Các mẫu bổ sung không phải là từ khoá đơn (APOC write procedure có dấu chấm,
+# `LOAD CSV` là 2 từ) nên không dùng chung khuôn `\b{kw}\b` phía trên. Đây vẫn
+# là lớp phòng thủ ứng dụng thứ nhất (bên cạnh Neo4j read-transaction) — bắt cả
+# `apoc.refactor.*` / `apoc.periodic.*` (APOC write procedure) lẫn `LOAD CSV`
+# (cho phép Cypher đọc file/URL bất kỳ từ trong container Neo4j — vector SSRF/
+# đọc file cục bộ dù bản thân là câu lệnh chỉ-đọc).
+FORBIDDEN_PATTERNS = (
+    (r"\bAPOC\.REFACTOR\.", "APOC.REFACTOR"),
+    (r"\bAPOC\.PERIODIC\.", "APOC.PERIODIC"),
+    (r"\bLOAD\s+CSV\b", "LOAD CSV"),
+)
+
 
 def _assert_read_only(cypher: str) -> None:
-    """Kiểm tra Cypher không chứa từ khoá ghi bị cấm."""
+    """Kiểm tra Cypher không chứa từ khoá ghi hoặc APOC write procedure bị cấm."""
     upper = cypher.upper()
     for kw in FORBIDDEN_KEYWORDS:
         if re.search(rf"\b{kw}\b", upper):
             raise GraphQueryError(f"Câu Cypher chứa từ khoá ghi bị cấm: {kw}")
+    for pattern, label in FORBIDDEN_PATTERNS:
+        if re.search(pattern, upper):
+            raise GraphQueryError(f"Câu Cypher chứa từ khoá ghi bị cấm: {label}")
 
 
 async def execute_cypher_node(state: ChatGraphState, read_only_service: IReadOnlyGraphQuery) -> Dict[str, Any]:

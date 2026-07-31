@@ -1,6 +1,7 @@
 services:
   neo4j:
     image: neo4j:5.20
+    restart: unless-stopped
     ports:
       # Canonical defaults are 7474/7687, but on THIS dev machine those host
       # ports are already permanently held by a different, shared Neo4j
@@ -34,6 +35,7 @@ services:
 
   mongodb:
     image: mongo:7
+    restart: unless-stopped
     ports:
       # host 27017 is already used by an unrelated pre-existing "mongodb"
       # container on this machine, so the default here stays 27018 (set by
@@ -54,6 +56,7 @@ services:
   ingest-service:
     build:
       context: services/ingest-service
+    restart: unless-stopped
     ports:
       - "${INGEST_SERVICE_PORT:-8001}:8000"
     environment:
@@ -87,6 +90,7 @@ services:
   chat-service:
     build:
       context: services/chat-service
+    restart: unless-stopped
     ports:
       # Canonical default 8002; on this dev machine an unrelated container
       # (another-local-container) already holds host 8002, so this is
@@ -114,6 +118,7 @@ services:
   chat-ui:
     build:
       context: services/chat-ui
+    restart: unless-stopped
     ports:
       - "${CHAT_UI_PORT:-8501}:8000"
     environment:

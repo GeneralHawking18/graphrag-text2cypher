@@ -81,6 +81,23 @@ async def test_execute_cypher_node_blocks_write_keywords_before_calling_service(
     assert service.received_queries == []
 
 
+@pytest.mark.parametrize(
+    "cypher",
+    [
+        "CALL apoc.refactor.mergeNodes([n1, n2]) YIELD node RETURN node",
+        "CALL apoc.periodic.iterate('MATCH (n) RETURN n', 'DETACH DELETE n', {}) YIELD batches RETURN batches",
+        "LOAD CSV FROM 'file:///etc/passwd' AS row RETURN row",
+        "LOAD CSV WITH HEADERS FROM 'https://evil.example.com/x.csv' AS row RETURN row",
+    ],
+)
+async def test_execute_cypher_node_blocks_apoc_write_procedures_and_load_csv(cypher):
+    service = FakeReadOnlyService(rows=[])
+    state = {"cypher_query": cypher}
+    with pytest.raises(GraphQueryError):
+        await execute_cypher_node(state, read_only_service=service)
+    assert service.received_queries == []
+
+
 async def test_synthesize_answer_node_returns_ai_message():
     llm = GenericFakeChatModel(messages=iter([AIMessageChunk(content="Kubeflow chạy trên Kubernetes.")]))
     state = {"standalone_question": "Kubeflow chạy trên gì?", "query_result": [{"platform": "Kubernetes"}]}

@@ -13,7 +13,7 @@ class AppSettings(BaseSettings):
 
     # Provider: Gemini
     GOOGLE_API_KEY: str = ""
-    LLM_MODEL: str = "gemini-1.5-pro"
+    LLM_MODEL: str = "google_genai:gemini-3.5-flash-lite"
 
     LOG_LEVEL: str = "INFO"
 
