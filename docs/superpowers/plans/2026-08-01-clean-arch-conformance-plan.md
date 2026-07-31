@@ -451,18 +451,23 @@ class GeminiChunkExtractor(IChunkExtractor):
 Run: `uv run pytest tests/features/knowledge_graph/ai/providers/test_gemini_chunk_extractor.py -v`
 Expected: PASS — 3 passed
 
-- [ ] **Step 6: Xoá file cũ**
+- [ ] **Step 6: KHÔNG xoá `llm_extractor.py` ở task này**
 
-```bash
-git rm src/features/knowledge_graph/ai/providers/llm_extractor.py
-```
+`nodes.py`, `langgraph_ingestion_service.py` và `di_container.py` vẫn đang import `GeminiGraphExtractor` từ file cũ. Xoá bây giờ làm vỡ import và `test_app_boot.py` đỏ suốt Task 2–4, vi phạm Global Constraint "test xanh mỗi bước". File cũ được xoá ở **Task 5**, sau khi người import cuối cùng đã chuyển sang tên mới.
 
-- [ ] **Step 7: Xác nhận chỉ còn nodes.py, service và DI tham chiếu tên cũ**
+Hai file cùng tồn tại tạm thời trong Task 2–4. Đó là chủ ý.
 
-Run: `grep -rn "GeminiGraphExtractor\|llm_extractor" src scripts`
-Expected: 3 vị trí — `ai/agents/langgraph/nodes.py`, `ai/providers/langgraph_ingestion_service.py`, `presentation/di_container.py`. Chúng được sửa ở Task 4 và Task 5.
+- [ ] **Step 7: Xác nhận ai còn dùng tên cũ**
 
-- [ ] **Step 8: Commit**
+Run: `grep -rln "GeminiGraphExtractor\|llm_extractor" src scripts`
+Expected: 4 file — `ai/providers/llm_extractor.py` (chính nó), `ai/agents/langgraph/nodes.py` (sửa ở Task 4), `ai/providers/langgraph_ingestion_service.py` và `presentation/di_container.py` (sửa ở Task 5, nơi file cũ bị xoá).
+
+- [ ] **Step 8: Chạy toàn bộ test — phải xanh, kể cả `test_app_boot.py`**
+
+Run: `uv run pytest -m "not integration" -v`
+Expected: PASS. Vì `llm_extractor.py` vẫn còn nên không có import nào vỡ.
+
+- [ ] **Step 9: Commit**
 
 ```bash
 git add -A src/features/knowledge_graph/ai/providers tests/features/knowledge_graph/ai
@@ -472,8 +477,10 @@ Bug #5: swallowing every exception and returning an empty
 KnowledgeGraphEntity made ingestion report status=saved with
 nodes_count=0 on LLM failure — a silent failure.
 
-Renames llm_extractor.py -> gemini_chunk_extractor.py and implements
-the new IChunkExtractor interface (extract now takes a DocumentChunk)."
+Adds gemini_chunk_extractor.py implementing the new IChunkExtractor
+interface (extract now takes a DocumentChunk). The old llm_extractor.py
+stays until Task 5 removes its last importer, so no step leaves the repo
+with broken imports."
 ```
 
 ---
@@ -1817,17 +1824,28 @@ async def test_process_document_does_not_swallow_unexpected_errors():
         await service.process_document("/tmp/docs")
 ```
 
-- [ ] **Step 12: Chạy toàn bộ test**
+- [ ] **Step 12: Xoá `llm_extractor.py` — người import cuối cùng vừa được chuyển**
+
+```bash
+git rm src/features/knowledge_graph/ai/providers/llm_extractor.py
+```
+
+Task 2 tạo `gemini_chunk_extractor.py` nhưng cố ý giữ file cũ để không vỡ import. `nodes.py` đã chuyển ở Task 4; `langgraph_ingestion_service.py` và `di_container.py` vừa chuyển ở task này. Giờ mới xoá được.
+
+Run: `grep -rn "GeminiGraphExtractor\|llm_extractor" src scripts`
+Expected: không có output (exit code 1)
+
+- [ ] **Step 13: Chạy toàn bộ test**
 
 Run: `uv run pytest -m "not integration" -v`
 Expected: PASS — tất cả xanh, gồm cả `test_app_boot.py`
 
-- [ ] **Step 13: Kiểm tra app khởi động thật**
+- [ ] **Step 14: Kiểm tra app khởi động thật**
 
 Run: `uv run python -c "from src.main import app; print([r.path for r in app.router.routes])"`
 Expected: in ra danh sách route có `/api/kg/ingest`, không có traceback
 
-- [ ] **Step 14: Commit**
+- [ ] **Step 15: Commit**
 
 ```bash
 git add -A src tests
@@ -2991,11 +3009,11 @@ class IGraphQuestionAnswerer(abc.ABC):
         ...
 ```
 
-- [ ] **Step 2: Xoá interface cũ**
+- [ ] **Step 2: KHÔNG xoá `graph_qa_service.py` ở task này**
 
-```bash
-git rm src/features/knowledge_graph/domain/interfaces/graph_qa_service.py
-```
+`application/use_cases/chat_graph.py` và `presentation/di_container.py` vẫn import `IGraphQAService`. Xoá bây giờ làm vỡ import và `test_app_boot.py` đỏ suốt Task 11, vi phạm Global Constraint "test xanh mỗi bước". File cũ được xoá ở **Task 12**, cùng lúc `chat_graph.py` use case bị xoá và `di_container.py` được viết lại.
+
+Hai interface cùng tồn tại tạm thời trong Task 11. Đó là chủ ý.
 
 - [ ] **Step 3: Cập nhật test `test_chat_graph.py`**
 
@@ -3300,12 +3318,17 @@ class LangGraphChatService(IGraphQuestionAnswerer):
 Run: `uv run pytest tests/features/knowledge_graph/ai/agents/langgraph/ -v`
 Expected: PASS
 
-- [ ] **Step 8: Xác nhận tên interface cũ đã hết**
+- [ ] **Step 8: Chạy toàn bộ test — phải xanh**
 
-Run: `grep -rn "IGraphQAService\|graph_qa_service" src tests`
-Expected: chỉ còn `presentation/di_container.py` và `application/use_cases/chat_graph.py` — cả hai bị thay ở Task 12.
+Run: `uv run pytest -m "not integration" -v --ignore=tests/features/knowledge_graph/ai/providers/test_langgraph_chat_service.py`
+Expected: PASS, kể cả `test_app_boot.py`. Vì `graph_qa_service.py` vẫn còn nên không có import nào vỡ.
 
-- [ ] **Step 9: Commit**
+- [ ] **Step 9: Xác nhận ai còn dùng tên cũ**
+
+Run: `grep -rln "IGraphQAService\|graph_qa_service" src`
+Expected: 3 file — `domain/interfaces/graph_qa_service.py` (chính nó), `presentation/di_container.py` và `application/use_cases/chat_graph.py`. Cả ba biến mất ở Task 12.
+
+- [ ] **Step 10: Commit**
 
 ```bash
 git add -A src/features/knowledge_graph tests/features/knowledge_graph/ai
@@ -3599,6 +3622,8 @@ git rm src/features/knowledge_graph/application/use_cases/chat_graph.py
 
 Việc này sửa #2: `application/use_cases/chat_graph.py` trùng tên với `ai/agents/langgraph/chat_graph.py`, hai file khác layer cùng tên.
 
+**Chưa xoá `graph_qa_service.py` ở đây** — `di_container.py` vẫn đang import nó cho tới Step 9. Xoá ở Step 11, sau khi container đã chuyển sang tên mới.
+
 - [ ] **Step 7: Chạy UseCase test để xác nhận PASS**
 
 Run: `uv run pytest tests/features/knowledge_graph/application/ -v`
@@ -3803,12 +3828,23 @@ async def get_chat_history(
     return to_history_response(thread_id=thread_id, messages=messages)
 ```
 
-- [ ] **Step 11: Cập nhật `src/main.py` (wiring không đổi tên module nên chỉ kiểm tra)**
+- [ ] **Step 11: Xoá interface cũ — người import cuối cùng vừa được chuyển**
+
+```bash
+git rm src/features/knowledge_graph/domain/interfaces/graph_qa_service.py
+```
+
+Task 11 tạo `graph_question_answerer.py` nhưng cố ý giữ file cũ để không vỡ import. Cả hai người import (`application/use_cases/chat_graph.py` xoá ở Step 6, `di_container.py` viết lại ở Step 9) đã xong.
+
+Run: `grep -rn "IGraphQAService\|graph_qa_service" src tests`
+Expected: không có output (exit code 1)
+
+- [ ] **Step 12: Cập nhật `src/main.py` (wiring không đổi tên module nên chỉ kiểm tra)**
 
 Run: `uv run python -c "from src.main import app; print(sorted({r.path for r in app.router.routes}))"`
 Expected: in ra list có `/api/kg/chat` và `/api/kg/history/{thread_id}`, không traceback
 
-- [ ] **Step 12: Cập nhật controller test hiện có**
+- [ ] **Step 13: Cập nhật controller test hiện có**
 
 Ghi đè `tests/features/knowledge_graph/presentation/controllers/test_http_kg_controller_chat.py`. Điểm đổi: provider bị override giờ tên `question_answerer` (không phải `graph_qa_service`), và fake trả typed event thay vì dict.
 
@@ -3901,17 +3937,17 @@ def test_sse_wire_shape_is_unchanged_so_chat_ui_needs_no_edit():
     assert chat_event_to_wire(ErrorEvent(message="lỗi")) == {"type": "error", "message": "lỗi"}
 ```
 
-- [ ] **Step 13: Chạy toàn bộ test không phải integration**
+- [ ] **Step 14: Chạy toàn bộ test không phải integration**
 
 Run: `uv run pytest -m "not integration" -v --ignore=tests/features/knowledge_graph/ai/providers/test_langgraph_chat_service.py`
 Expected: PASS
 
-- [ ] **Step 14: Xác nhận `chat-ui` không bị chạm**
+- [ ] **Step 15: Xác nhận `chat-ui` không bị chạm**
 
 Run: `git status --short services/chat-ui` (từ root repo)
 Expected: không có output — `chat-ui` không thay đổi dòng nào
 
-- [ ] **Step 15: Commit**
+- [ ] **Step 16: Commit**
 
 ```bash
 git add -A src tests
