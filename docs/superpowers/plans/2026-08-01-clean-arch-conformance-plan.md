@@ -54,14 +54,29 @@ Sửa #13 (exception chết), đặt nền cho #3 và #5.
   - `IngestionResult(source_path: str, nodes_count: int, edges_count: int, failed_chunks: int)`
   - `IChunkExtractor.extract(chunk: DocumentChunk) -> KnowledgeGraphEntity`
 
-- [ ] **Step 1: Tạo `tests/features/knowledge_graph/domain/__init__.py` rỗng**
+- [ ] **Step 1: Tạo **toàn bộ chuỗi** `__init__.py` cho cây test**
 
 ```bash
 mkdir -p tests/features/knowledge_graph/domain
+touch tests/features/__init__.py
+touch tests/features/knowledge_graph/__init__.py
 touch tests/features/knowledge_graph/domain/__init__.py
 ```
 
-- [ ] **Step 2: Viết test thất bại cho `IngestionResult`**
+**Phải tạo đủ cả chuỗi, không chỉ file trong cùng.** `tests/__init__.py` đã tồn tại nhưng `tests/features/__init__.py` và `tests/features/knowledge_graph/__init__.py` thì chưa. Ở chế độ import mặc định (`prepend`) của pytest, việc dò package đi ngược lên từ file test dừng ở thư mục đầu tiên **không** có `__init__.py` — nên `.../tests/features/knowledge_graph/domain` bị prepend vào `sys.path` thay vì thư mục gốc của service, và `import src...` fail với `ModuleNotFoundError: No module named 'src'`. Một lỗi collection làm **cả suite** đỏ, không chỉ file mới.
+
+Sau bước này, mọi task sau chỉ cần tạo `__init__.py` cho thư mục con mới của mình.
+
+Lưu ý: `chat-service` đã có đủ chuỗi này, nên vấn đề chỉ xảy ra ở `ingest-service`.
+
+- [ ] **Step 2: Xác nhận pytest thu thập được test bằng đúng lệnh chuẩn**
+
+Run: `uv run pytest -m "not integration" -v`
+Expected: PASS (test hiện có `test_app_boot.py`), **không** có `ModuleNotFoundError`.
+
+Dùng đúng `uv run pytest`. Không thay bằng `python -m pytest` hay `.venv/bin/python -m pytest`: hai lệnh đó tự thêm `cwd` vào `sys.path[0]` nên che mất đúng lỗi mà bước này đang kiểm.
+
+- [ ] **Step 3: Viết test thất bại cho `IngestionResult`**
 
 Tạo `tests/features/knowledge_graph/domain/test_ingestion_result.py`:
 
@@ -94,12 +109,12 @@ def test_ingestion_result_surfaces_failed_chunks_so_partial_failure_is_never_sil
     assert result.failed_chunks == 5
 ```
 
-- [ ] **Step 3: Chạy test để xác nhận FAIL**
+- [ ] **Step 4: Chạy test để xác nhận FAIL**
 
 Run: `uv run pytest tests/features/knowledge_graph/domain/test_ingestion_result.py -v`
 Expected: FAIL — `ModuleNotFoundError: No module named 'src...ingestion_result'`
 
-- [ ] **Step 4: Tạo `IngestionResult`**
+- [ ] **Step 5: Tạo `IngestionResult`**
 
 Tạo `src/features/knowledge_graph/domain/entities/ingestion_result.py`:
 
@@ -125,12 +140,12 @@ class IngestionResult:
     failed_chunks: int
 ```
 
-- [ ] **Step 5: Chạy test để xác nhận PASS**
+- [ ] **Step 6: Chạy test để xác nhận PASS**
 
 Run: `uv run pytest tests/features/knowledge_graph/domain/test_ingestion_result.py -v`
 Expected: PASS — 2 passed
 
-- [ ] **Step 6: Thay nội dung `domain/exceptions.py`**
+- [ ] **Step 7: Thay nội dung `domain/exceptions.py`**
 
 Ghi đè `src/features/knowledge_graph/domain/exceptions.py` bằng:
 
@@ -179,12 +194,12 @@ class GraphRepositoryNotConnectedError(Exception):
 
 `GraphQueryError` bị xoá — nó là copy-paste chết, `grep -rn "GraphQueryError" src tests` trước đó trả về đúng một dòng là chính định nghĩa của nó (#13).
 
-- [ ] **Step 7: Xác nhận không còn ai tham chiếu `GraphQueryError`**
+- [ ] **Step 8: Xác nhận không còn ai tham chiếu `GraphQueryError`**
 
 Run: `grep -rn "GraphQueryError" src tests scripts`
 Expected: không có output (exit code 1)
 
-- [ ] **Step 8: Tạo `IChunkExtractor`**
+- [ ] **Step 9: Tạo `IChunkExtractor`**
 
 Tạo `src/features/knowledge_graph/domain/interfaces/chunk_extractor.py`:
 
@@ -217,12 +232,12 @@ class IChunkExtractor(abc.ABC):
         ...
 ```
 
-- [ ] **Step 9: Chạy toàn bộ test để chắc chưa hỏng gì**
+- [ ] **Step 10: Chạy toàn bộ test để chắc chưa hỏng gì**
 
 Run: `uv run pytest -m "not integration" -v`
 Expected: PASS — test cũ (`test_app_boot.py`) vẫn xanh, cộng 2 test mới
 
-- [ ] **Step 10: Commit**
+- [ ] **Step 11: Commit**
 
 ```bash
 git add src/features/knowledge_graph/domain tests/features/knowledge_graph/domain
