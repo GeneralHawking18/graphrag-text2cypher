@@ -78,6 +78,11 @@ Toàn bộ quá trình Ingestion không viết theo dạng hàm nối hàm (proc
 - Khi chạy kịch bản quét toàn khóa học (`run_batch_ingestion.py`), hệ thống đọc đệ quy mọi file Markdown.
 - Lệnh gọi Gemini `extract()` có cơ chế timeout/retry tích hợp sẵn trong LangChain để xử lý lỗi Rate Limit (429) nếu gửi quá nhiều yêu cầu đồng thời.
 
-### 5.3. Vận Hành Tích Hợp (API Server)
-- Sử dụng `FastAPI` để bọc các Use Cases thành các Endpoints (`/api/kg/ingest`, `/api/kg/chat`).
-- Chạy bằng `uvicorn` cho hiệu năng xử lý bất đồng bộ (asyncio) cao nhất.
+### 5.3. Vận Hành Tích Hợp (Microservices)
+- Hệ thống chạy dưới dạng 5 container qua `docker-compose.yml`: `neo4j`, `mongodb`, `ingest-service`
+  (`POST /api/kg/ingest`), `chat-service` (`POST /api/kg/chat` streaming SSE, `GET /api/kg/history/{thread_id}`),
+  và `chat-ui` (giao diện Chainlit tại `localhost:8501`).
+- `chat-service` dùng LangGraph state machine (`condense_question → generate_cypher → execute_cypher →
+  synthesize_answer`) thay cho `GraphCypherQAChain`, với bộ nhớ hội thoại lưu persistent qua
+  `langgraph-checkpoint-mongodb`, chặn ghi bằng keyword blocklist + Neo4j read transaction.
+- Xem chi tiết thiết kế tại `docs/superpowers/specs/2026-07-30-chatbot-microservices-design.md`.
