@@ -76,3 +76,27 @@ async def test_extract_returns_empty_graph_when_llm_genuinely_finds_nothing():
 
     assert graph.nodes == []
     assert graph.edges == []
+
+
+async def test_extract_raises_typed_error_when_structured_output_returns_none():
+    """`with_structured_output` trả None khi model không phát ra tool call.
+    Không được để `AttributeError` thô thoát ra."""
+    chain = FakeChain(result=None)
+    extractor = _extractor_with_chain(chain)
+
+    with pytest.raises(GraphExtractionError):
+        await extractor.extract(DocumentChunk(content="bất kỳ"))
+
+
+async def test_extract_raises_typed_error_when_llm_payload_has_wrong_shape():
+    """Lỗi hình dạng dữ liệu cũng phải thành GraphExtractionError, không phải lỗi thô."""
+
+    class Malformed:
+        nodes = [object()]   # thiếu .id / .type / .description
+        edges = []
+
+    chain = FakeChain(result=Malformed())
+    extractor = _extractor_with_chain(chain)
+
+    with pytest.raises(GraphExtractionError):
+        await extractor.extract(DocumentChunk(content="bất kỳ"))
