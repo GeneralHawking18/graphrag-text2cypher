@@ -41,7 +41,13 @@ Bốn lỗi này làm sai lệch mọi phép đo, nên phải xử lý trước 
 
 **3.2. Ghi thất bại nhưng báo thành công** — `neo4j_repository.py:19-23` nuốt lỗi kết nối và set `self.graph = None`; `nodes.py:45-48` thấy `repo.graph is None` thì trả `{"status": "skipped_neo4j"}`; endpoint `/api/kg/ingest` vẫn trả **HTTP 200**. Caller phải so chuỗi `status` mới biết chẳng có gì được ghi. Sửa: lỗi kết nối là lỗi khởi động, không phải trạng thái hợp lệ.
 
-**3.3. Cypher injection qua label do LLM sinh** — `neo4j_repository.py:29,38` nội suy `node.type` / `edge.type` vào câu Cypher trong dấu backtick. `type` là chuỗi **LLM tự sáng tác**; một backtick trong đó thoát được lớp quote. Sửa: dùng `apoc.merge.node` / `apoc.merge.relationship` (nhận label làm parameter — APOC đã bật trong `docker-compose.yml`), hoặc allowlist taxonomy ở mục 4.1 rồi validate trước khi nội suy. Kỹ thuật 4.1 xử lý luôn lỗi này.
+**3.3. Cypher injection qua label do LLM sinh** — `neo4j_repository.py:29,38` nội suy `node.type` / `edge.type` vào câu Cypher trong dấu backtick. `type` là chuỗi **LLM tự sáng tác**; một backtick trong đó thoát được lớp quote.
+
+Sửa, và phải là **hai lớp độc lập**:
+1. `apoc.merge.node` / `apoc.merge.relationship` — nhận label làm **parameter** thay vì nội suy chuỗi (APOC đã bật trong `docker-compose.yml`). Đây là lớp chính, dùng vô điều kiện.
+2. Kiểm tra allowlist taxonomy **ngay tại biên repository**, trước khi ghi.
+
+Ontology đóng ở mục 4.1 làm giảm rủi ro nhưng **không được coi là bản sửa lỗi này**: nó dựa vào việc nhà cung cấp LLM thực thi nghiêm ràng buộc enum trong structured output, mà mức độ nghiêm ngặt đó không đồng nhất giữa các provider và các phiên bản. Phòng thủ ở biên ghi dữ liệu không được phụ thuộc vào việc LLM tuân thủ schema.
 
 **3.4. Chặn event loop** — `save_graph` là `async def` nhưng gọi `self.graph.query()` đồng bộ trong vòng lặp. Với hàng nghìn node, toàn bộ API đứng. Sửa: dùng driver async của `neo4j` 6.x, kết hợp batch `UNWIND` ở mục 4.6.
 
@@ -58,10 +64,9 @@ Bốn lỗi này làm sai lệch mọi phép đo, nên phải xử lý trước 
 **Kỹ thuật:** định nghĩa một **ontology cố định** cho miền MLOps và ép LLM chọn trong đó:
 - `NodeType` là `Literal[...]` hoặc `Enum` (ví dụ: `Technology`, `Concept`, `Process`, `Metric`, `Role`, `Artifact`, `Organization`).
 - `RelationType` là `Literal[...]` (ví dụ: `BUILT_ON`, `USES`, `PART_OF`, `PRODUCES`, `MEASURED_BY`, `ALTERNATIVE_TO`).
-- Pydantic + structured output sẽ tự từ chối giá trị ngoài danh sách, nên không cần validate tay.
 - Ontology đặt ở `domain/` (nó là quy tắc nghiệp vụ, không phải chi tiết AI), tầng `ai/` import xuống dùng.
 
-**Lợi ích kép:** giải quyết luôn lỗi 3.3 — label chỉ có thể là một trong N giá trị đã biết, nội suy vào Cypher an toàn.
+**Không coi structured output là lớp bảo đảm duy nhất.** Pydantic + `with_structured_output` thường loại được giá trị ngoài danh sách, nhưng mức độ nghiêm ngặt khi provider thực thi ràng buộc enum trong chế độ function-calling là không đồng nhất. Vì vậy vẫn giữ kiểm tra allowlist tại biên repository (mục 3.3) — nếu LLM lọt một `type` lạ, hệ thống phải **báo lỗi rõ ràng** thay vì ghi vào đồ thị. Số lần lọt này cũng là một chỉ số đáng theo dõi ở mục 7.1.
 
 **Đánh đổi:** ontology hẹp sẽ bỏ sót thực thể không khớp loại nào. Giảm thiểu bằng cách cho phép một `type` phễu (`Other`) và định kỳ xem những gì rơi vào đó để mở rộng ontology.
 
@@ -220,7 +225,11 @@ Câu hỏi đa bước ("công nghệ nào mà cả Kubeflow và MLflow đều p
 ### 6.5. Bộ nhớ hội thoại
 
 - **Ngắn hạn:** LangGraph checkpointer theo `thread_id`. **Bắt buộc kèm bước condense question** — viết lại câu hỏi hiện tại dựa trên lịch sử thành câu độc lập. Không có bước này, bộ nhớ "trông như hoạt động" (state được lưu) nhưng truy hồi từ câu hỏi mơ hồ như "còn cái đó thì sao?" sẽ sai.
-- **Lựa chọn store:** spec 2026-07-30 chọn MongoDB + `langgraph-checkpoint-mongodb`. Nhưng `langchain-neo4j` đã cài **có sẵn `AsyncNeo4jSaver`** — dùng nó thì không phải thêm một database vào hệ thống. Đánh đổi: trộn dữ liệu hội thoại vào cùng DB với đồ thị tri thức (Mongo tách bạch hơn, và phù hợp hơn nếu sau này lượng hội thoại lớn). **Khuyến nghị: dùng `AsyncNeo4jSaver`** cho tới khi có lý do thật để tách — bớt một service phải vận hành.
+- **Lựa chọn store:** spec 2026-07-30 chọn MongoDB + `langgraph-checkpoint-mongodb`. Nhưng `langchain-neo4j` 0.10.0 đã cài **có sẵn `AsyncNeo4jSaver`** — dùng nó thì không phải thêm một database vào hệ thống.
+
+  Đã xác minh trực tiếp trên môi trường hiện tại (không dựa vào ký ức): `AsyncNeo4jSaver` kế thừa `langgraph.checkpoint.base.BaseCheckpointSaver` — đúng lớp cơ sở của `langgraph` 1.2.9 đang pin — và cài đặt đủ hợp đồng checkpointer async (`aget_tuple`, `alist`, `aput`, `aput_writes`), cộng thêm `adelete_thread`, `aprune`, `acopy_thread`. Constructor nhận một `AsyncDriver` của `neo4j` 6.x, khớp với hướng chuyển sang async driver ở mục 4.6. Vì nó lưu **state đầy đủ** của LangGraph, nó chứa được cả messages, câu Cypher và kết quả — tức là phục vụ được cả bộ nhớ lẫn citation, đúng như spec cũ yêu cầu ở Mongo.
+
+  **Khuyến nghị: dùng `AsyncNeo4jSaver`**, bỏ MongoDB khỏi kiến trúc. Đánh đổi phải chấp nhận: dữ liệu hội thoại nằm cùng database với đồ thị tri thức (Mongo tách bạch hơn và phù hợp hơn nếu lượng hội thoại về sau lớn hơn nhiều so với đồ thị). Chuyển sang Mongo lúc đó chỉ là đổi một provider trong DI container, nên đây là quyết định có thể đảo ngược rẻ.
 - **Dài hạn (tuỳ chọn, sau):** semantic memory lưu sở thích/bối cảnh người dùng qua các phiên.
 
 ---
@@ -276,6 +285,8 @@ Repo hiện có **0 file test**. Ưu tiên, theo thứ tự giá trị:
 ---
 
 ## 9. Lộ trình
+
+> **Tài liệu này là một lộ trình, không phải một hạng mục công việc duy nhất.** Bốn giai đoạn dưới đây gồm khoảng 25 kỹ thuật; gộp chúng vào một implementation plan sẽ tạo ra một plan không ai thực thi nổi. Mỗi giai đoạn phải có **plan riêng**, và plan của giai đoạn sau chỉ được viết sau khi đã có số liệu eval của giai đoạn trước — vì chính số liệu đó quyết định kỹ thuật nào đáng làm tiếp và kỹ thuật nào bỏ. Plan đầu tiên cần viết là **Giai đoạn 1**.
 
 Mỗi giai đoạn là một đơn vị **chạy được và đo được**, không phải một đợt refactor lớn. Eval harness nằm ở giai đoạn 1 vì các giai đoạn sau cần nó để chứng minh giá trị.
 
