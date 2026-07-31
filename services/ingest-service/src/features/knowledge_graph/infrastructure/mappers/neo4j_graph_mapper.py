@@ -25,7 +25,13 @@ SET r += $properties
 # Vì `node.type` / `edge.type` do LLM sinh ra, một ký tự backtick trong đó sẽ
 # thoát khỏi cặp nháy `` và cho phép chèn Cypher tuỳ ý (bug #19). Whitelist
 # ký tự là biện pháp duy nhất đúng ở đây.
-_UNSAFE_LABEL_CHARS = re.compile(r"[^A-Za-z0-9_]")
+#
+# Dùng `\w` (Unicode-aware, mặc định của Python 3) thay vì `A-Za-z0-9_`:
+# backtick KHÔNG phải word character nên vẫn bị loại — mức an toàn y hệt — trong
+# khi chữ có dấu được giữ nguyên. Điều này quan trọng vì tài liệu nguồn là tiếng
+# Việt: với whitelist ASCII, "Kiến trúc" và "Kiên trúc" đều thành "Ki_n_tr_c",
+# tức hai loại thực thể khác nhau bị gộp vào cùng một label trong graph.
+_UNSAFE_LABEL_CHARS = re.compile(r"[^\w]")
 
 
 class Neo4jGraphMapper:
@@ -57,6 +63,9 @@ class Neo4jGraphMapper:
         Args:
             graph (KnowledgeGraphEntity): Đồ thị cần lưu.
 
+        Raises:
+            InvalidGraphLabelError: Nếu `node.type` không chuẩn hoá được.
+
         Returns:
             List[Tuple[str, Dict[str, Any]]]: Cặp câu lệnh và tham số cho từng node.
         """
@@ -74,6 +83,9 @@ class Neo4jGraphMapper:
 
         Args:
             graph (KnowledgeGraphEntity): Đồ thị cần lưu.
+
+        Raises:
+            InvalidGraphLabelError: Nếu `edge.type` không chuẩn hoá được.
 
         Returns:
             List[Tuple[str, Dict[str, Any]]]: Cặp câu lệnh và tham số cho từng edge.

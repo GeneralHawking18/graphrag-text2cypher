@@ -57,6 +57,7 @@ class Neo4jGraphRepository(IGraphRepository):
 
         Raises:
             GraphRepositoryNotConnectedError: Khi không kết nối được Neo4j.
+            InvalidGraphLabelError: Khi label hoặc relation type không chuẩn hoá được.
         """
         client = await asyncio.to_thread(self._connect)
 

@@ -16,5 +16,6 @@ class IGraphRepository(abc.ABC):
 
         Raises:
             GraphRepositoryNotConnectedError: Khi không kết nối được database.
+            InvalidGraphLabelError: Khi label hoặc relation type không chuẩn hoá được.
         """
         ...
