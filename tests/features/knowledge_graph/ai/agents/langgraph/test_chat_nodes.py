@@ -2,7 +2,7 @@ import pytest
 from langchain_core.messages import HumanMessage, AIMessage, AIMessageChunk
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from src.features.knowledge_graph.ai.agents.langgraph.chat_nodes import (
-    condense_question_node, generate_cypher_node, _extract_cypher, execute_cypher_node,
+    condense_question_node, generate_cypher_node, _extract_cypher, execute_cypher_node, synthesize_answer_node,
 )
 from src.features.knowledge_graph.domain.exceptions import GraphQueryError
 
@@ -79,3 +79,12 @@ async def test_execute_cypher_node_blocks_write_keywords_before_calling_service(
     with pytest.raises(GraphQueryError):
         await execute_cypher_node(state, read_only_service=service)
     assert service.received_queries == []
+
+
+async def test_synthesize_answer_node_returns_ai_message():
+    llm = GenericFakeChatModel(messages=iter([AIMessageChunk(content="Kubeflow chạy trên Kubernetes.")]))
+    state = {"standalone_question": "Kubeflow chạy trên gì?", "query_result": [{"platform": "Kubernetes"}]}
+    result = await synthesize_answer_node(state, llm=llm)
+    assert len(result["messages"]) == 1
+    assert isinstance(result["messages"][0], AIMessage)
+    assert result["messages"][0].content == "Kubeflow chạy trên Kubernetes."

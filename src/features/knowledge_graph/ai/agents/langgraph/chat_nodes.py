@@ -1,8 +1,11 @@
+import json
 import re
 from typing import Any, Dict
 from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import AIMessage
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_neo4j import Neo4jGraph
+from langgraph.constants import TAG_NOSTREAM
 from src.core.logging import logger
 from src.features.knowledge_graph.ai.agents.langgraph.chat_state import ChatGraphState
 from src.features.knowledge_graph.domain.interfaces.read_only_graph_query import IReadOnlyGraphQuery
@@ -28,7 +31,7 @@ async def condense_question_node(state: ChatGraphState, llm: BaseChatModel) -> D
         ("system", CONDENSE_SYSTEM_PROMPT),
         ("human", "Lịch sử hội thoại:\n{history}\n\nCâu hỏi hiện tại: {question}"),
     ])
-    chain = prompt | llm
+    chain = prompt | llm.with_config(tags=[TAG_NOSTREAM])
     result = await chain.ainvoke({"history": history_text, "question": current_question})
     logger.info(f"[condense_question] '{current_question}' -> '{result.content}'")
     return {"standalone_question": result.content}
@@ -55,7 +58,7 @@ async def generate_cypher_node(state: ChatGraphState, llm: BaseChatModel, graph:
         ("system", CYPHER_SYSTEM_PROMPT),
         ("human", "{question}"),
     ])
-    chain = prompt | llm
+    chain = prompt | llm.with_config(tags=[TAG_NOSTREAM])
     result = await chain.ainvoke({"schema": graph.schema, "question": state["standalone_question"]})
     cypher = _extract_cypher(result.content)
     logger.info(f"[generate_cypher] {cypher}")
@@ -79,3 +82,23 @@ async def execute_cypher_node(state: ChatGraphState, read_only_service: IReadOnl
     _assert_read_only(cypher)
     result = await read_only_service.run_read_query(cypher)
     return {"query_result": result}
+
+
+SYNTHESIZE_SYSTEM_PROMPT = (
+    "Bạn trả lời câu hỏi của người dùng bằng tiếng Việt, dựa trên kết quả truy vấn Cypher dưới đây. "
+    "Nếu kết quả rỗng, trả lời rằng không tìm thấy thông tin phù hợp trong Knowledge Graph."
+)
+
+
+async def synthesize_answer_node(state: ChatGraphState, llm: BaseChatModel) -> Dict[str, Any]:
+    """Node 4: Tổng hợp câu trả lời tự nhiên từ kết quả Cypher. Node DUY NHẤT được stream ra client."""
+    prompt = ChatPromptTemplate.from_messages([
+        ("system", SYNTHESIZE_SYSTEM_PROMPT),
+        ("human", "Câu hỏi: {question}\n\nKết quả truy vấn (JSON): {result}"),
+    ])
+    chain = prompt | llm
+    response = await chain.ainvoke({
+        "question": state["standalone_question"],
+        "result": json.dumps(state["query_result"], ensure_ascii=False),
+    })
+    return {"messages": [AIMessage(content=response.content, id=response.id)]}
