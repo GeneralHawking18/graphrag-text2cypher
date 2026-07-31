@@ -516,6 +516,7 @@ with broken imports."
 Sửa **bug #8**, #12 (mapper), #15 (method dư), và **bug #19** (Cypher label injection — phát hiện trong lúc viết plan, xem Step 4).
 
 **Files:**
+- Modify: `src/features/knowledge_graph/domain/exceptions.py` (thêm `InvalidGraphLabelError`)
 - Create: `src/features/knowledge_graph/infrastructure/mappers/__init__.py`
 - Create: `src/features/knowledge_graph/infrastructure/mappers/neo4j_graph_mapper.py`
 - Modify: `src/features/knowledge_graph/infrastructure/repositories/neo4j_repository.py` (viết lại toàn bộ)
@@ -542,7 +543,27 @@ touch tests/features/knowledge_graph/infrastructure/__init__.py
 touch tests/features/knowledge_graph/infrastructure/mappers/__init__.py
 ```
 
-- [ ] **Step 2: Viết test thất bại cho mapper**
+- [ ] **Step 2: Thêm `InvalidGraphLabelError` vào `domain/exceptions.py`**
+
+Thêm vào cuối file (giữ nguyên ba exception Task 1 đã tạo):
+
+```python
+class InvalidGraphLabelError(Exception):
+    """Raise khi label hoặc relation type không còn ký tự hợp lệ sau khi chuẩn hoá."""
+
+    def __init__(self, raw_label: str) -> None:
+        """Khởi tạo exception.
+
+        Args:
+            raw_label (str): Giá trị thô do LLM sinh ra, không chuẩn hoá được.
+        """
+        super().__init__(f"Label không hợp lệ sau khi chuẩn hoá: {raw_label!r}")
+        self.raw_label = raw_label
+```
+
+Lý do cần exception riêng thay vì `ValueError`: Global Constraint của plan này cấm exception thô, và đó chính là quy tắc refactor đang thực thi (finding #8). Một mapper raise `ValueError` sẽ là vi phạm ngay trong bản sửa vi phạm.
+
+- [ ] **Step 3: Viết test thất bại cho mapper**
 
 Tạo `tests/features/knowledge_graph/infrastructure/mappers/test_neo4j_graph_mapper.py`:
 
@@ -554,6 +575,7 @@ from src.features.knowledge_graph.domain.entities.graph_entity import (
     KnowledgeGraphEntity,
     NodeEntity,
 )
+from src.features.knowledge_graph.domain.exceptions import InvalidGraphLabelError
 from src.features.knowledge_graph.infrastructure.mappers.neo4j_graph_mapper import (
     Neo4jGraphMapper,
 )
@@ -614,7 +636,9 @@ def test_sanitize_label_strips_everything_that_could_break_out_of_backticks(raw,
 
 
 def test_sanitize_label_rejects_value_that_becomes_empty():
-    with pytest.raises(ValueError):
+    """Phải là typed domain exception, không phải `ValueError` thô — đó là
+    chính quy tắc mà refactor này đang thực thi."""
+    with pytest.raises(InvalidGraphLabelError):
         Neo4jGraphMapper.sanitize_label("```")
 
 
@@ -630,12 +654,12 @@ def test_node_statements_use_sanitized_label():
     assert "DETACH DELETE (n" not in cypher
 ```
 
-- [ ] **Step 3: Chạy test để xác nhận FAIL**
+- [ ] **Step 4: Chạy test để xác nhận FAIL**
 
 Run: `uv run pytest tests/features/knowledge_graph/infrastructure/mappers/ -v`
 Expected: FAIL — `ModuleNotFoundError: No module named 'src...neo4j_graph_mapper'`
 
-- [ ] **Step 4: Tạo mapper**
+- [ ] **Step 5: Tạo mapper**
 
 Tạo `src/features/knowledge_graph/infrastructure/mappers/neo4j_graph_mapper.py`:
 
@@ -648,6 +672,7 @@ import re
 from typing import Any, Dict, List, Tuple
 
 from src.features.knowledge_graph.domain.entities.graph_entity import KnowledgeGraphEntity
+from src.features.knowledge_graph.domain.exceptions import InvalidGraphLabelError
 
 _NODE_MERGE = """
 MERGE (n:`{label}` {{id: $id}})
@@ -680,7 +705,7 @@ class Neo4jGraphMapper:
             raw (str): Giá trị thô do LLM sinh ra.
 
         Raises:
-            ValueError: Nếu sau khi lọc không còn ký tự nào dùng được.
+            InvalidGraphLabelError: Nếu sau khi lọc không còn ký tự nào dùng được.
 
         Returns:
             str: Chuỗi chỉ gồm chữ, số và dấu gạch dưới.
@@ -688,7 +713,7 @@ class Neo4jGraphMapper:
         cleaned = _UNSAFE_LABEL_CHARS.sub("_", raw).strip("_")
         cleaned = re.sub(r"_{2,}", "_", cleaned)
         if not cleaned:
-            raise ValueError(f"Label không hợp lệ sau khi chuẩn hoá: {raw!r}")
+            raise InvalidGraphLabelError(raw)
         return cleaned
 
     @staticmethod
@@ -732,12 +757,12 @@ class Neo4jGraphMapper:
         ]
 ```
 
-- [ ] **Step 5: Chạy test để xác nhận PASS**
+- [ ] **Step 6: Chạy test để xác nhận PASS**
 
 Run: `uv run pytest tests/features/knowledge_graph/infrastructure/mappers/ -v`
 Expected: PASS — 9 passed
 
-- [ ] **Step 6: Bỏ `execute_query` khỏi interface (#15)**
+- [ ] **Step 7: Bỏ `execute_query` khỏi interface (#15)**
 
 Ghi đè `src/features/knowledge_graph/domain/interfaces/graph_repository.py`:
 
@@ -766,7 +791,7 @@ class IGraphRepository(abc.ABC):
 
 `execute_query` bị bỏ: `grep -rn "execute_query" src scripts` trước đó cho thấy không có ai gọi ngoài chính impl — method dư vi phạm ISP.
 
-- [ ] **Step 7: Viết lại `Neo4jGraphRepository`**
+- [ ] **Step 8: Viết lại `Neo4jGraphRepository`**
 
 Ghi đè `src/features/knowledge_graph/infrastructure/repositories/neo4j_repository.py`:
 
@@ -845,12 +870,12 @@ class Neo4jGraphRepository(IGraphRepository):
 
 Chú ý: `Neo4jGraph.query` là I/O **đồng bộ**. Bản cũ gọi trực tiếp trong `async def`, chặn event loop. Bọc `asyncio.to_thread` sửa luôn điều đó — cùng loại lỗi với #18 ở chat-service.
 
-- [ ] **Step 8: Chạy toàn bộ test**
+- [ ] **Step 9: Chạy toàn bộ test**
 
 Run: `uv run pytest -m "not integration" -v`
 Expected: PASS. Nếu `test_app_boot.py` fail do import `GeminiGraphExtractor` cũ thì đúng — Task 4 và 5 sửa. Ghi lại và tiếp tục.
 
-- [ ] **Step 9: Commit**
+- [ ] **Step 10: Commit**
 
 ```bash
 git add -A src/features/knowledge_graph tests/features/knowledge_graph/infrastructure
