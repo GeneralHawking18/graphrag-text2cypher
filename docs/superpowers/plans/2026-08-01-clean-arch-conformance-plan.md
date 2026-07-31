@@ -255,7 +255,7 @@ Sửa **bug #5** và #4 (một nửa: bỏ concrete type khỏi vai interface).
 
 **Files:**
 - Create: `src/features/knowledge_graph/ai/providers/gemini_chunk_extractor.py`
-- Delete: `src/features/knowledge_graph/ai/providers/llm_extractor.py`
+- **KHÔNG** xoá `src/features/knowledge_graph/ai/providers/llm_extractor.py` ở task này — xem Step 6. Việc xoá thuộc Task 5.
 - Test: `tests/features/knowledge_graph/ai/providers/test_gemini_chunk_extractor.py`
 - Create: `tests/features/knowledge_graph/ai/__init__.py`, `tests/features/knowledge_graph/ai/providers/__init__.py`
 
@@ -440,24 +440,35 @@ class GeminiChunkExtractor(IChunkExtractor):
             KnowledgeGraphEntity: Node và edge tìm thấy.
         """
         try:
-            result: PydanticGraph = await self.chain.ainvoke({"text": chunk.content})
+            result = await self.chain.ainvoke({"text": chunk.content})
+            # `with_structured_output` có thể trả `None` khi model không phát ra
+            # tool call nào. Nếu để nguyên, `result.nodes` phía dưới nổ
+            # `AttributeError` thô — đúng loại exception mà chuẩn kiến trúc cấm,
+            # và trái với hợp đồng `Raises: GraphExtractionError` của method này.
+            if result is None:
+                raise GraphExtractionError("LLM không trả về structured output nào")
+
+            # Việc map phải nằm TRONG `try`: mọi lỗi hình dạng dữ liệu từ LLM đều
+            # phải thoát ra dưới dạng GraphExtractionError, không phải lỗi thô.
+            nodes = [
+                NodeEntity(id=n.id, type=n.type, properties={"description": n.description})
+                for n in result.nodes
+            ]
+            edges = [
+                EdgeEntity(
+                    source_id=e.source_id,
+                    target_id=e.target_id,
+                    type=e.relation,
+                    properties={"description": e.description},
+                )
+                for e in result.edges
+            ]
+        except GraphExtractionError:
+            raise
         except Exception as e:
             logger.error(f"[GeminiChunkExtractor] Lỗi khi bóc tách chunk: {e}")
             raise GraphExtractionError(str(e)) from e
 
-        nodes = [
-            NodeEntity(id=n.id, type=n.type, properties={"description": n.description})
-            for n in result.nodes
-        ]
-        edges = [
-            EdgeEntity(
-                source_id=e.source_id,
-                target_id=e.target_id,
-                type=e.relation,
-                properties={"description": e.description},
-            )
-            for e in result.edges
-        ]
         return KnowledgeGraphEntity(nodes=nodes, edges=edges)
 ```
 
