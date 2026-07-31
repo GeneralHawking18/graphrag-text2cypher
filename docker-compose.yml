@@ -122,11 +122,6 @@ services:
       chat-service:
         condition: service_healthy
 
-# (Service `chat-ui` has no real content until Task 13, Phase 3 — declared
-# here so docker-compose.yml is complete from the end of Phase 2 onward, per
-# the plan. `docker compose up --build` targeting all 5 services will not
-# succeed until services/chat-ui/ exists; verify the other four explicitly.)
-
 volumes:
   neo4j_data:
   neo4j_logs:
