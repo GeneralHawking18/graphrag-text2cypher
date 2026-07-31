@@ -77,7 +77,8 @@ async def on_chat_start():
 
     for message in history:
         author = "You" if message["role"] == "human" else "Assistant"
-        await cl.Message(content=message["content"], author=author).send()
+        msg_type = "user_message" if message["role"] == "human" else "assistant_message"
+        await cl.Message(content=message["content"], author=author, type=msg_type).send()
 
 
 @cl.on_message
