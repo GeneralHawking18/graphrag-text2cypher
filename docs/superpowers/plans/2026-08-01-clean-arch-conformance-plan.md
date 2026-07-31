@@ -626,7 +626,8 @@ def test_edge_statements_produce_merge_cypher_with_parameterised_endpoints():
         ("Model Serving", "Model_Serving"),
         ("Tech-Stack", "Tech_Stack"),
         ("Tech`) DETACH DELETE (n", "Tech_DETACH_DELETE_n"),
-        ("Người dùng", "Ng_i_d_ng"),
+        ("Người dùng", "Người_dùng"),
+        ("Kiến trúc dữ liệu", "Kiến_trúc_dữ_liệu"),
     ],
 )
 def test_sanitize_label_strips_everything_that_could_break_out_of_backticks(raw, expected):
@@ -635,11 +636,40 @@ def test_sanitize_label_strips_everything_that_could_break_out_of_backticks(raw,
     assert Neo4jGraphMapper.sanitize_label(raw) == expected
 
 
+def test_sanitize_label_keeps_diacritics_so_distinct_vietnamese_types_do_not_collide():
+    """Whitelist ASCII biến cả "Kiến trúc" và "Kiên trúc" thành "Ki_n_tr_c", gộp
+    hai loại thực thể khác nhau vào cùng một label. Tài liệu nguồn là tiếng Việt
+    nên đây là lỗi dữ liệu thật, không phải chuyện thẩm mỹ."""
+    assert Neo4jGraphMapper.sanitize_label("Kiến trúc") != Neo4jGraphMapper.sanitize_label("Kiên trúc")
+
+
+def test_sanitize_label_still_strips_backtick_even_though_it_keeps_unicode():
+    """Nới whitelist sang Unicode không được làm giảm an toàn: backtick không phải
+    word character nên vẫn bị loại."""
+    assert "`" not in Neo4jGraphMapper.sanitize_label("Tech`Injection")
+
+
 def test_sanitize_label_rejects_value_that_becomes_empty():
     """Phải là typed domain exception, không phải `ValueError` thô — đó là
     chính quy tắc mà refactor này đang thực thi."""
     with pytest.raises(InvalidGraphLabelError):
         Neo4jGraphMapper.sanitize_label("```")
+
+
+def test_edge_statements_use_sanitized_relation():
+    """Nhánh edge phải được bảo vệ y như nhánh node — cùng payload thoát backtick."""
+    graph = KnowledgeGraphEntity(
+        nodes=[],
+        edges=[EdgeEntity(
+            source_id="A", target_id="B",
+            type="REL`]->(x) DETACH DELETE (n)-[:Y", properties={},
+        )],
+    )
+
+    cypher, _ = Neo4jGraphMapper.edge_statements(graph)[0]
+
+    assert "DETACH DELETE (n)" not in cypher
+    assert cypher.count("`") == 2
 
 
 def test_node_statements_use_sanitized_label():
@@ -691,7 +721,13 @@ SET r += $properties
 # Vì `node.type` / `edge.type` do LLM sinh ra, một ký tự backtick trong đó sẽ
 # thoát khỏi cặp nháy `` và cho phép chèn Cypher tuỳ ý (bug #19). Whitelist
 # ký tự là biện pháp duy nhất đúng ở đây.
-_UNSAFE_LABEL_CHARS = re.compile(r"[^A-Za-z0-9_]")
+#
+# Dùng `\w` (Unicode-aware, mặc định của Python 3) thay vì `A-Za-z0-9_`:
+# backtick KHÔNG phải word character nên vẫn bị loại — mức an toàn y hệt — trong
+# khi chữ có dấu được giữ nguyên. Điều này quan trọng vì tài liệu nguồn là tiếng
+# Việt: với whitelist ASCII, "Kiến trúc" và "Kiên trúc" đều thành "Ki_n_tr_c",
+# tức hai loại thực thể khác nhau bị gộp vào cùng một label trong graph.
+_UNSAFE_LABEL_CHARS = re.compile(r"[^\w]")
 
 
 class Neo4jGraphMapper:
@@ -723,6 +759,9 @@ class Neo4jGraphMapper:
         Args:
             graph (KnowledgeGraphEntity): Đồ thị cần lưu.
 
+        Raises:
+            InvalidGraphLabelError: Nếu `node.type` không chuẩn hoá được.
+
         Returns:
             List[Tuple[str, Dict[str, Any]]]: Cặp câu lệnh và tham số cho từng node.
         """
@@ -740,6 +779,9 @@ class Neo4jGraphMapper:
 
         Args:
             graph (KnowledgeGraphEntity): Đồ thị cần lưu.
+
+        Raises:
+            InvalidGraphLabelError: Nếu `edge.type` không chuẩn hoá được.
 
         Returns:
             List[Tuple[str, Dict[str, Any]]]: Cặp câu lệnh và tham số cho từng edge.
@@ -785,6 +827,7 @@ class IGraphRepository(abc.ABC):
 
         Raises:
             GraphRepositoryNotConnectedError: Khi không kết nối được database.
+            InvalidGraphLabelError: Khi label hoặc relation type không chuẩn hoá được.
         """
         ...
 ```
@@ -855,6 +898,7 @@ class Neo4jGraphRepository(IGraphRepository):
 
         Raises:
             GraphRepositoryNotConnectedError: Khi không kết nối được Neo4j.
+            InvalidGraphLabelError: Khi label hoặc relation type không chuẩn hoá được.
         """
         client = await asyncio.to_thread(self._connect)
 
