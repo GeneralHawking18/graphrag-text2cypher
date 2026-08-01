@@ -1220,6 +1220,7 @@ async def extract_knowledge_node(
     all_nodes = []
     all_edges = []
     failed_chunks = 0
+    last_error: str | None = None
 
     for index, chunk in enumerate(chunks):
         logger.info(f"[Node extract_knowledge] Chunk {index + 1}/{len(chunks)}")
@@ -1227,14 +1228,18 @@ async def extract_knowledge_node(
             graph_entity = await extractor.extract(chunk)
         except GraphExtractionError as e:
             failed_chunks += 1
+            last_error = str(e)
             logger.error(f"[Node extract_knowledge] Chunk {index + 1} thất bại: {e}")
             continue
         all_nodes.extend(graph_entity.nodes)
         all_edges.extend(graph_entity.edges)
 
     if chunks and failed_chunks == len(chunks):
+        # Giữ lại nguyên nhân gốc: nếu chỉ báo "toàn bộ N chunk thất bại" thì người
+        # vận hành mất manh mối thật (hết quota, sai API key, timeout) và phải đi
+        # đọc log để đoán. Thông điệp gốc phải đi kèm tới tận HTTP response.
         raise GraphExtractionError(
-            f"Toàn bộ {failed_chunks} chunk đều bóc tách thất bại"
+            f"Toàn bộ {failed_chunks} chunk đều bóc tách thất bại. Lỗi cuối: {last_error}"
         )
 
     logger.info(
@@ -1942,8 +1947,22 @@ Expected: PASS — tất cả xanh, gồm cả `test_app_boot.py`
 
 - [ ] **Step 14: Kiểm tra app khởi động thật**
 
-Run: `uv run python -c "from src.main import app; print([r.path for r in app.router.routes])"`
-Expected: in ra danh sách route có `/api/kg/ingest`, không có traceback
+Run:
+```bash
+uv run python -c "
+from src.main import app
+paths = set()
+for r in app.router.routes:
+    p = getattr(r, 'path', None)
+    if p: paths.add(p)
+    if type(r).__name__ == '_IncludedRouter' and hasattr(r, 'original_router'):
+        paths.update(getattr(n, 'path', None) for n in r.original_router.routes)
+print(sorted(x for x in paths if x))
+"
+```
+Expected: in ra danh sách có `/api/kg/ingest`, không có traceback.
+
+Không dùng `[r.path for r in app.router.routes]`: từ FastAPI 0.141, router được `include_router` bọc trong `_IncludedRouter` không có thuộc tính `.path`, nên list comprehension đó nổ `AttributeError` — đúng khuôn duyệt route mà `tests/test_app_boot.py` đang dùng.
 
 - [ ] **Step 15: Commit**
 
