@@ -105,6 +105,21 @@ async def test_extract_knowledge_node_raises_when_every_chunk_fails():
         await extract_knowledge_node(state, extractor=extractor)
 
 
+async def test_extract_knowledge_node_preserves_root_cause_when_every_chunk_fails():
+    """Thông điệp gốc phải còn trong exception, không bị thay bằng lời tổng quát —
+    nếu không, người vận hành mất manh mối thật (hết quota, sai key, timeout)."""
+    extractor = FakeExtractor([
+        GraphExtractionError("429 quota exceeded"),
+        GraphExtractionError("429 quota exceeded"),
+    ])
+    state = {"chunks": [DocumentChunk(content="x"), DocumentChunk(content="y")]}
+
+    with pytest.raises(GraphExtractionError) as exc_info:
+        await extract_knowledge_node(state, extractor=extractor)
+
+    assert "429 quota exceeded" in str(exc_info.value)
+
+
 async def test_extract_knowledge_node_handles_empty_chunk_list():
     extractor = FakeExtractor([])
     result = await extract_knowledge_node({"chunks": []}, extractor=extractor)

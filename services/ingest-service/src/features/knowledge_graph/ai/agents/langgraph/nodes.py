@@ -58,6 +58,7 @@ async def extract_knowledge_node(
     all_nodes = []
     all_edges = []
     failed_chunks = 0
+    last_error: str | None = None
 
     for index, chunk in enumerate(chunks):
         logger.info(f"[Node extract_knowledge] Chunk {index + 1}/{len(chunks)}")
@@ -65,14 +66,18 @@ async def extract_knowledge_node(
             graph_entity = await extractor.extract(chunk)
         except GraphExtractionError as e:
             failed_chunks += 1
+            last_error = str(e)
             logger.error(f"[Node extract_knowledge] Chunk {index + 1} thất bại: {e}")
             continue
         all_nodes.extend(graph_entity.nodes)
         all_edges.extend(graph_entity.edges)
 
     if chunks and failed_chunks == len(chunks):
+        # Giữ lại nguyên nhân gốc: nếu chỉ báo "toàn bộ N chunk thất bại" thì người
+        # vận hành mất manh mối thật (hết quota, sai API key, timeout) và phải đi
+        # đọc log để đoán. Thông điệp gốc phải đi kèm tới tận HTTP response.
         raise GraphExtractionError(
-            f"Toàn bộ {failed_chunks} chunk đều bóc tách thất bại"
+            f"Toàn bộ {failed_chunks} chunk đều bóc tách thất bại. Lỗi cuối: {last_error}"
         )
 
     logger.info(
