@@ -1394,7 +1394,12 @@ async def test_agent_runs_full_pipeline_and_reports_counts_in_final_state():
 Run: `uv run pytest tests/features/knowledge_graph/ai/agents/langgraph/test_graph.py -v`
 Expected: PASS — 1 passed
 
-- [ ] **Step 10: Commit**
+- [ ] **Step 10: Chạy toàn bộ suite để bắt hồi quy**
+
+Run: `uv run pytest -m "not integration" -v`
+Expected: PASS — 29 passed. Chạy **toàn bộ** suite, không chỉ hai file test mới: bước này để bắt hồi quy ở nơi khác.
+
+- [ ] **Step 11: Commit**
 
 ```bash
 git add -A src/features/knowledge_graph/ai/agents tests/features/knowledge_graph/ai/agents
@@ -2521,7 +2526,12 @@ class ChatMessage:
 Run: `uv run pytest tests/features/knowledge_graph/domain/test_chat_event.py -v`
 Expected: PASS — 6 passed
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 6: Chạy toàn bộ suite để bắt hồi quy**
+
+Run: `uv run pytest -m "not integration" -v --ignore=tests/features/knowledge_graph/ai/providers/test_langgraph_chat_service.py`
+Expected: PASS. Bỏ qua `test_langgraph_chat_service.py` vì nó cần Neo4j + Mongo thật; Task 13 đánh dấu nó đúng cách.
+
+- [ ] **Step 7: Commit**
 
 ```bash
 git add src/features/knowledge_graph/domain/entities tests/features/knowledge_graph/domain
@@ -2689,7 +2699,12 @@ Expected: PASS — 2 passed, 1 deselected
 
 Nếu marker `integration` chưa khai báo, pytest in warning `PytestUnknownMarkWarning`. Task 13 khai báo nó. Warning không làm fail test.
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 6: Chạy toàn bộ suite để bắt hồi quy**
+
+Run: `uv run pytest -m "not integration" -v --ignore=tests/features/knowledge_graph/ai/providers/test_langgraph_chat_service.py`
+Expected: PASS. Bỏ qua `test_langgraph_chat_service.py` vì nó cần Neo4j + Mongo thật; Task 13 đánh dấu nó đúng cách.
+
+- [ ] **Step 7: Commit**
 
 ```bash
 git add src/features/knowledge_graph/domain/interfaces/graph_schema_provider.py src/features/knowledge_graph/infrastructure/repositories/neo4j_schema_provider.py tests/features/knowledge_graph/infrastructure/repositories/test_neo4j_schema_provider.py
@@ -3021,7 +3036,12 @@ Expected: PASS — tất cả xanh, gồm test mới `test_generate_cypher_node_
 Run: `grep -rn "_assert_read_only\|FORBIDDEN_KEYWORDS" src/features/knowledge_graph/ai`
 Expected: không có output (exit code 1) — rule đã chuyển hết sang `domain/entities/cypher_query.py`
 
-- [ ] **Step 7: Commit**
+- [ ] **Step 7: Chạy toàn bộ suite để bắt hồi quy**
+
+Run: `uv run pytest -m "not integration" -v --ignore=tests/features/knowledge_graph/ai/providers/test_langgraph_chat_service.py`
+Expected: PASS. Bỏ qua `test_langgraph_chat_service.py` vì nó cần Neo4j + Mongo thật; Task 13 đánh dấu nó đúng cách.
+
+- [ ] **Step 8: Commit**
 
 ```bash
 git add -A src/features/knowledge_graph/ai/agents tests/features/knowledge_graph/ai/agents
