@@ -49,14 +49,21 @@ def test_rejects_write_keywords_regardless_of_case(keyword):
         "CALL apoc.load.xml('file:///etc/passwd') YIELD value RETURN value",
         "CALL db.createLabel('Injected')",
         "CALL dbms.listConfig() YIELD name RETURN name",
+        # Biến thể có khoảng trắng quanh dấu chấm: parser Neo4j chấp nhận y như
+        # thường, và nó đã vượt được bản blocklist `\bAPOC\.` trước đó.
+        "CALL apoc . load . jsonParams ( 'http://127.0.0.1:1' , {} , null ) YIELD value RETURN value",
+        "CALL apoc . export . csv . all ( 'x.csv' , {} ) YIELD file RETURN file",
+        "CALL dbms . listConfig() YIELD name RETURN name",
+        "CALL db . labels()",
+        "CALL/**/apoc.load.json('http://x/') YIELD value RETURN value",
+        "RETURN apoc.text.join(['a','b'], ',')",
+        "RETURN apoc . text . join(['a'], ',')",
     ],
 )
-def test_rejects_apoc_write_procedures_and_load_csv(cypher):
-    """APOC write procedure có dấu chấm và `LOAD CSV` là hai từ, nên không
-    khớp khuôn `\\b{kw}\\b` — cần pattern riêng. `LOAD CSV` cho phép đọc file
-    hoặc URL bất kỳ từ trong container Neo4j (vector SSRF / đọc file cục bộ)
-    dù bản thân là câu lệnh chỉ-đọc. Hai APOC payload đầu tiên đã được kiểm
-    chứng là exploit được trên Neo4j thực tế."""
+def test_rejects_procedure_calls_and_load_csv(cypher):
+    """Fail-closed rule: chặn mọi procedure call (CALL <namespace>.<procedure>)
+    trừ subquery CALL { ... }. Khoảng trắng quanh dấu chấm trong namespace cũng
+    bị chặn. `LOAD CSV` chặn để ngăn SSRF và đọc file cục bộ từ container."""
     with pytest.raises(GraphQueryError):
         CypherQuery(text=cypher)
 
@@ -73,8 +80,17 @@ def test_rejects_write_keyword_hidden_after_a_newline():
         CypherQuery(text="MATCH (n)\nDETACH DELETE n")
 
 
-def test_does_not_reject_node_property_whose_name_contains_db():
-    """Chặn `db.` phải neo vào `CALL` để không chặn oan thuộc tính node hợp lệ."""
-    query = CypherQuery(text="MATCH (n) RETURN n.db_version, n.dbname")
+def test_does_not_reject_nested_map_property_access():
+    """`n.db.host` là Cypher đọc hợp lệ. Một blocklist chặn `db.` trần sẽ chặn oan
+    nó — đây là payload phân biệt được hai cách viết luật, khác với `n.db_version`
+    (có gạch dưới nên không khớp `db.` ở cả hai cách)."""
+    query = CypherQuery(text="MATCH (n) RETURN n.db.host, n.db_version, n.dbname")
 
     assert query.text.startswith("MATCH")
+
+
+def test_allows_call_subquery_which_is_legitimate_read_cypher():
+    """`CALL { ... }` là subquery đọc hợp lệ và phải được cho qua — luật fail-closed
+    chỉ chặn `CALL <procedure>`, không chặn mọi chữ CALL."""
+    assert CypherQuery(text="CALL { MATCH (n) RETURN n } RETURN n").text.startswith("CALL")
+    assert CypherQuery(text="CALL {\n  MATCH (n) RETURN n\n} RETURN count(n)").text.startswith("CALL")

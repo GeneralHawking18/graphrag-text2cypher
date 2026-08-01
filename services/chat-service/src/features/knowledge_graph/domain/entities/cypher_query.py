@@ -9,28 +9,33 @@ FORBIDDEN_KEYWORDS = ("CREATE", "MERGE", "DELETE", "SET", "REMOVE", "DROP")
 # Các mẫu bổ sung không phải là từ khoá đơn nên không dùng chung khuôn
 # `\b{kw}\b` phía trên: APOC write procedure có dấu chấm, `LOAD CSV` là hai từ.
 # Đây là lớp phòng thủ ứng dụng thứ nhất (bên cạnh Neo4j read-transaction) —
-# bắt cả APOC namespace lẫn `LOAD CSV`, thứ cho phép Cypher đọc file hoặc URL
+# chặn procedure call và APOC namespace, thứ cho phép Cypher đọc file hoặc URL
 # bất kỳ từ trong container Neo4j (vector SSRF / đọc file cục bộ) dù bản thân
 # là câu lệnh chỉ-đọc.
 #
-# Hai payload dưới đây đã được kiểm chứng là KHAI THÁC ĐƯỢC trên Neo4j thật:
-#   - `apoc.load.jsonParams` thực hiện SSRF máy chủ — probe tới 127.0.0.1:1
-#     trả ConnectException, tức Neo4j đã thực sự phát request ra ngoài.
-#   - `apoc.export.csv.all` GHI ĐƯỢC FILE vào thư mục import của container.
-# Cả hai lọt qua read-transaction vì chúng không mutate graph, nên
-# `RoutingControl.READ` không chặn. Chặn toàn bộ namespace APOC vừa an toàn
-# hơn vừa không mất gì vì pipeline này là text-to-Cypher chỉ để ĐỌC knowledge
-# graph (MATCH / WHERE / RETURN / ORDER BY / LIMIT).
+# KHÔNG cho gọi procedure. Đây là text-to-Cypher chỉ để ĐỌC knowledge graph;
+# câu truy vấn hợp lệ chỉ cần MATCH / WHERE / RETURN / WITH / UNWIND /
+# ORDER BY / LIMIT — không bao giờ cần `CALL <namespace>.<procedure>`.
+#
+# Chặn cả lớp thay vì liệt kê từng namespace, vì blocklist theo tên đã bị vượt
+# HAI lần trên Neo4j thật:
+#   1. `apoc.load.jsonParams` cho SSRF (Neo4j phát request ra ngoài) và
+#      `apoc.export.csv.all` ghi file vào container — cả hai không mutate graph
+#      nên `RoutingControl.READ` cũng không chặn.
+#   2. Sau khi chặn `\bAPOC\.`, biến thể có khoảng trắng quanh dấu chấm
+#      (`CALL apoc . load . jsonParams(...)`) vẫn lọt, và parser Neo4j chấp nhận
+#      nó y như thường — SSRF tái hiện.
+#
+# Chỉ `CALL { ... }` (subquery) được phép. Quy tắc **fail-closed**: bất cứ thứ
+# gì sau `CALL` mà không phải `{` đều bị từ chối, nên khoảng trắng, newline hay
+# comment (`CALL/**/apoc...`) đều không lách được.
 FORBIDDEN_PATTERNS = (
-    # Chặn TOÀN BỘ namespace APOC, không chỉ vài procedure ghi.
-    (r"\bAPOC\.", "APOC"),
-    # `db.*` / `dbms.*` chứa procedure đổi schema (`db.createLabel`,
-    # `db.createProperty`) và procedure quản trị. Neo4j từ chối phần lớn trong
-    # read transaction, nhưng không nên dựa vào một lớp phòng thủ duy nhất.
-    # Anchor vào `CALL` để không chặn oan thuộc tính node có đoạn tên `db`.
-    # Thứ tự: `DBMS` phải đứng trước `DB` hoặc alternation sẽ match `DB` và
-    # để lại `MS.` chưa được consume.
-    (r"\bCALL\s+(?:DBMS|DB)\.", "CALL db./dbms."),
+    # Chặn mọi procedure call trừ subquery CALL { ... }.
+    (r"\bCALL\b(?!\s*\{)", "CALL procedure"),
+    # Lớp thứ hai cho APOC: *function* APOC (khác procedure) gọi được inline mà
+    # không cần `CALL`, ví dụ `RETURN apoc.text.join(...)`. `\s*` để khoảng trắng
+    # quanh dấu chấm không lách được.
+    (r"\bAPOC\s*\.", "APOC"),
     (r"\bLOAD\s+CSV\b", "LOAD CSV"),
 )
 
