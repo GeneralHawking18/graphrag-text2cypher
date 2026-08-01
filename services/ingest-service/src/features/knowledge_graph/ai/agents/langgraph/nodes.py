@@ -66,7 +66,11 @@ async def extract_knowledge_node(
             graph_entity = await extractor.extract(chunk)
         except GraphExtractionError as e:
             failed_chunks += 1
-            last_error = str(e)
+            # `e.message` chứ không `str(e)`: `str(e)` đã có tiền tố "Lỗi bóc tách
+            # đồ thị: ", và thông điệp này lại bị bọc thêm hai lần nữa
+            # (GraphExtractionError rồi DocumentIngestionError). Dùng `.message`
+            # cho ra một chuỗi sạch thay vì tiền tố lặp ba lần.
+            last_error = e.message
             logger.error(f"[Node extract_knowledge] Chunk {index + 1} thất bại: {e}")
             continue
         all_nodes.extend(graph_entity.nodes)

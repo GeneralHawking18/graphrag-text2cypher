@@ -74,6 +74,25 @@ async def test_process_document_wraps_extraction_failure_in_document_ingestion_e
     assert "429 quota" in str(exc_info.value)
 
 
+async def test_process_document_wraps_invalid_label_error_in_document_ingestion_error():
+    """Một label do LLM sinh ra mà chuẩn hoá thành rỗng phải thành
+    DocumentIngestionError, không lọt ra thành 500 trần."""
+    from src.features.knowledge_graph.domain.exceptions import InvalidGraphLabelError
+
+    class FailingRepo:
+        async def save_graph(self, graph):
+            raise InvalidGraphLabelError("```")
+
+    service = LangGraphIngestionService(
+        document_loader=FakeLoader([DocumentChunk(content="x")]),
+        chunk_extractor=FakeExtractor(),
+        graph_repository=FailingRepo(),
+    )
+
+    with pytest.raises(DocumentIngestionError):
+        await service.process_document("/tmp/docs")
+
+
 async def test_process_document_does_not_swallow_unexpected_errors():
     """`except Exception` bao trùm ở bản cũ che cả lỗi lập trình. Lỗi ngoài
     các domain exception đã biết phải propagate nguyên trạng."""

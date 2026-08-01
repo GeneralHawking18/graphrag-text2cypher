@@ -8,6 +8,7 @@ from src.features.knowledge_graph.domain.exceptions import (
     DocumentIngestionError,
     GraphExtractionError,
     GraphRepositoryNotConnectedError,
+    InvalidGraphLabelError,
 )
 from src.features.knowledge_graph.domain.interfaces.chunk_extractor import IChunkExtractor
 from src.features.knowledge_graph.domain.interfaces.document_loader import IDocumentLoader
@@ -44,9 +45,12 @@ class LangGraphIngestionService(IIngestionService):
             source_path (str): Đường dẫn cần nạp.
 
         Raises:
-            DocumentIngestionError: Khi bóc tách hoặc lưu thất bại. Lỗi ngoài
-                hai loại đã biết được để propagate nguyên trạng — không bọc
-                `except Exception` bao trùm để tránh che lỗi lập trình.
+            DocumentIngestionError: Khi bóc tách hoặc lưu thất bại. Bắt đủ **cả ba**
+                domain exception có thể nổi lên từ workflow — thiếu
+                `InvalidGraphLabelError` thì một label do LLM sinh ra mà chuẩn hoá
+                thành rỗng sẽ lọt ra thành 500 trần, tệ hơn cả `except Exception`
+                cũ. Lỗi ngoài ba loại đó vẫn propagate nguyên trạng để không che
+                lỗi lập trình.
 
         Returns:
             IngestionResult: Số node/edge đã nạp và số chunk lỗi.
@@ -61,7 +65,11 @@ class LangGraphIngestionService(IIngestionService):
         }
         try:
             final_state = await self.agent.ainvoke(initial_state)
-        except (GraphExtractionError, GraphRepositoryNotConnectedError) as e:
+        except (
+            GraphExtractionError,
+            GraphRepositoryNotConnectedError,
+            InvalidGraphLabelError,
+        ) as e:
             logger.error(f"[LangGraphIngestionService] Lỗi khi xử lý tài liệu: {e}")
             raise DocumentIngestionError(str(e)) from e
 
