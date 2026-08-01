@@ -2268,6 +2268,15 @@ def test_rejects_write_keywords_regardless_of_case(keyword):
         "CALL apoc.load.xml('file:///etc/passwd') YIELD value RETURN value",
         "CALL db.createLabel('Injected')",
         "CALL dbms.listConfig() YIELD name RETURN name",
+        # Biến thể có khoảng trắng quanh dấu chấm: parser Neo4j chấp nhận y như
+        # thường, và nó đã vượt được bản blocklist `\bAPOC\.` trước đó.
+        "CALL apoc . load . jsonParams ( 'http://127.0.0.1:1' , {} , null ) YIELD value RETURN value",
+        "CALL apoc . export . csv . all ( 'x.csv' , {} ) YIELD file RETURN file",
+        "CALL dbms . listConfig() YIELD name RETURN name",
+        "CALL db . labels()",
+        "CALL/**/apoc.load.json('http://x/') YIELD value RETURN value",
+        "RETURN apoc.text.join(['a','b'], ',')",
+        "RETURN apoc . text . join(['a'], ',')",
         "LOAD CSV FROM 'file:///etc/passwd' AS row RETURN row",
         "LOAD CSV WITH HEADERS FROM 'https://evil.example.com/x.csv' AS row RETURN row",
     ],
@@ -2281,11 +2290,20 @@ def test_rejects_apoc_write_procedures_and_load_csv(cypher):
         CypherQuery(text=cypher)
 
 
-def test_does_not_reject_node_property_whose_name_contains_db():
-    """Chặn `db.` phải neo vào `CALL` để không chặn oan thuộc tính node hợp lệ."""
-    query = CypherQuery(text="MATCH (n) RETURN n.db_version, n.dbname")
+def test_does_not_reject_nested_map_property_access():
+    """`n.db.host` là Cypher đọc hợp lệ. Một blocklist chặn `db.` trần sẽ chặn oan
+    nó — đây là payload phân biệt được hai cách viết luật, khác với `n.db_version`
+    (có gạch dưới nên không khớp `db.` ở cả hai cách)."""
+    query = CypherQuery(text="MATCH (n) RETURN n.db.host, n.db_version, n.dbname")
 
     assert query.text.startswith("MATCH")
+
+
+def test_allows_call_subquery_which_is_legitimate_read_cypher():
+    """`CALL { ... }` là subquery đọc hợp lệ và phải được cho qua — luật fail-closed
+    chỉ chặn `CALL <procedure>`, không chặn mọi chữ CALL."""
+    assert CypherQuery(text="CALL { MATCH (n) RETURN n } RETURN n").text.startswith("CALL")
+    assert CypherQuery(text="CALL {\n  MATCH (n) RETURN n\n} RETURN count(n)")
 
 
 def test_does_not_reject_read_query_that_merely_contains_keyword_as_substring():
@@ -2325,22 +2343,29 @@ FORBIDDEN_KEYWORDS = ("CREATE", "MERGE", "DELETE", "SET", "REMOVE", "DROP")
 # Cypher đọc file hoặc URL bất kỳ từ trong container Neo4j (vector SSRF / đọc
 # file cục bộ) dù bản thân là câu lệnh chỉ-đọc.
 FORBIDDEN_PATTERNS = (
-    # Chặn TOÀN BỘ namespace APOC, không chỉ vài procedure ghi. Blocklist theo
-    # từng procedure đã được kiểm chứng là rò, trên Neo4j thật:
-    #   - `apoc.load.jsonParams` cho SSRF — Neo4j thực sự phát request ra ngoài
-    #     (probe tới 127.0.0.1:1 trả ConnectException, tức request đã được gửi).
-    #   - `apoc.export.csv.all` GHI ĐƯỢC FILE vào thư mục import của container.
-    # Cả hai lọt qua read-transaction vì chúng không mutate graph, nên
-    # `RoutingControl.READ` không chặn. Pipeline này là text-to-Cypher chỉ để ĐỌC
-    # knowledge graph (MATCH / WHERE / RETURN / ORDER BY / LIMIT) nên không có nhu
-    # cầu hợp lệ nào gọi APOC — chặn cả namespace vừa an toàn hơn vừa không mất gì.
-    (r"\bAPOC\.", "APOC"),
-    # `db.*` / `dbms.*` chứa procedure đổi schema (`db.createLabel`,
-    # `db.createProperty`) và procedure quản trị. Neo4j từ chối phần lớn trong read
-    # transaction, nhưng không nên dựa vào một lớp phòng thủ duy nhất. Neo `CALL`
-    # để không chặn oan thuộc tính node có đoạn tên `db`.
-    (r"\bCALL\s+(?:DBMS|DB)\.", "CALL db./dbms."),
+    # KHÔNG cho gọi procedure. Đây là text-to-Cypher chỉ để ĐỌC knowledge graph;
+    # câu truy vấn hợp lệ chỉ cần MATCH / WHERE / RETURN / WITH / UNWIND /
+    # ORDER BY / LIMIT — không bao giờ cần `CALL <namespace>.<procedure>`.
+    #
+    # Chặn cả lớp thay vì liệt kê từng namespace, vì blocklist theo tên đã bị vượt
+    # HAI lần trên Neo4j thật:
+    #   1. `apoc.load.jsonParams` cho SSRF (Neo4j phát request ra ngoài) và
+    #      `apoc.export.csv.all` ghi file vào container — cả hai không mutate graph
+    #      nên `RoutingControl.READ` cũng không chặn.
+    #   2. Sau khi chặn `\bAPOC\.`, biến thể có khoảng trắng quanh dấu chấm
+    #      (`CALL apoc . load . jsonParams(...)`) vẫn lọt, và parser Neo4j chấp nhận
+    #      nó y như thường — SSRF tái hiện.
+    #
+    # Chỉ `CALL { ... }` (subquery) được phép. Quy tắc **fail-closed**: bất cứ thứ
+    # gì sau `CALL` mà không phải `{` đều bị từ chối, nên khoảng trắng, newline hay
+    # comment (`CALL/**/apoc...`) đều không lách được.
+    (r"\bCALL\b(?!\s*\{)", "CALL procedure"),
+    # Lớp thứ hai cho APOC: *function* APOC (khác procedure) gọi được inline mà
+    # không cần `CALL`, ví dụ `RETURN apoc.text.join(...)`. `\s*` để khoảng trắng
+    # quanh dấu chấm không lách được.
+    (r"\bAPOC\s*\.", "APOC"),
     (r"\bLOAD\s+CSV\b", "LOAD CSV"),
+),
 )
 
 
