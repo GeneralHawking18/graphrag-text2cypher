@@ -2261,6 +2261,13 @@ def test_rejects_write_keywords_regardless_of_case(keyword):
     [
         "CALL apoc.refactor.mergeNodes([n1, n2]) YIELD node RETURN node",
         "CALL apoc.periodic.iterate('MATCH (n) RETURN n', 'DETACH DELETE n', {}) YIELD batches RETURN batches",
+        # Hai payload dưới đây đã được kiểm chứng là KHAI THÁC ĐƯỢC trên Neo4j thật
+        # trước khi namespace APOC bị chặn toàn bộ.
+        "CALL apoc.load.jsonParams('http://169.254.169.254/latest/meta-data/', {}, null) YIELD value RETURN value",
+        "CALL apoc.export.csv.all('exfil.csv', {}) YIELD file RETURN file",
+        "CALL apoc.load.xml('file:///etc/passwd') YIELD value RETURN value",
+        "CALL db.createLabel('Injected')",
+        "CALL dbms.listConfig() YIELD name RETURN name",
         "LOAD CSV FROM 'file:///etc/passwd' AS row RETURN row",
         "LOAD CSV WITH HEADERS FROM 'https://evil.example.com/x.csv' AS row RETURN row",
     ],
@@ -2272,6 +2279,13 @@ def test_rejects_apoc_write_procedures_and_load_csv(cypher):
     dù bản thân là câu lệnh chỉ-đọc."""
     with pytest.raises(GraphQueryError):
         CypherQuery(text=cypher)
+
+
+def test_does_not_reject_node_property_whose_name_contains_db():
+    """Chặn `db.` phải neo vào `CALL` để không chặn oan thuộc tính node hợp lệ."""
+    query = CypherQuery(text="MATCH (n) RETURN n.db_version, n.dbname")
+
+    assert query.text.startswith("MATCH")
 
 
 def test_does_not_reject_read_query_that_merely_contains_keyword_as_substring():
@@ -2311,8 +2325,21 @@ FORBIDDEN_KEYWORDS = ("CREATE", "MERGE", "DELETE", "SET", "REMOVE", "DROP")
 # Cypher đọc file hoặc URL bất kỳ từ trong container Neo4j (vector SSRF / đọc
 # file cục bộ) dù bản thân là câu lệnh chỉ-đọc.
 FORBIDDEN_PATTERNS = (
-    (r"\bAPOC\.REFACTOR\.", "APOC.REFACTOR"),
-    (r"\bAPOC\.PERIODIC\.", "APOC.PERIODIC"),
+    # Chặn TOÀN BỘ namespace APOC, không chỉ vài procedure ghi. Blocklist theo
+    # từng procedure đã được kiểm chứng là rò, trên Neo4j thật:
+    #   - `apoc.load.jsonParams` cho SSRF — Neo4j thực sự phát request ra ngoài
+    #     (probe tới 127.0.0.1:1 trả ConnectException, tức request đã được gửi).
+    #   - `apoc.export.csv.all` GHI ĐƯỢC FILE vào thư mục import của container.
+    # Cả hai lọt qua read-transaction vì chúng không mutate graph, nên
+    # `RoutingControl.READ` không chặn. Pipeline này là text-to-Cypher chỉ để ĐỌC
+    # knowledge graph (MATCH / WHERE / RETURN / ORDER BY / LIMIT) nên không có nhu
+    # cầu hợp lệ nào gọi APOC — chặn cả namespace vừa an toàn hơn vừa không mất gì.
+    (r"\bAPOC\.", "APOC"),
+    # `db.*` / `dbms.*` chứa procedure đổi schema (`db.createLabel`,
+    # `db.createProperty`) và procedure quản trị. Neo4j từ chối phần lớn trong read
+    # transaction, nhưng không nên dựa vào một lớp phòng thủ duy nhất. Neo `CALL`
+    # để không chặn oan thuộc tính node có đoạn tên `db`.
+    (r"\bCALL\s+(?:DBMS|DB)\.", "CALL db./dbms."),
     (r"\bLOAD\s+CSV\b", "LOAD CSV"),
 )
 
