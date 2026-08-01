@@ -1,5 +1,7 @@
 # Clean Arch Conformance (LG-1) Implementation Plan
 
+> **Chưa quen thuật ngữ?** Xem [từ điển thuật ngữ](../THUAT-NGU.md) — giải thích các từ tiếng Anh dùng trong tài liệu này, kèm ví dụ có thật trong repo.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Đưa `ingest-service` và `chat-service` về đúng chuẩn skill `ai-clean-arch` theo quyết định LG-1, sửa 20 findings trong đó 6 là bug thật.

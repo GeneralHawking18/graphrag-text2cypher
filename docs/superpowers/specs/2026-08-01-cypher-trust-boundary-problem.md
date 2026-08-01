@@ -1,5 +1,7 @@
 # Đặc tả bài toán: biên tin cậy cho Cypher do LLM sinh
 
+> **Chưa quen thuật ngữ?** Xem [từ điển thuật ngữ](../THUAT-NGU.md) — giải thích các từ tiếng Anh dùng trong tài liệu này, kèm ví dụ có thật trong repo.
+
 Ngày: 2026-08-01
 Trạng thái: **đặc tả bài toán — chưa chọn giải pháp**
 Liên quan: `2026-08-01-clean-arch-conformance-design.md` (spec A, đang thực hiện)
