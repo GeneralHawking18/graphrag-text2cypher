@@ -1,15 +1,28 @@
+"""Các node của LangGraph workflow hỏi-đáp Text-to-Cypher.
+
+Mọi dependency đi qua interface ở `domain/interfaces/`. Layer này được phép biết
+LangChain (`BaseChatModel` là abstract base của LangChain, và layer AI vốn thuộc về
+LangChain), nhưng không được phép biết DB client — schema đến từ
+`IGraphSchemaProvider`, không từ `Neo4jGraph`.
+"""
 import json
 import re
 from typing import Any, Dict
+
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_neo4j import Neo4jGraph
 from langgraph.constants import TAG_NOSTREAM
+
 from src.core.logging import logger
 from src.features.knowledge_graph.ai.agents.langgraph.chat_state import ChatGraphState
-from src.features.knowledge_graph.domain.interfaces.read_only_graph_query import IReadOnlyGraphQuery
-from src.features.knowledge_graph.domain.exceptions import GraphQueryError
+from src.features.knowledge_graph.domain.entities.cypher_query import CypherQuery
+from src.features.knowledge_graph.domain.interfaces.graph_schema_provider import (
+    IGraphSchemaProvider,
+)
+from src.features.knowledge_graph.domain.interfaces.read_only_graph_query import (
+    IReadOnlyGraphQuery,
+)
 
 CONDENSE_SYSTEM_PROMPT = (
     "Bạn viết lại câu hỏi hiện tại của người dùng thành một câu hỏi độc lập, đầy đủ ngữ cảnh, "
@@ -19,7 +32,16 @@ CONDENSE_SYSTEM_PROMPT = (
 
 
 async def condense_question_node(state: ChatGraphState, llm: BaseChatModel) -> Dict[str, Any]:
-    """Node 1: Viết lại câu hỏi hiện tại thành câu hỏi độc lập dựa trên lịch sử hội thoại."""
+    """Node 1: Viết lại câu hỏi hiện tại thành câu hỏi độc lập.
+
+    Args:
+        state (ChatGraphState): State hiện tại, cần `messages`.
+        llm (BaseChatModel): Model dùng để viết lại. Gắn `TAG_NOSTREAM` để output của
+            bước này không bị stream ra client — chỉ node cuối được stream.
+
+    Returns:
+        Dict[str, Any]: Cập nhật `standalone_question`.
+    """
     messages = state["messages"]
     current_question = messages[-1].text
 
@@ -46,56 +68,69 @@ CYPHER_SYSTEM_PROMPT = (
 
 
 def _extract_cypher(raw: str) -> str:
-    """Trích xuất câu lệnh Cypher từ chuỗi đầu vào, bỏ markdown fence nếu có."""
+    """Bóc câu lệnh Cypher khỏi output LLM, bỏ markdown fence nếu có.
+
+    Args:
+        raw (str): Chuỗi thô do LLM trả về.
+
+    Returns:
+        str: Câu lệnh Cypher đã làm sạch.
+    """
     match = re.search(r"```(?:cypher)?\s*(.*?)```", raw, re.DOTALL | re.IGNORECASE)
     return match.group(1).strip() if match else raw.strip()
 
 
-async def generate_cypher_node(state: ChatGraphState, llm: BaseChatModel, graph: Neo4jGraph) -> Dict[str, Any]:
-    """Node 2: Sinh câu lệnh Cypher từ câu hỏi độc lập, dựa trên schema đồ thị hiện tại."""
-    graph.refresh_schema()
+async def generate_cypher_node(
+    state: ChatGraphState,
+    llm: BaseChatModel,
+    schema_provider: IGraphSchemaProvider,
+) -> Dict[str, Any]:
+    """Node 2: Sinh câu Cypher từ câu hỏi độc lập, dựa trên schema hiện tại.
+
+    Args:
+        state (ChatGraphState): State hiện tại, cần `standalone_question`.
+        llm (BaseChatModel): Model sinh Cypher, không stream ra client.
+        schema_provider (IGraphSchemaProvider): Interface lấy schema đồ thị.
+
+    Raises:
+        GraphQueryError: Khi LLM sinh ra câu lệnh ghi. `CypherQuery` validate ngay lúc
+            khởi tạo, nên node không cần gọi một hàm kiểm tra riêng — và không thể quên.
+
+    Returns:
+        Dict[str, Any]: Cập nhật `cypher_query` với một `CypherQuery` đã qua bộ lọc.
+    """
+    schema = await schema_provider.get_schema()
     prompt = ChatPromptTemplate.from_messages([
         ("system", CYPHER_SYSTEM_PROMPT),
         ("human", "{question}"),
     ])
     chain = prompt | llm.with_config(tags=[TAG_NOSTREAM])
-    result = await chain.ainvoke({"schema": graph.schema, "question": state["standalone_question"]})
-    cypher = _extract_cypher(result.text)
-    logger.info(f"[generate_cypher] {cypher}")
+    result = await chain.ainvoke({"schema": schema, "question": state["standalone_question"]})
+    cypher = CypherQuery(text=_extract_cypher(result.text))
+    logger.info(f"[generate_cypher] {cypher.text}")
     return {"cypher_query": cypher}
 
 
-FORBIDDEN_KEYWORDS = ("CREATE", "MERGE", "DELETE", "SET", "REMOVE", "DROP")
+async def execute_cypher_node(
+    state: ChatGraphState, read_only_service: IReadOnlyGraphQuery
+) -> Dict[str, Any]:
+    """Node 3: Thực thi câu truy vấn chỉ-đọc.
 
-# Các mẫu bổ sung không phải là từ khoá đơn (APOC write procedure có dấu chấm,
-# `LOAD CSV` là 2 từ) nên không dùng chung khuôn `\b{kw}\b` phía trên. Đây vẫn
-# là lớp phòng thủ ứng dụng thứ nhất (bên cạnh Neo4j read-transaction) — bắt cả
-# `apoc.refactor.*` / `apoc.periodic.*` (APOC write procedure) lẫn `LOAD CSV`
-# (cho phép Cypher đọc file/URL bất kỳ từ trong container Neo4j — vector SSRF/
-# đọc file cục bộ dù bản thân là câu lệnh chỉ-đọc).
-FORBIDDEN_PATTERNS = (
-    (r"\bAPOC\.REFACTOR\.", "APOC.REFACTOR"),
-    (r"\bAPOC\.PERIODIC\.", "APOC.PERIODIC"),
-    (r"\bLOAD\s+CSV\b", "LOAD CSV"),
-)
+    Không còn kiểm từ khoá ghi ở đây: `state["cypher_query"]` là một `CypherQuery`, và
+    loại đó không thể tồn tại nếu chưa qua bộ lọc.
 
+    Args:
+        state (ChatGraphState): State hiện tại, cần `cypher_query`.
+        read_only_service (IReadOnlyGraphQuery): Interface truy vấn chỉ-đọc.
 
-def _assert_read_only(cypher: str) -> None:
-    """Kiểm tra Cypher không chứa từ khoá ghi hoặc APOC write procedure bị cấm."""
-    upper = cypher.upper()
-    for kw in FORBIDDEN_KEYWORDS:
-        if re.search(rf"\b{kw}\b", upper):
-            raise GraphQueryError(f"Câu Cypher chứa từ khoá ghi bị cấm: {kw}")
-    for pattern, label in FORBIDDEN_PATTERNS:
-        if re.search(pattern, upper):
-            raise GraphQueryError(f"Câu Cypher chứa từ khoá ghi bị cấm: {label}")
+    Raises:
+        GraphQueryError: Khi database từ chối câu lệnh.
 
-
-async def execute_cypher_node(state: ChatGraphState, read_only_service: IReadOnlyGraphQuery) -> Dict[str, Any]:
-    """Node 3: Thực thi Cypher chỉ-đọc, chặn từ khoá ghi trước khi gọi DB."""
+    Returns:
+        Dict[str, Any]: Cập nhật `query_result`.
+    """
     cypher = state["cypher_query"]
-    _assert_read_only(cypher)
-    result = await read_only_service.run_read_query(cypher)
+    result = await read_only_service.run_read_query(cypher.text)
     return {"query_result": result}
 
 
@@ -106,7 +141,17 @@ SYNTHESIZE_SYSTEM_PROMPT = (
 
 
 async def synthesize_answer_node(state: ChatGraphState, llm: BaseChatModel) -> Dict[str, Any]:
-    """Node 4: Tổng hợp câu trả lời tự nhiên từ kết quả Cypher. Node DUY NHẤT được stream ra client."""
+    """Node 4: Tổng hợp câu trả lời tự nhiên. Node DUY NHẤT được stream ra client.
+
+    Args:
+        state (ChatGraphState): Cần `standalone_question` và `query_result`.
+        llm (BaseChatModel): Model sinh câu trả lời.
+
+    Returns:
+        Dict[str, Any]: Cập nhật `messages` với một `AIMessage`. Giữ nguyên `id` của
+            response vì LangGraph dùng nó để chống stream trùng — mất id thì client
+            nhận cả câu trả lời hai lần.
+    """
     prompt = ChatPromptTemplate.from_messages([
         ("system", SYNTHESIZE_SYSTEM_PROMPT),
         ("human", "Câu hỏi: {question}\n\nKết quả truy vấn (JSON): {result}"),

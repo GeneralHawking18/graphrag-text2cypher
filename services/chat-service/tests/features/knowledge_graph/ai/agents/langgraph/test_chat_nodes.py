@@ -4,6 +4,7 @@ from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from src.features.knowledge_graph.ai.agents.langgraph.chat_nodes import (
     condense_question_node, generate_cypher_node, _extract_cypher, execute_cypher_node, synthesize_answer_node,
 )
+from src.features.knowledge_graph.domain.entities.cypher_query import CypherQuery
 from src.features.knowledge_graph.domain.exceptions import GraphQueryError
 
 
@@ -37,21 +38,26 @@ def test_extract_cypher_passthrough_when_no_fence():
     assert _extract_cypher("MATCH (n) RETURN n") == "MATCH (n) RETURN n"
 
 
-class FakeQaGraph:
-    schema = "(:Technology)-[:BUILT_ON]->(:Technology)"
-    refresh_called = False
+class FakeSchemaProvider:
+    """Thay `Neo4jGraph` — node chỉ được biết interface `IGraphSchemaProvider`."""
 
-    def refresh_schema(self):
-        self.refresh_called = True
+    def __init__(self):
+        self.schema_calls = 0
+
+    async def get_schema(self):
+        self.schema_calls += 1
+        return "(:Technology)-[:BUILT_ON]->(:Technology)"
 
 
 async def test_generate_cypher_node_uses_schema_and_standalone_question():
     llm = GenericFakeChatModel(messages=iter([AIMessageChunk(content="```cypher\nMATCH (n) RETURN n\n```")]))
-    graph = FakeQaGraph()
+    schema_provider = FakeSchemaProvider()
     state = {"standalone_question": "Kubeflow chạy trên nền tảng nào?"}
-    result = await generate_cypher_node(state, llm=llm, graph=graph)
-    assert result == {"cypher_query": "MATCH (n) RETURN n"}
-    assert graph.refresh_called is True
+
+    result = await generate_cypher_node(state, llm=llm, schema_provider=schema_provider)
+
+    assert result == {"cypher_query": CypherQuery(text="MATCH (n) RETURN n")}
+    assert schema_provider.schema_calls == 1
 
 
 class FakeReadOnlyService:
@@ -66,36 +72,16 @@ class FakeReadOnlyService:
 
 async def test_execute_cypher_node_passes_through_read_query():
     service = FakeReadOnlyService(rows=[{"n": "Kubeflow"}])
-    state = {"cypher_query": "MATCH (n) RETURN n"}
+    state = {"cypher_query": CypherQuery(text="MATCH (n) RETURN n")}
     result = await execute_cypher_node(state, read_only_service=service)
     assert result == {"query_result": [{"n": "Kubeflow"}]}
     assert service.received_queries == ["MATCH (n) RETURN n"]
 
 
-@pytest.mark.parametrize("keyword", ["CREATE", "MERGE", "DELETE", "SET", "REMOVE", "DROP"])
-async def test_execute_cypher_node_blocks_write_keywords_before_calling_service(keyword):
-    service = FakeReadOnlyService(rows=[])
-    state = {"cypher_query": f"{keyword} (n:Test) RETURN n"}
-    with pytest.raises(GraphQueryError):
-        await execute_cypher_node(state, read_only_service=service)
-    assert service.received_queries == []
 
 
-@pytest.mark.parametrize(
-    "cypher",
-    [
-        "CALL apoc.refactor.mergeNodes([n1, n2]) YIELD node RETURN node",
-        "CALL apoc.periodic.iterate('MATCH (n) RETURN n', 'DETACH DELETE n', {}) YIELD batches RETURN batches",
-        "LOAD CSV FROM 'file:///etc/passwd' AS row RETURN row",
-        "LOAD CSV WITH HEADERS FROM 'https://evil.example.com/x.csv' AS row RETURN row",
-    ],
-)
-async def test_execute_cypher_node_blocks_apoc_write_procedures_and_load_csv(cypher):
-    service = FakeReadOnlyService(rows=[])
-    state = {"cypher_query": cypher}
-    with pytest.raises(GraphQueryError):
-        await execute_cypher_node(state, read_only_service=service)
-    assert service.received_queries == []
+
+
 
 
 async def test_synthesize_answer_node_returns_ai_message():
@@ -139,11 +125,12 @@ async def test_generate_cypher_node_extracts_cypher_from_list_shaped_content():
     llm = GenericFakeChatModel(messages=iter([
         AIMessage(content=_list_shaped("```cypher\nMATCH (n) RETURN n\n```"), id="cypher-1"),
     ]))
-    graph = FakeQaGraph()
     state = {"standalone_question": "Kubeflow chạy trên nền tảng nào?"}
-    result = await generate_cypher_node(state, llm=llm, graph=graph)
-    assert result == {"cypher_query": "MATCH (n) RETURN n"}
-    assert isinstance(result["cypher_query"], str)
+
+    result = await generate_cypher_node(state, llm=llm, schema_provider=FakeSchemaProvider())
+
+    assert result == {"cypher_query": CypherQuery(text="MATCH (n) RETURN n")}
+    assert isinstance(result["cypher_query"].text, str)
 
 
 async def test_synthesize_answer_node_flattens_list_shaped_content_to_plain_string():
