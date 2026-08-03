@@ -6,47 +6,50 @@ from src.features.knowledge_graph.domain.exceptions import GraphQueryError
 
 FORBIDDEN_KEYWORDS = ("CREATE", "MERGE", "DELETE", "SET", "REMOVE", "DROP")
 
-# Các mẫu bổ sung không phải là từ khoá đơn nên không dùng chung khuôn
-# `\b{kw}\b` phía trên: APOC write procedure có dấu chấm, `LOAD CSV` là hai từ.
-# Đây là lớp phòng thủ ứng dụng thứ nhất (bên cạnh Neo4j read-transaction) —
-# chặn procedure call và APOC namespace, thứ cho phép Cypher đọc file hoặc URL
-# bất kỳ từ trong container Neo4j (vector SSRF / đọc file cục bộ) dù bản thân
-# là câu lệnh chỉ-đọc.
+# ĐÂY KHÔNG PHẢI BIÊN BẢO MẬT.
 #
-# KHÔNG cho gọi procedure. Đây là text-to-Cypher chỉ để ĐỌC knowledge graph;
-# câu truy vấn hợp lệ chỉ cần MATCH / WHERE / RETURN / WITH / UNWIND /
-# ORDER BY / LIMIT — không bao giờ cần `CALL <namespace>.<procedure>`.
+# Bộ lọc này là defence-in-depth: nó bắt lỗi vô ý của LLM (sinh ra câu lệnh ghi
+# khi đáng ra chỉ đọc), chứ không chống được kẻ tấn công có chủ đích. Ba phiên bản
+# siết dần đều bị vượt trên Neo4j thật:
 #
-# Chặn cả lớp thay vì liệt kê từng namespace, vì blocklist theo tên đã bị vượt
-# HAI lần trên Neo4j thật:
-#   1. `apoc.load.jsonParams` cho SSRF (Neo4j phát request ra ngoài) và
-#      `apoc.export.csv.all` ghi file vào container — cả hai không mutate graph
-#      nên `RoutingControl.READ` cũng không chặn.
-#   2. Sau khi chặn `\bAPOC\.`, biến thể có khoảng trắng quanh dấu chấm
-#      (`CALL apoc . load . jsonParams(...)`) vẫn lọt, và parser Neo4j chấp nhận
-#      nó y như thường — SSRF tái hiện.
+#   1. Liệt kê từng procedure  -> vượt bằng `apoc.load.*` / `apoc.export.*`
+#                                 (không có tên trong danh sách)
+#   2. `\bAPOC\.`              -> vượt bằng khoảng trắng: `apoc . load . json(...)`
+#                                 (parser Neo4j coi khoảng trắng quanh dấu chấm là
+#                                 vô nghĩa)
+#   3. `\bCALL\b(?!\s*\{)`     -> vượt bằng comment `/**/`, và chặn oan mọi
+#                                 identifier tên `call` (label, relationship type,
+#                                 property, biến) — hồi quy chức năng thật, vì
+#                                 `Call` là loại thực thể hợp lệ trong knowledge graph
 #
-# Chỉ `CALL { ... }` (subquery) được phép. Quy tắc **fail-closed**: bất cứ thứ
-# gì sau `CALL` mà không phải `{` đều bị từ chối, nên khoảng trắng, newline hay
-# comment (`CALL/**/apoc...`) đều không lách được.
+# Nguyên nhân gốc: so khớp văn bản không thắng được parser. Parser có comment, phép
+# cộng chuỗi, và function tự eval (`apoc.cypher.runFirstColumnSingle` chạy một chuỗi
+# như Cypher, không cần `CALL`). Mỗi thứ là một lớp bypass độc lập.
+#
+# ĐỪNG siết luật dưới đây thêm nữa. Nếu cần chặn thứ gì mới thì chặn ở tầng cấu hình
+# Neo4j — xem `docs/superpowers/specs/2026-08-01-cypher-trust-boundary-problem.md`.
+#
+# `FORBIDDEN_PATTERNS` giữ đúng luật đang chạy trong `chat_nodes.py`: APOC write
+# procedure có dấu chấm và `LOAD CSV` là hai từ, nên chúng không khớp khuôn
+# `\b{kw}\b` ở trên và cần pattern riêng.
 FORBIDDEN_PATTERNS = (
-    # Chặn mọi procedure call trừ subquery CALL { ... }.
-    (r"\bCALL\b(?!\s*\{)", "CALL procedure"),
-    # Lớp thứ hai cho APOC: *function* APOC (khác procedure) gọi được inline mà
-    # không cần `CALL`, ví dụ `RETURN apoc.text.join(...)`. `\s*` để khoảng trắng
-    # quanh dấu chấm không lách được.
-    (r"\bAPOC\s*\.", "APOC"),
+    (r"\bAPOC\.REFACTOR\.", "APOC.REFACTOR"),
+    (r"\bAPOC\.PERIODIC\.", "APOC.PERIODIC"),
     (r"\bLOAD\s+CSV\b", "LOAD CSV"),
 )
 
 
 @dataclass(frozen=True)
 class CypherQuery:
-    """Câu Cypher chỉ-đọc. Không tồn tại instance nào chứa câu lệnh ghi.
+    """Câu Cypher đã qua bộ lọc chỉ-đọc ở tầng ứng dụng.
 
-    Rule bảo mật nằm ngay trong constructor thay vì ở một hàm rời — nhờ vậy
-    không thể quên gọi validation, và mọi nơi nhận `CypherQuery` đều biết
-    chắc nó đã được kiểm tra.
+    Giá trị của value object này nằm ở chỗ **không thể quên gọi validation**: rule
+    nằm trong constructor thay vì ở một hàm rời, nên mọi nơi nhận `CypherQuery` đều
+    biết chắc nó đã được kiểm.
+
+    Nhưng đây là **defence-in-depth, không phải biên bảo mật** — xem khối comment ở
+    đầu file. Biên thật nằm ở cấu hình Neo4j. Đừng dựa vào loại này để kết luận một
+    câu Cypher là an toàn.
 
     Attributes:
         text (str): Nội dung câu lệnh Cypher.
