@@ -8,6 +8,7 @@ from src.features.knowledge_graph.ai.agents.langgraph.chat_nodes import (
     condense_question_node,
     execute_cypher_node,
     generate_cypher_node,
+    route_after_execute,
     synthesize_answer_node,
 )
 from src.features.knowledge_graph.ai.agents.langgraph.chat_state import ChatGraphState
@@ -54,7 +55,14 @@ def create_chat_graph_agent(
     workflow.add_edge(START, "condense_question")
     workflow.add_edge("condense_question", "generate_cypher")
     workflow.add_edge("generate_cypher", "execute_cypher")
-    workflow.add_edge("execute_cypher", "synthesize_answer")
+    # Không phải cạnh thẳng: query trả 0 dòng thì quay lại sinh Cypher một lần nữa, kèm
+    # câu đã thất bại làm phản hồi. Rẽ nhánh có điều kiện như thế này là lý do dùng
+    # StateGraph — luồng thẳng bốn node thì một chain thường cũng làm được.
+    workflow.add_conditional_edges(
+        "execute_cypher",
+        route_after_execute,
+        {"generate_cypher": "generate_cypher", "synthesize_answer": "synthesize_answer"},
+    )
     workflow.add_edge("synthesize_answer", END)
 
     return workflow.compile(checkpointer=checkpointer)
