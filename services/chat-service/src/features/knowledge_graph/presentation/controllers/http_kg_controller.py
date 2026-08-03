@@ -30,9 +30,18 @@ async def chat_with_graph(
     request: ChatRequest,
     use_case: AskGraphQuestionUseCase = Depends(Provide[KGContainer.ask_question_use_case]),
 ):
-    """Hỏi-đáp dạng streaming (SSE) trên Knowledge Graph, có nhớ hội thoại."""
+    """Hỏi-đáp dạng streaming (SSE) trên Knowledge Graph, có nhớ hội thoại.
+
+    Args:
+        request (ChatRequest): `thread_id` và câu hỏi.
+        use_case (AskGraphQuestionUseCase): Use case được DI container tiêm vào.
+
+    Returns:
+        StreamingResponse: Chuỗi SSE, mỗi dòng `data: {...}` là một event đã serialize.
+    """
 
     async def event_stream():
+        """Sinh từng dòng SSE từ typed event của domain."""
         command = AskGraphQuestionCommand(
             thread_id=request.thread_id, question=request.question
         )
@@ -53,6 +62,14 @@ async def get_chat_history(
     thread_id: str,
     use_case: GetChatHistoryUseCase = Depends(Provide[KGContainer.get_history_use_case]),
 ):
-    """Lấy lại lịch sử hội thoại theo thread_id từ checkpoint Mongo."""
+    """Lấy lại lịch sử hội thoại theo thread_id từ checkpoint Mongo.
+
+    Args:
+        thread_id (str): Định danh phiên hội thoại lấy từ đường dẫn URL.
+        use_case (GetChatHistoryUseCase): Use case được DI container tiêm vào.
+
+    Returns:
+        ChatHistoryResponse: Lịch sử theo thứ tự thời gian. Rỗng nếu thread mới.
+    """
     messages = await use_case.execute(GetChatHistoryCommand(thread_id=thread_id))
     return to_history_response(thread_id=thread_id, messages=messages)

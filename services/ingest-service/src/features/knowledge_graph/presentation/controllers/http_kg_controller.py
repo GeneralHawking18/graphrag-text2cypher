@@ -22,7 +22,18 @@ async def ingest_documents(
     request: IngestRequest,
     use_case: IngestDocumentsUseCase = Depends(Provide[KGContainer.ingest_use_case]),
 ):
-    """Kích hoạt luồng bóc tách Knowledge Graph từ tài liệu Markdown."""
+    """Kích hoạt luồng bóc tách Knowledge Graph từ tài liệu Markdown.
+
+    Args:
+        request (IngestRequest): Đường dẫn tài liệu cần nạp.
+        use_case (IngestDocumentsUseCase): Use case được DI container tiêm vào.
+
+    Raises:
+        HTTPException: 500 khi nạp thất bại.
+
+    Returns:
+        IngestResponse: Số node/edge đã nạp, số chunk lỗi, và trạng thái.
+    """
     try:
         result = await use_case.execute(
             IngestDocumentsCommand(source_path=request.source_path)

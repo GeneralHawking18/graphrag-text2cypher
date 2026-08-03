@@ -1,3 +1,4 @@
+"""Điểm khởi động ứng dụng FastAPI cho chat-service."""
 from fastapi import FastAPI
 from src.features.knowledge_graph.presentation.di_container import KGContainer
 from src.features.knowledge_graph.presentation.controllers import http_kg_controller
@@ -16,4 +17,5 @@ app.include_router(http_kg_controller.router)
 
 @app.get("/")
 async def root():
+    """Health check đơn giản, xác nhận service đang chạy."""
     return {"message": "Chat Service đang chạy!"}

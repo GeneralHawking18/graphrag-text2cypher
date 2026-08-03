@@ -1,3 +1,4 @@
+"""Hiện thực IGraphQuestionAnswerer bằng LangGraph + checkpoint MongoDB."""
 import asyncio
 from typing import AsyncIterator, List
 
@@ -64,6 +65,11 @@ class LangGraphChatService(IGraphQuestionAnswerer):
         self._init_lock = asyncio.Lock()
 
     async def _ensure_agent(self):
+        """Mở checkpointer và dựng agent một lần, dùng lại cho các lượt sau.
+
+        Returns:
+            CompiledStateGraph: Agent đã biên dịch, gắn checkpointer Mongo.
+        """
         # Mở checkpointer Mongo một lần, sống theo vòng đời của process (không gọi __exit__
         # tường minh — chấp nhận được vì service này là singleton sống suốt vòng đời app,
         # giống connection pool).
