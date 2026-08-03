@@ -536,16 +536,51 @@ grep -rn "apoc" .venv/lib/python*/site-packages/langchain_neo4j/graphs/neo4j_gra
 
 `ingest-service` dùng `Neo4jGraph.query` để `MERGE`. Kiểm xem đường code đó có chạm procedure APOC nào không, hay chỉ là Cypher thuần. Ghi kết luận vào report.
 
-- [ ] **Step 6: Dọn container thử**
+- [ ] **Step 6: Câu hỏi 5 — `LOAD CSV` bịt bằng cơ chế nào?**
+
+Task 1 phát hiện điều này và nó ảnh hưởng trực tiếp tới thiết kế cổng kiểm: `LOAD CSV`
+là **Cypher lõi, không phải procedure APOC**, nên allowlist procedure không chạm tới
+nó. Hệ quả: nếu Task 3 bịt `LOAD CSV` bằng một cơ chế cho ra thông điệp lỗi *hình dạng
+mạng* thay vì *hình dạng không-tồn-tại*, hai test `LOAD CSV` trong bộ biên sẽ **đỏ vĩnh
+viễn dù bản sửa đúng**.
+
+Tìm hiểu bề mặt cấu hình cho `LOAD CSV`:
+
+```bash
+docker exec knowledge_graph_builder-neo4j-1 cypher-shell \
+  -u "$NEO4J_USERNAME" -p "$NEO4J_PASSWORD" \
+  "CALL dbms.listConfig() YIELD name, value
+   WHERE name CONTAINS 'csv' OR name CONTAINS 'import' OR name CONTAINS 'http'
+      OR name CONTAINS 'allow'
+   RETURN name, value ORDER BY name"
+```
+
+Rồi thử từng ứng viên trên container thử (đừng đụng compose thật), ghi lại thông điệp
+lỗi **nguyên văn** của `LOAD CSV FROM 'http://127.0.0.1:1/x' AS row RETURN row` với
+mỗi cấu hình.
+
+Ghi vào report, trả lời rõ ba điều:
+1. Có setting nào tắt được `LOAD CSV` từ URL `http://` không? Tên setting là gì?
+2. Thông điệp lỗi khi đã tắt là *hình dạng không-tồn-tại* hay *hình dạng mạng*?
+3. Nếu không có setting nào, cơ chế còn lại là gì — chặn egress ở tầng container
+   (`docker network`), hay chấp nhận rằng `LOAD CSV` chỉ được chặn ở tầng ứng dụng?
+
+**Nếu câu trả lời cho (2) là "hình dạng mạng"**, đề xuất luôn cách kiểm thay thế cho
+hai test đó. Gợi ý một hướng đáng cân nhắc: thay vì so khớp thông điệp, dựng một
+listener TCP thật trong test rồi khẳng định nó **không nhận được kết nối nào** — đó là
+bằng chứng dương về việc không có request nào được phát, mạnh hơn mọi phép so chuỗi.
+Không cần cài đặt ở task này, chỉ cần khuyến nghị.
+
+- [ ] **Step 7: Dọn container thử**
 
 ```bash
 docker rm -f neo4j-probe
 docker ps -a | grep neo4j-probe || echo "✓ đã xoá"
 ```
 
-- [ ] **Step 7: Viết khuyến nghị vào report**
+- [ ] **Step 8: Viết khuyến nghị vào report**
 
-Dựa trên 4 câu trả lời, khuyến nghị **P1 (allowlist)** hoặc **P2 (gỡ APOC)** cho Task 3, kèm lý do. Nếu Step 3 cho thấy allowlist sẽ làm gãy `refresh_schema` mà không có cách thay thế rẻ, nói rõ điều đó.
+Dựa trên 5 câu trả lời, khuyến nghị **P1 (allowlist)** hoặc **P2 (gỡ APOC)** cho Task 3, kèm lý do. Nếu Step 3 cho thấy allowlist sẽ làm gãy `refresh_schema` mà không có cách thay thế rẻ, nói rõ điều đó.
 
 Không commit gì ở task này — deliverable là report.
 

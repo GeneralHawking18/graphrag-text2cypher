@@ -104,7 +104,10 @@ hiện có).
 sau — xem `docker-compose.yml` để biết toàn bộ danh sách và giá trị mặc định:
 - Bắt buộc: `GOOGLE_API_KEY` (không có giá trị mặc định — thiếu biến này container vẫn "healthy"
   nhưng mọi lệnh gọi LLM sẽ lỗi ngay khi có request đầu tiên).
-- Có giá trị mặc định, nên xem lại: `NEO4J_USERNAME` (mặc định `neo4j`), `NEO4J_PASSWORD` (mặc định
-  `password123`), `LLM_MODEL` (mặc định `google_genai:gemini-3.5-flash-lite`).
+- **Bắt buộc, không có giá trị mặc định ở bất kỳ đâu:** `NEO4J_PASSWORD`. Thiếu nó thì
+  `docker compose up` dừng ngay với thông điệp rõ ràng, và `uv run` fail lúc boot chứ
+  không phải lúc query đầu tiên — có chủ ý, để không có credential nào nằm trong source.
+- Có giá trị mặc định, nên xem lại: `NEO4J_USERNAME` (mặc định `neo4j`), `LLM_MODEL`
+  (mặc định `google_genai:gemini-3.5-flash-lite`).
 - Tuỳ chọn, chỉ cần khi port mặc định bị chiếm trên máy host: `NEO4J_HTTP_PORT`, `NEO4J_BOLT_PORT`,
   `MONGODB_PORT`, `INGEST_SERVICE_PORT`, `CHAT_SERVICE_PORT`, `CHAT_UI_PORT`.
