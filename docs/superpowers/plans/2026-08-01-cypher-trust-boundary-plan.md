@@ -58,7 +58,11 @@ docker compose up -d neo4j
 docker compose ps neo4j
 ```
 
-Đợi tới khi healthcheck báo `healthy`. Nếu chưa có `NEO4J_PASSWORD` trong `.env` ở gốc repo thì thêm vào trước — Task 14 của plan A đã bỏ giá trị mặc định.
+Đợi tới khi healthcheck báo `healthy`.
+
+`NEO4J_PASSWORD` phải có trong `.env` ở gốc repo. Đã kiểm: hiện có. Lưu ý plan A
+Task 14 (bỏ giá trị mặc định của biến này) **chưa chạy**, nên `config.py` vẫn còn
+default `"password123"` — đừng dựa vào việc app fail loud khi thiếu biến.
 
 - [ ] **Step 2: Tạo thư mục test integration nếu chưa có**
 
@@ -90,7 +94,6 @@ import subprocess
 
 import pytest
 
-from src.features.knowledge_graph.domain.exceptions import GraphQueryError
 from src.features.knowledge_graph.infrastructure.repositories.neo4j_read_only_query_service import (
     Neo4jReadOnlyQueryService,
 )
@@ -202,7 +205,10 @@ async def _assert_blocked_without_side_effect(service, cypher: str) -> str:
     """
     try:
         await service.run_read_query(cypher)
-    except (GraphQueryError, Exception) as exc:  # noqa: B014 - cần bắt mọi thứ
+    except Exception as exc:
+        # Bắt mọi loại: payload có thể bị chặn bởi domain exception
+        # (`GraphQueryError`), bởi driver Neo4j, hoặc bởi chính server. Test này chỉ
+        # quan tâm "có bị chặn không" và "thông điệp nói gì", không quan tâm ai chặn.
         return str(exc).lower()
     raise AssertionError(f"Payload KHÔNG bị chặn — chạy thành công: {cypher!r}")
 
@@ -314,6 +320,15 @@ Lý do tách riêng: cần biết allowlist có làm gãy `refresh_schema` **tr�
 - Produces: báo cáo trả lời 4 câu hỏi ở Step 2–5, để Task 3 dựa vào mà quyết.
 
 - [ ] **Step 1: Ghi lại cấu hình APOC và security hiện hành**
+
+Các lệnh `cypher-shell` dưới đây dùng `$NEO4J_USERNAME` / `$NEO4J_PASSWORD`. File `.env`
+**không** tự nạp vào shell, nên nạp trước ở mỗi phiên terminal:
+
+```bash
+cd ~/workspaces/knowledge_graph_builder
+set -a && . ./.env && set +a
+echo "user=$NEO4J_USERNAME"   # phải in ra giá trị, không rỗng
+```
 
 ```bash
 docker exec knowledge_graph_builder-neo4j-1 cypher-shell \
