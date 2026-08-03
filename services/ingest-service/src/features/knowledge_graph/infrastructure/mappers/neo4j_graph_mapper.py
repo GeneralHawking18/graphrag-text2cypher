@@ -8,14 +8,30 @@ from typing import Any, Dict, List, Tuple
 from src.features.knowledge_graph.domain.entities.graph_entity import KnowledgeGraphEntity
 from src.features.knowledge_graph.domain.exceptions import InvalidGraphLabelError
 
+# Mọi thực thể mang thêm label chung `Entity`, và `id` là DANH TÍNH duy nhất.
+#
+# Câu MERGE trước đây là `MERGE (n:`{label}` {id: $id})`, tức danh tính là CẶP
+# (label, id). Nhưng `_EDGE_MERGE` lại MATCH theo `id` một mình. Sự bất đối xứng
+# đó là một lỗi dữ liệu thật: tài liệu nguồn tả TensorFlow ở hai chunk, một lần
+# như "Technology" một lần như "Framework", nên graph có HAI node "TensorFlow",
+# và mỗi cạnh trỏ tới nó bị nhân đôi vì MATCH khớp cả hai.
+#
+# Sửa bằng cách chọn một khoá duy nhất: `id`. Label trở thành thứ CỘNG THÊM qua
+# `SET n:`{label}``, nên một thực thể được tả nhiều cách sẽ mang nhiều label trên
+# CÙNG một node — biểu diễn đúng của Neo4j, và trung thực hơn việc chọn bừa một
+# label thắng theo kiểu ghi-sau-đè-ghi-trước.
 _NODE_MERGE = """
-MERGE (n:`{label}` {{id: $id}})
+MERGE (n:Entity {{id: $id}})
 SET n += $properties
+SET n:`{label}`
 """
 
+# `:Entity` ở hai đầu mút không chỉ để nhất quán: nó có ràng buộc UNIQUE (xem
+# `Neo4jGraphRepository._connect`) nên Neo4j có index cho nó, còn MATCH không label
+# buộc quét toàn bộ node.
 _EDGE_MERGE = """
-MATCH (source {{id: $source_id}})
-MATCH (target {{id: $target_id}})
+MATCH (source:Entity {{id: $source_id}})
+MATCH (target:Entity {{id: $target_id}})
 MERGE (source)-[r:`{relation}`]->(target)
 SET r += $properties
 """

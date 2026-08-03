@@ -29,10 +29,11 @@ class Neo4jGraphRepository(IGraphRepository):
         self._graph: Optional[Neo4jGraph] = None
 
     def _connect(self) -> Neo4jGraph:
-        """Dựng client Neo4j, cache lại nếu thành công.
+        """Dựng client Neo4j, tạo ràng buộc danh tính, rồi cache lại.
 
         Raises:
-            GraphRepositoryNotConnectedError: Khi không dựng được client.
+            GraphRepositoryNotConnectedError: Khi không dựng được client, hoặc khi
+                graph đang có `id` trùng nên không tạo được ràng buộc UNIQUE.
 
         Returns:
             Neo4jGraph: Client đã kết nối.
@@ -47,7 +48,40 @@ class Neo4jGraphRepository(IGraphRepository):
                 logger.info("[Neo4jRepository] Kết nối Neo4j thành công.")
             except Exception as e:
                 raise GraphRepositoryNotConnectedError(str(e)) from e
+            self._ensure_entity_id_unique(self._graph)
         return self._graph
+
+    @staticmethod
+    def _ensure_entity_id_unique(client: Neo4jGraph) -> None:
+        """Tạo ràng buộc `Entity.id` là duy nhất, idempotent.
+
+        Đặt ở đây thay vì một script migration làm tay, vì đây là bất biến mà mapper
+        DỰA VÀO: `_NODE_MERGE` coi `id` là danh tính. Nếu ràng buộc không tồn tại, một
+        lỗi ở tầng khác vẫn có thể sinh ra hai node cùng `id` mà không ai biết —
+        chính lỗi vừa phải sửa.
+
+        Ràng buộc cũng tạo index, nên `MATCH (n:Entity {id: ...})` không còn quét
+        toàn bộ node.
+
+        Args:
+            client (Neo4jGraph): Client đã kết nối.
+
+        Raises:
+            GraphRepositoryNotConnectedError: Khi graph đang có `id` trùng. Fail loud
+                là đúng: nạp tiếp lên một graph đã hỏng danh tính chỉ làm hỏng thêm.
+        """
+        try:
+            client.query(
+                "CREATE CONSTRAINT entity_id_unique IF NOT EXISTS "
+                "FOR (n:Entity) REQUIRE n.id IS UNIQUE"
+            )
+        except Exception as e:
+            raise GraphRepositoryNotConnectedError(
+                "Không tạo được ràng buộc UNIQUE trên Entity.id. Nguyên nhân thường gặp: "
+                "graph đang chứa nhiều node cùng `id` từ lần nạp trước (phiên bản cũ định "
+                "danh node bằng cặp (label, id)). Hãy dọn graph rồi nạp lại. "
+                f"Lỗi gốc: {e}"
+            ) from e
 
     async def save_graph(self, graph: KnowledgeGraphEntity) -> None:
         """MERGE toàn bộ node và edge vào Neo4j.
