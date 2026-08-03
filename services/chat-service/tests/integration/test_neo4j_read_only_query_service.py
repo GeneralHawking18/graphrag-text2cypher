@@ -4,6 +4,8 @@ from src.features.knowledge_graph.infrastructure.repositories.neo4j_read_only_qu
 )
 from src.features.knowledge_graph.domain.exceptions import GraphQueryError
 
+pytestmark = pytest.mark.integration
+
 # Test này cần Neo4j đang chạy tại settings.NEO4J_URI.
 
 
