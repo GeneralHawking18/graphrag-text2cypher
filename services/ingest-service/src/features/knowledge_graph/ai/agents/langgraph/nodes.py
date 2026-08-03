@@ -1,47 +1,122 @@
-from typing import Dict, Any
+"""Các node của LangGraph workflow trích xuất Knowledge Graph.
+
+Mọi dependency đi qua interface ở `domain/interfaces/` — node không bao giờ
+biết implementation cụ thể nào đứng sau.
+"""
+from typing import Any, Dict
+
+from src.core.logging import logger
 from src.features.knowledge_graph.ai.agents.langgraph.state import GraphExtractionState
+from src.features.knowledge_graph.domain.entities.graph_entity import KnowledgeGraphEntity
+from src.features.knowledge_graph.domain.exceptions import GraphExtractionError
+from src.features.knowledge_graph.domain.interfaces.chunk_extractor import IChunkExtractor
 from src.features.knowledge_graph.domain.interfaces.document_loader import IDocumentLoader
 from src.features.knowledge_graph.domain.interfaces.graph_repository import IGraphRepository
-from src.features.knowledge_graph.ai.providers.llm_extractor import GeminiGraphExtractor
-from src.features.knowledge_graph.domain.entities.graph_entity import KnowledgeGraphEntity
-from src.core.logging import logger
 
-async def load_and_split_node(state: GraphExtractionState, loader: IDocumentLoader) -> Dict[str, Any]:
-    """Node 1: Đọc tất cả file Markdown từ source_path và cắt thành các DocumentChunk."""
+
+async def load_and_split_node(
+    state: GraphExtractionState, loader: IDocumentLoader
+) -> Dict[str, Any]:
+    """Node 1: Đọc tài liệu từ `source_path` và băm thành các chunk.
+
+    Args:
+        state (GraphExtractionState): State hiện tại, cần `source_path`.
+        loader (IDocumentLoader): Interface tải và băm tài liệu.
+
+    Returns:
+        Dict[str, Any]: Cập nhật `chunks` và `status`.
+    """
     source_path = state["source_path"]
-    logger.info(f"[LangGraph Node: load_and_split] Bắt đầu đọc dữ liệu từ: {source_path}")
+    logger.info(f"[Node load_and_split] Đọc dữ liệu từ: {source_path}")
     chunks = await loader.load_and_split(source_path)
     return {"chunks": chunks, "status": "chunked"}
 
-async def extract_knowledge_node(state: GraphExtractionState, extractor: GeminiGraphExtractor) -> Dict[str, Any]:
-    """Node 2: Lần lượt trích xuất đồ thị (Nodes/Edges) từ từng DocumentChunk bằng Gemini."""
+
+async def extract_knowledge_node(
+    state: GraphExtractionState, extractor: IChunkExtractor
+) -> Dict[str, Any]:
+    """Node 2: Bóc tách đồ thị từ từng chunk, gộp kết quả và đếm chunk lỗi.
+
+    Một chunk lỗi không làm mất cả batch — nhưng số chunk lỗi được đếm và đẩy
+    lên tới response, nên thất bại một phần không bao giờ im lặng. Chỉ khi
+    TOÀN BỘ chunk đều lỗi thì mới coi là thất bại hoàn toàn.
+
+    Args:
+        state (GraphExtractionState): State hiện tại, cần `chunks`.
+        extractor (IChunkExtractor): Interface bóc tách từng chunk.
+
+    Raises:
+        GraphExtractionError: Khi mọi chunk đều thất bại.
+
+    Returns:
+        Dict[str, Any]: Cập nhật `extracted_nodes`, `extracted_edges`,
+            `failed_chunks`, `status`.
+    """
     chunks = state.get("chunks", [])
-    logger.info(f"[LangGraph Node: extract_knowledge] Bắt đầu trích xuất cho {len(chunks)} chunks...")
+    logger.info(f"[Node extract_knowledge] Bắt đầu bóc tách {len(chunks)} chunks...")
 
     all_nodes = []
     all_edges = []
+    failed_chunks = 0
+    last_error: str | None = None
 
-    for i, chunk in enumerate(chunks):
-        logger.info(f"[LangGraph] Processing chunk {i+1}/{len(chunks)}...")
-        graph_entity = await extractor.extract(chunk.content)
+    for index, chunk in enumerate(chunks):
+        logger.info(f"[Node extract_knowledge] Chunk {index + 1}/{len(chunks)}")
+        try:
+            graph_entity = await extractor.extract(chunk)
+        except GraphExtractionError as e:
+            failed_chunks += 1
+            # `e.message` chứ không `str(e)`: `str(e)` đã có tiền tố "Lỗi bóc tách
+            # đồ thị: ", và thông điệp này lại bị bọc thêm hai lần nữa
+            # (GraphExtractionError rồi DocumentIngestionError). Dùng `.message`
+            # cho ra một chuỗi sạch thay vì tiền tố lặp ba lần.
+            last_error = e.message
+            logger.error(f"[Node extract_knowledge] Chunk {index + 1} thất bại: {e}")
+            continue
         all_nodes.extend(graph_entity.nodes)
         all_edges.extend(graph_entity.edges)
 
-    logger.info(f"[LangGraph Node: extract_knowledge] Hoàn tất trích xuất: {len(all_nodes)} nodes, {len(all_edges)} edges.")
-    return {"extracted_nodes": all_nodes, "extracted_edges": all_edges, "status": "extracted"}
+    if chunks and failed_chunks == len(chunks):
+        # Giữ lại nguyên nhân gốc: nếu chỉ báo "toàn bộ N chunk thất bại" thì người
+        # vận hành mất manh mối thật (hết quota, sai API key, timeout) và phải đi
+        # đọc log để đoán. Thông điệp gốc phải đi kèm tới tận HTTP response.
+        raise GraphExtractionError(
+            f"Toàn bộ {failed_chunks} chunk đều bóc tách thất bại. Lỗi cuối: {last_error}"
+        )
 
-async def save_to_neo4j_node(state: GraphExtractionState, repo: IGraphRepository) -> Dict[str, Any]:
-    """Node 3: Lưu toàn bộ Node và Edge đã trích xuất vào Neo4j Graph Database."""
-    if getattr(repo, "graph", True) is None:
-        logger.warning("[LangGraph Node: save_to_neo4j] Bỏ qua lưu Neo4j do chưa khởi động DB.")
-        return {"status": "skipped_neo4j"}
+    logger.info(
+        f"[Node extract_knowledge] Hoàn tất: {len(all_nodes)} nodes, "
+        f"{len(all_edges)} edges, {failed_chunks} chunk lỗi."
+    )
+    return {
+        "extracted_nodes": all_nodes,
+        "extracted_edges": all_edges,
+        "failed_chunks": failed_chunks,
+        "status": "extracted",
+    }
 
+
+async def save_to_neo4j_node(
+    state: GraphExtractionState, repo: IGraphRepository
+) -> Dict[str, Any]:
+    """Node 3: Lưu toàn bộ node và edge đã bóc tách xuống graph database.
+
+    Args:
+        state (GraphExtractionState): State hiện tại.
+        repo (IGraphRepository): Interface lưu đồ thị.
+
+    Raises:
+        GraphRepositoryNotConnectedError: Khi không kết nối được database.
+            Node để lỗi propagate thay vì đoán trạng thái kết nối của repo.
+
+    Returns:
+        Dict[str, Any]: Cập nhật `status`.
+    """
     graph_entity = KnowledgeGraphEntity(
         nodes=state.get("extracted_nodes", []),
-        edges=state.get("extracted_edges", [])
+        edges=state.get("extracted_edges", []),
     )
-
-    logger.info("[LangGraph Node: save_to_neo4j] Đang lưu đồ thị xuống Neo4j...")
+    logger.info("[Node save_to_neo4j] Đang lưu đồ thị...")
     await repo.save_graph(graph_entity)
-    logger.info("[LangGraph Node: save_to_neo4j] Lưu Neo4j thành công!")
+    logger.info("[Node save_to_neo4j] Lưu thành công.")
     return {"status": "saved"}

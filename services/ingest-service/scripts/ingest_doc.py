@@ -1,3 +1,8 @@
+"""Gọi HTTP API của ingest-service để nạp một file tài liệu.
+
+Cách dùng (ingest-service phải đang chạy):
+    uv run python -m scripts.ingest_doc <đường_dẫn_file.md>
+"""
 import asyncio
 import httpx
 import sys
@@ -14,6 +19,8 @@ async def ingest_doc(file_path: str):
             print("Nạp thành công!")
             print(f"- Số Nodes trích xuất: {data.get('nodes_count')}")
             print(f"- Số Edges trích xuất: {data.get('edges_count')}")
+            print(f"- Số chunk lỗi: {data.get('failed_chunks')}")
+            print(f"- Trạng thái: {data.get('status')}")
         except Exception as e:
             print(f"Lỗi khi nạp tài liệu: {e}")
 

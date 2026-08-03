@@ -1,3 +1,4 @@
+"""Tải và băm tài liệu Markdown bằng LangChain splitters."""
 import os
 from typing import List
 from langchain_text_splitters import MarkdownHeaderTextSplitter, RecursiveCharacterTextSplitter
@@ -9,6 +10,13 @@ class LocalMarkdownLoader(IDocumentLoader):
     """Implementation của IDocumentLoader sử dụng LangChain 1.x splitters chuyên dụng cho Markdown."""
 
     def __init__(self, chunk_size: int = 1000, chunk_overlap: int = 100) -> None:
+        """Khởi tạo hai tầng splitter.
+
+        Args:
+            chunk_size (int): Số ký tự tối đa mỗi chunk sau khi sub-split.
+            chunk_overlap (int): Số ký tự chồng lấp giữa hai chunk liền kề, giúp câu
+                bị cắt ngang vẫn còn ngữ cảnh ở chunk sau.
+        """
         self.headers_to_split_on = [
             ("#", "Header 1"),
             ("##", "Header 2"),
@@ -24,7 +32,18 @@ class LocalMarkdownLoader(IDocumentLoader):
         )
 
     async def load_and_split(self, source_path: str) -> List[DocumentChunk]:
-        """Tải tất cả các file .md từ đường dẫn (file đơn hoặc thư mục) và băm nhỏ."""
+        """Tải mọi file `.md` từ đường dẫn và băm nhỏ.
+
+        Băm hai tầng: trước theo Markdown header để giữ ngữ cảnh mục, sau đó sub-split
+        các đoạn còn quá dài. File đọc lỗi được log và bỏ qua, không làm dừng cả lượt.
+
+        Args:
+            source_path (str): Đường dẫn file đơn hoặc thư mục.
+
+        Returns:
+            List[DocumentChunk]: Các chunk kèm metadata, có thêm `source_file`. Rỗng
+                nếu không tìm thấy file `.md` nào.
+        """
         chunks: List[DocumentChunk] = []
 
         files_to_process = []

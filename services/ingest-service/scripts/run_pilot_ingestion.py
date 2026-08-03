@@ -1,30 +1,47 @@
+"""Chạy thử nạp tài liệu cho một thư mục (pilot run).
+
+Cách dùng:
+    uv run python -m scripts.run_pilot_ingestion <đường_dẫn>
+"""
 import asyncio
 import os
 import sys
-from src.features.knowledge_graph.application.use_cases.ingest_documents import IngestDocumentsCommand, IngestDocumentsUseCase
+
 from src.core.logging import logger
+from src.features.knowledge_graph.application.use_cases.ingest_documents import (
+    IngestDocumentsCommand,
+)
+from src.features.knowledge_graph.presentation.di_container import KGContainer
 
-async def main():
-    # Thư mục Pilot Run mặc định: Chapter 07 (Reproducibility) hoặc Chapter 03 (Model)
-    default_path = "~/workspaces/study/mlops/docs/course/07-reproducibility"
-    
-    target_path = sys.argv[1] if len(sys.argv) > 1 else default_path
-    
-    logger.info(f"=== BẮT ĐẦU CHẠY PILOT INGESTION (GIAI ĐOẠN 1) ===")
-    logger.info(f"Mục tiêu: {target_path}")
 
+async def main(target_path: str) -> int:
+    """Nạp tài liệu từ `target_path` và in kết quả.
+
+    Args:
+        target_path (str): Đường dẫn file hoặc thư mục cần nạp.
+
+    Returns:
+        int: Exit code — 0 nếu thành công, 1 nếu đường dẫn không tồn tại.
+    """
     if not os.path.exists(target_path):
-        logger.error(f"Thư mục không tồn tại: {target_path}")
-        return
+        logger.error(f"Đường dẫn không tồn tại: {target_path}")
+        return 1
 
-    use_case = IngestDocumentsUseCase()
+    logger.info(f"=== BẮT ĐẦU PILOT INGESTION: {target_path} ===")
+
+    container = KGContainer()
+    use_case = container.ingest_use_case()
     result = await use_case.execute(IngestDocumentsCommand(source_path=target_path))
 
-    logger.info(f"=== KẾT QUẢ TRIỂN KHAI PILOT RUN ===")
-    logger.info(f"Source: {result['source_path']}")
-    logger.info(f"Tổng số Nodes trích xuất được: {result['nodes_count']}")
-    logger.info(f"Tổng số Edges trích xuất được: {result['edges_count']}")
-    logger.info(f"Trạng thái: {result['status']}")
+    logger.info(f"Source: {result.source_path}")
+    logger.info(f"Nodes: {result.nodes_count}")
+    logger.info(f"Edges: {result.edges_count}")
+    logger.info(f"Chunk lỗi: {result.failed_chunks}")
+    return 0
+
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    if len(sys.argv) < 2:
+        print("Sử dụng: uv run python -m scripts.run_pilot_ingestion <đường_dẫn>")
+        sys.exit(1)
+    sys.exit(asyncio.run(main(sys.argv[1])))

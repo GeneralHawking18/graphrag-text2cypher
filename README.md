@@ -42,6 +42,18 @@ Mọi port host ở trên có thể override qua biến môi trường tương �
 `CHAT_SERVICE_PORT`, `INGEST_SERVICE_PORT`, `NEO4J_HTTP_PORT`, `NEO4J_BOLT_PORT`, `MONGODB_PORT`)
 — xem `docker-compose.yml` để biết chi tiết.
 
+## ⚠️ Trước khi deploy ra ngoài localhost
+
+Chatbot sinh Cypher bằng LLM rồi chạy trực tiếp trên Neo4j. Lớp kiểm tra trong `CypherQuery` **không
+phải biên bảo mật** — nó đã bị vượt qua bằng nhiều cách trong thử nghiệm thật, và biên bảo mật duy
+nhất đáng tin là cấu hình phía Neo4j server. Chạy trên máy cá nhân thì rủi ro thấp; **trước khi mở ra
+mạng, đọc [đặc tả bài toán](docs/superpowers/specs/2026-08-01-cypher-trust-boundary-problem.md) và
+[plan xử lý](docs/superpowers/plans/2026-08-01-cypher-trust-boundary-plan.md)**.
+
+Bộ test `services/chat-service/tests/integration/test_cypher_trust_boundary.py` là tiêu chí nghiệm
+thu cho việc đó, nên **hiện đang đỏ 11/31 một cách có chủ ý** — đây không phải hồi quy. Test đơn vị
+(`pytest -m "not integration"`) vẫn xanh hoàn toàn.
+
 ## Tài liệu kiến trúc
 
 Xem `docs/architecture_and_algorithms.md` để biết chi tiết thuật toán GraphRAG, kiến trúc Clean

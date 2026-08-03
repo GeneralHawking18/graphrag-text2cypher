@@ -13,11 +13,11 @@ class FakeReadOnlyService:
         return self.rows
 
 
-class FakeQaGraph:
-    schema = "(:Technology)-[:BUILT_ON]->(:Technology)"
+class FakeSchemaProvider:
+    """Thay `Neo4jGraph` — graph builder chỉ được biết interface."""
 
-    def refresh_schema(self):
-        pass
+    async def get_schema(self):
+        return "(:Technology)-[:BUILT_ON]->(:Technology)"
 
 
 async def test_chat_graph_streams_only_synthesize_answer_tokens():
@@ -26,7 +26,7 @@ async def test_chat_graph_streams_only_synthesize_answer_tokens():
         AIMessageChunk(content="Kubeflow chạy trên Kubernetes."),  # synthesize_answer
     ]))
     read_only_service = FakeReadOnlyService(rows=[{"n": "Kubeflow"}])
-    agent = create_chat_graph_agent(llm=llm, qa_graph=FakeQaGraph(), read_only_service=read_only_service)
+    agent = create_chat_graph_agent(llm=llm, schema_provider=FakeSchemaProvider(), read_only_service=read_only_service)
 
     node_tokens = {}
     async for chunk, meta in agent.astream(
@@ -55,7 +55,7 @@ async def test_chat_graph_persists_memory_across_turns_with_checkpointer():
     read_only_service = FakeReadOnlyService(rows=[{"n": "Kubeflow"}])
     checkpointer = MemorySaver()
     agent = create_chat_graph_agent(
-        llm=llm, qa_graph=FakeQaGraph(), read_only_service=read_only_service, checkpointer=checkpointer
+        llm=llm, schema_provider=FakeSchemaProvider(), read_only_service=read_only_service, checkpointer=checkpointer
     )
     config = {"configurable": {"thread_id": "test-thread-2"}}
 

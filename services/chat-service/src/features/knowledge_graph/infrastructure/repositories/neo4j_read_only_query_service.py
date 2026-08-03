@@ -1,3 +1,4 @@
+"""Hiện thực IReadOnlyGraphQuery bằng driver Neo4j gốc."""
 from typing import Any, Dict, List, Optional
 from neo4j import AsyncGraphDatabase, RoutingControl
 from neo4j.exceptions import ClientError
@@ -16,12 +17,26 @@ class Neo4jReadOnlyQueryService(IReadOnlyGraphQuery):
     """
 
     def __init__(self) -> None:
+        """Khởi tạo driver Neo4j async dùng cấu hình tập trung."""
         self._driver = AsyncGraphDatabase.driver(
             settings.NEO4J_URI,
             auth=(settings.NEO4J_USERNAME, settings.NEO4J_PASSWORD),
         )
 
     async def run_read_query(self, query: str, parameters: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+        """Thực thi truy vấn trong read transaction.
+
+        Args:
+            query (str): Câu truy vấn cần chạy.
+            parameters (Optional[Dict[str, Any]]): Tham số cho câu truy vấn.
+
+        Raises:
+            GraphQueryError: Khi Neo4j từ chối câu lệnh, gồm cả trường hợp câu lệnh
+                ghi bị chặn bởi access mode (`Neo.ClientError.Statement.AccessMode`).
+
+        Returns:
+            List[Dict[str, Any]]: Các bản ghi kết quả đã chuyển sang dict.
+        """
         try:
             records, _, _ = await self._driver.execute_query(
                 query, parameters_=parameters or {}, routing_=RoutingControl.READ
@@ -32,4 +47,5 @@ class Neo4jReadOnlyQueryService(IReadOnlyGraphQuery):
             raise GraphQueryError(f"Neo4j từ chối câu lệnh: {e}") from e
 
     async def close(self) -> None:
+        """Đóng driver và giải phóng connection pool."""
         await self._driver.close()

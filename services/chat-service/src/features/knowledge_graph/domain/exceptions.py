@@ -1,13 +1,14 @@
-"""Typed domain exceptions cho Knowledge Graph feature."""
+"""Typed domain exceptions cho Knowledge Graph feature (chat-service)."""
+
 
 class GraphQueryError(Exception):
-    """Raise khi có lỗi trong quá trình truy vấn Knowledge Graph."""
-    def __init__(self, message: str) -> None:
-        super().__init__(f"Lỗi truy vấn đồ thị: {message}")
-        self.message = message
+    """Raise khi truy vấn Knowledge Graph thất bại hoặc bị từ chối."""
 
-class DocumentIngestionError(Exception):
-    """Raise khi có lỗi trong quá trình nạp và trích xuất tài liệu."""
     def __init__(self, message: str) -> None:
-        super().__init__(f"Lỗi nạp tài liệu: {message}")
+        """Khởi tạo exception.
+
+        Args:
+            message (str): Mô tả nguyên nhân thất bại.
+        """
+        super().__init__(f"Lỗi truy vấn đồ thị: {message}")
         self.message = message
