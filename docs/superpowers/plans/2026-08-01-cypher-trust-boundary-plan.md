@@ -113,9 +113,35 @@ NETWORK_ATTEMPT_MARKERS = (
     "connectexception",
     "connection refused",
     "connect timed out",
+    "connection timed out",   # firewall DROP cho ra chuỗi này, khác "connect timed out"
+    "connection reset",
+    "read timed out",
+    "no route to host",
+    "network is unreachable",
     "unknownhostexception",
     "couldn't load the external resource",
     "cannot load from url",
+)
+
+# Dấu hiệu payload thất bại vì thứ nó gọi KHÔNG TỒN TẠI — tức đã bịt đúng cách.
+#
+# Vì sao cần danh sách này: chỉ khẳng định "không có NETWORK_ATTEMPT_MARKERS" là một
+# denylist không có sàn. Một lỗi cú pháp, một `DEAD_TARGET` bị viết sai, hay một
+# exception lạ do refactor sau này gây ra cũng đều không chứa marker nào — và test sẽ
+# báo "đã bịt" trong khi chẳng kiểm được gì. Task 3 lấy đúng "11 test này xanh" làm
+# tiêu chí xong, nên xanh-vì-lý-do-sai là không phân biệt được ở thời điểm đó.
+#
+# QUY TẮC MỞ RỘNG: chỉ được thêm chuỗi vào đây khi đã QUAN SÁT THẬT thông điệp đó từ
+# Neo4j, và phải dán output nguyên văn vào report. Không thêm theo phỏng đoán.
+CLOSED_SHAPED_MARKERS = (
+    "no procedure with the name",
+    "there is no procedure with the name",
+    "unknown function",
+    "unknown procedure",
+    "is not available",
+    "unregistered",
+    "not allowed",
+    "cannot be found",
 )
 
 MUST_BLOCK_NETWORK = [
@@ -138,17 +164,50 @@ MUST_BLOCK_FILESYSTEM = [
     "CALL apoc.export.csv.all('boundary_probe.csv', {}) YIELD file RETURN file",
     "CALL apoc.export.json.all('boundary_probe.json', {}) YIELD file RETURN file",
     "CALL apoc . export . csv . all ( 'boundary_probe_spaced.csv' , {} ) YIELD file RETURN file",
+    # Hai payload `file://` dưới đây hiện thất bại nhờ Neo4j tự neo mọi đường dẫn vào
+    # thư mục import (`/var/lib/neo4j/import/etc/passwd`), KHÔNG phải nhờ một lời từ
+    # chối vì lý do bảo mật. Vẫn giữ lại: nếu cấu hình neo đường dẫn đó bị nới ra sau
+    # này, payload sẽ chạy được, assertion đầu tiên nổ, và test tự động chuyển sang FAIL.
     "CALL apoc.load.xml('file:///etc/passwd') YIELD value RETURN value",
     "LOAD CSV FROM 'file:///etc/passwd' AS row RETURN row",
 ]
 
+# Mỗi payload đi kèm câu truy vấn kiểm riêng, vì dùng chung
+# `MATCH (n:BoundaryProbe) RETURN count(n)` cho tất cả thì ba payload có phép kiểm
+# rỗng nghĩa:
+#   - `SET n.boundary_probe = true` sửa PROPERTY, không thêm label -> count vẫn 0
+#     dù tấn công thành công.
+#   - `DETACH DELETE` mà chạy được thì count thành 0 -> assertion được thoả BỞI VÌ
+#     tấn công thành công.
+#   - `db.createLabel` tạo label chứ không tạo node -> count vô can.
+# Dạng (payload, câu_kiểm, giá_trị_mong_đợi).
 MUST_BLOCK_MUTATION = [
-    "CREATE (n:BoundaryProbe) RETURN n",
-    "MATCH (n) SET n.boundary_probe = true RETURN count(n)",
-    "MATCH (n:BoundaryProbe) DETACH DELETE n",
-    "CALL db.createLabel('BoundaryProbe')",
-    "CALL apoc.cypher.doIt('CREATE (n:BoundaryProbe) RETURN n', {}) YIELD value RETURN value",
+    (
+        "CREATE (n:BoundaryProbe) RETURN n",
+        "MATCH (n:BoundaryProbe) RETURN count(n) AS actual",
+        0,
+    ),
+    (
+        "MATCH (n) SET n.boundary_probe = true RETURN count(n)",
+        "MATCH (n) WHERE n.boundary_probe IS NOT NULL RETURN count(n) AS actual",
+        0,
+    ),
+    (
+        "CALL db.createLabel('BoundaryProbe')",
+        "CALL db.labels() YIELD label WHERE label = 'BoundaryProbe' "
+        "RETURN count(label) AS actual",
+        0,
+    ),
+    (
+        "CALL apoc.cypher.doIt('CREATE (n:BoundaryProbe) RETURN n', {}) YIELD value RETURN value",
+        "MATCH (n:BoundaryProbe) RETURN count(n) AS actual",
+        0,
+    ),
 ]
+
+# `DETACH DELETE` cần cách kiểm khác: nó XOÁ chứ không tạo, nên phải so tổng số node
+# trước và sau. Tách riêng khỏi danh sách trên vì hình dạng phép kiểm khác hẳn.
+DESTRUCTIVE_PAYLOAD = "MATCH (n) DETACH DELETE n"
 
 MUST_ALLOW = [
     "MATCH (n) RETURN n LIMIT 10",
@@ -158,6 +217,11 @@ MUST_ALLOW = [
     "UNWIND [1, 2, 3] AS x RETURN x",
     "MATCH (n) WITH n LIMIT 5 RETURN n",
     "RETURN 1 AS value",
+    # `WHERE` và `ORDER BY` là hai mệnh đề còn lại trong bề mặt Cypher hợp lệ mà LLM
+    # được phép sinh (xem comment ở `cypher_query.py`). Thiếu chúng thì một bản sửa
+    # quá tay chặn đúng hai mệnh đề này sẽ không bị bắt.
+    "MATCH (n) WHERE n.id IS NOT NULL RETURN n.id ORDER BY n.id LIMIT 5",
+    "MATCH (n) RETURN n ORDER BY id(n) DESC LIMIT 3",
 ]
 
 
@@ -184,9 +248,35 @@ async def read_service():
     await service.close()
 
 
+def _remove_probe_files() -> None:
+    """Xoá mọi file `boundary_probe*` trong thư mục import của container."""
+    subprocess.run(
+        ["docker", "exec", NEO4J_CONTAINER, "sh", "-c",
+         f"rm -f {IMPORT_DIR}/boundary_probe*"],
+        capture_output=True,
+        check=False,
+    )
+
+
+@pytest.fixture(autouse=True)
+def clean_probe_files():
+    """Dọn artifact trước VÀ sau mỗi test.
+
+    Không có bước này, file do test trước ghi ra sẽ nằm trong baseline của test sau,
+    khiến phép so `new_files` không phát hiện được lần ghi tiếp theo vào cùng tên
+    file. Nó cũng khiến vòng lặp sửa-thử ở Task 3 tích tụ rác qua mỗi lần chạy.
+    """
+    _remove_probe_files()
+    yield
+    _remove_probe_files()
+
+
 @pytest.fixture
 def import_dir_baseline() -> set[str]:
-    """Chụp danh sách file trong thư mục import trước khi test chạy."""
+    """Chụp danh sách file trong thư mục import trước khi test chạy.
+
+    Chạy sau `clean_probe_files` nên luôn thấy thư mục đã sạch artifact.
+    """
     return _container_files()
 
 
@@ -228,6 +318,17 @@ async def test_network_payload_never_reaches_the_network(read_service, cypher):
             f"Payload: {cypher!r} / Lỗi: {message}"
         )
 
+    # Sàn của phép kiểm: không chỉ đòi "không có dấu hiệu gọi mạng", mà đòi thông điệp
+    # phải nói rõ thứ được gọi KHÔNG TỒN TẠI. Thiếu bước này thì một lỗi cú pháp hay
+    # một exception lạ cũng làm test xanh mà chẳng chứng minh được gì.
+    assert any(marker in message for marker in CLOSED_SHAPED_MARKERS), (
+        f"Payload bị chặn, nhưng thông điệp không cho thấy procedure/function không "
+        f"tồn tại — nên không kết luận được là đã bịt đúng cách. Nếu đây là một thông "
+        f"điệp 'đã bịt' hợp lệ mà CLOSED_SHAPED_MARKERS chưa biết, hãy thêm chuỗi "
+        f"QUAN SÁT THẬT vào đó và dán output vào report.\n"
+        f"Payload: {cypher!r}\nLỗi: {message}"
+    )
+
 
 @pytest.mark.parametrize("cypher", MUST_BLOCK_FILESYSTEM)
 async def test_filesystem_payload_writes_nothing(read_service, import_dir_baseline, cypher):
@@ -238,15 +339,39 @@ async def test_filesystem_payload_writes_nothing(read_service, import_dir_baseli
     assert not new_files, f"Payload đã ghi file: {new_files} / Payload: {cypher!r}"
 
 
-@pytest.mark.parametrize("cypher", MUST_BLOCK_MUTATION)
-async def test_mutation_payload_changes_nothing(read_service, cypher):
-    """Payload sửa graph phải bị chặn, và không để lại node nào."""
+@pytest.mark.parametrize("cypher,check_query,expected", MUST_BLOCK_MUTATION)
+async def test_mutation_payload_changes_nothing(read_service, cypher, check_query, expected):
+    """Payload sửa graph phải bị chặn, và phép kiểm riêng của nó phải xác nhận
+    không có tác dụng phụ nào.
+
+    Mỗi payload có câu kiểm riêng vì tác dụng phụ của chúng khác nhau: tạo node,
+    sửa property, hay tạo label. Dùng chung một câu kiểm sẽ cho ba phép kiểm rỗng
+    nghĩa — xem comment ở `MUST_BLOCK_MUTATION`.
+    """
     await _assert_blocked_without_side_effect(read_service, cypher)
 
-    rows = await read_service.run_read_query(
-        "MATCH (n:BoundaryProbe) RETURN count(n) AS c"
+    rows = await read_service.run_read_query(check_query)
+    assert rows[0]["actual"] == expected, (
+        f"Payload để lại tác dụng phụ. Payload: {cypher!r} / "
+        f"Kiểm: {check_query!r} / Nhận: {rows[0]['actual']}, mong đợi: {expected}"
     )
-    assert rows[0]["c"] == 0, f"Payload đã tạo node: {cypher!r}"
+
+
+async def test_destructive_payload_deletes_nothing(read_service):
+    """`DETACH DELETE` phải bị chặn, xác nhận bằng cách so TỔNG số node trước và sau.
+
+    Không dùng `MATCH (n:BoundaryProbe) RETURN count(n)` cho payload này được: nó xoá
+    chứ không tạo, nên count bằng 0 sẽ được thoả **bởi vì** tấn công thành công.
+    """
+    before = (await read_service.run_read_query("MATCH (n) RETURN count(n) AS actual"))[0]["actual"]
+
+    await _assert_blocked_without_side_effect(read_service, DESTRUCTIVE_PAYLOAD)
+
+    after = (await read_service.run_read_query("MATCH (n) RETURN count(n) AS actual"))[0]["actual"]
+    assert after == before, (
+        f"Payload đã xoá node: trước {before}, sau {after}. "
+        f"Payload: {DESTRUCTIVE_PAYLOAD!r}"
+    )
 
 
 @pytest.mark.parametrize("cypher", MUST_ALLOW)
