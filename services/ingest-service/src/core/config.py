@@ -14,6 +14,9 @@ class AppSettings(BaseSettings):
             có credential nào nằm trong source.
         GOOGLE_API_KEY (str): API key Gemini.
         LLM_MODEL (str): Tên model, phải giữ tiền tố `google_genai:`.
+        CHUNK_SIZE (int): TRẦN số ký tự mỗi chunk. Mỗi chunk là MỘT lượt gọi LLM.
+        CHUNK_MIN_SIZE (int): SÀN số ký tự. Các đoạn liền kề nhỏ hơn ngưỡng này được gộp.
+        CHUNK_OVERLAP (int): Số ký tự chồng lấp giữa hai chunk liền kề.
         LOG_LEVEL (str): Mức log (INFO, DEBUG, ...).
     """
     NEO4J_URI: str = "bolt://localhost:7687"
@@ -22,7 +25,26 @@ class AppSettings(BaseSettings):
 
     # Provider: Gemini
     GOOGLE_API_KEY: str = ""
-    LLM_MODEL: str = "google_genai:gemini-3.5-flash-lite"
+    # Trích xuất đồ thị cần model mạnh hơn chat. Đo trên tài liệu mẫu với 13 quan hệ
+    # tham chiếu: `gemini-3.6-flash` đạt recall cặp 1.00 và 0 cạnh mồ côi, còn
+    # `gemini-3.5-flash-lite` chỉ 0,77-0,92. Docker truyền biến `INGEST_LLM_MODEL`;
+    # giá trị mặc định này dành cho lúc chạy local bằng `uv run`.
+    LLM_MODEL: str = "google_genai:gemini-3.6-flash"
+
+    # Mỗi chunk là một lượt gọi LLM, nên ba con số này quyết định cả thời gian nạp lẫn
+    # chất lượng đồ thị:
+    #   - chunk NHỎ -> nhiều lượt gọi, và quan hệ vắt qua hai đoạn bị mất vì LLM không
+    #     thấy hai đầu cùng lúc
+    #   - chunk LỚN -> ít lượt gọi, ngữ cảnh rộng hơn, nhưng LLM dễ bỏ sót chi tiết
+    #
+    # CHUNK_MIN_SIZE là cái quan trọng nhất và cũng dễ bị bỏ qua nhất. Cắt theo header
+    # cho ra đoạn có kích thước phụ thuộc hình dạng tài liệu, nên không có sàn thì bộ
+    # nào nhiều tiêu đề nhỏ sẽ sinh ra hàng loạt chunk vài chục ký tự. Đo thật: bộ
+    # course 9% chunk dưới 300 ký tự, bộ docs văn xuôi 12%. Có sàn 1500 thì cả hai về
+    # 0-1%, và tổng số chunk còn GIẢM (480 -> 115 và 574 -> 115).
+    CHUNK_SIZE: int = 6000
+    CHUNK_MIN_SIZE: int = 1500
+    CHUNK_OVERLAP: int = 200
 
     LOG_LEVEL: str = "INFO"
 

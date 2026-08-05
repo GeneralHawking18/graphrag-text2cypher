@@ -32,7 +32,11 @@ class PydanticEdge(BaseModel):
     """Schema edge để ép LLM trả về JSON đúng cấu trúc."""
     source_id: str = Field(description="ID thực thể nguồn (khớp với node.id)")
     target_id: str = Field(description="ID thực thể đích (khớp với node.id)")
-    relation: str = Field(description="Quan hệ dạng SNAKE_CASE, VD: BUILT_ON, DEPLOYS, USES")
+    relation: str = Field(
+        description="Quan hệ, PHẢI chọn từ danh sách đóng nêu trong system prompt "
+        "(USES, PART_OF, BUILT_ON, PROVIDES, CREATED_BY, USED_FOR, SUPPORTS, REQUIRES, "
+        "INTEGRATES_WITH, ALTERNATIVE_TO, IS_A, MEASURES, PRODUCES, RUNS_ON, STORES)"
+    )
     description: str = Field(default="", description="Mô tả mối quan hệ")
 
 
@@ -80,10 +84,21 @@ class GeminiChunkExtractor(IChunkExtractor):
             if result is None:
                 raise GraphExtractionError("LLM không trả về structured output nào")
 
+            # Xuất xứ đến từ metadata của chunk, không từ LLM: LLM không biết nó đang
+            # đọc file nào, và không được phép bịa ra thông tin đó. Với bộ tài liệu
+            # nhiều file, đây là thứ duy nhất cho phép truy một sự thật trong graph
+            # về đúng tài liệu đã sinh ra nó.
+            source_file = chunk.metadata.get("source_file")
+
             # Việc map phải nằm TRONG `try`: mọi lỗi hình dạng dữ liệu từ LLM đều
             # phải thoát ra dưới dạng GraphExtractionError, không phải lỗi thô.
             nodes = [
-                NodeEntity(id=n.id, type=n.type, properties={"description": n.description})
+                NodeEntity(
+                    id=n.id,
+                    type=n.type,
+                    properties={"description": n.description},
+                    source_file=source_file,
+                )
                 for n in result.nodes
             ]
             edges = [
@@ -92,6 +107,7 @@ class GeminiChunkExtractor(IChunkExtractor):
                     target_id=e.target_id,
                     type=e.relation,
                     properties={"description": e.description},
+                    source_file=source_file,
                 )
                 for e in result.edges
             ]

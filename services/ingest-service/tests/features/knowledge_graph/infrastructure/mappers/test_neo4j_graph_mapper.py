@@ -24,7 +24,11 @@ def test_node_statements_produce_merge_cypher_with_parameterised_id_and_properti
     assert "MERGE (n:Entity {id: $id})" in cypher
     assert "SET n += $properties" in cypher
     assert "SET n:`Technology`" in cypher
-    assert params == {"id": "Kubeflow", "properties": {"description": "MLOps"}}
+    assert params == {
+        "id": "Kubeflow",
+        "properties": {"description": "MLOps"},
+        "source_file": None,
+    }
 
 
 def test_node_merge_keys_on_id_alone_so_one_entity_cannot_split_into_two_nodes():
@@ -77,6 +81,55 @@ def test_edge_statements_match_endpoints_on_the_entity_label():
     assert "MATCH (target:Entity {id: $target_id})" in cypher
 
 
+def test_node_statements_accumulate_source_files_instead_of_overwriting():
+    """Xuất xứ phải GỘP, vì cùng một thực thể xuất hiện trong nhiều tài liệu.
+
+    Bộ tài liệu thật có 23 file và các khái niệm như "Model Serving" hay "Ray" xuất
+    hiện ở hàng chục chỗ. Nếu xuất xứ nằm trong `properties`, `SET n += $properties`
+    ghi đè và node chỉ còn dấu vết của file cuối cùng được nạp — tức không thể truy
+    ngược một sự thật về tài liệu nào nói ra nó.
+    """
+    graph = KnowledgeGraphEntity(
+        nodes=[NodeEntity(id="Ray", type="Ecosystem", properties={}, source_file="a.md")],
+        edges=[],
+    )
+
+    cypher, params = Neo4jGraphMapper.node_statements(graph)[0]
+
+    assert params["source_file"] == "a.md"
+    assert "source_files" in cypher
+    # Phải cộng vào danh sách cũ, không được gán thẳng.
+    assert "coalesce(n.source_files, [])" in cypher
+    # Và phải idempotent: nạp lại cùng file không được nhân đôi phần tử.
+    assert "IN coalesce(n.source_files, [])" in cypher
+
+
+def test_node_statements_leave_source_files_untouched_when_source_unknown():
+    """`source_file=None` không được biến `source_files` thành [null]."""
+    graph = KnowledgeGraphEntity(
+        nodes=[NodeEntity(id="X", type="Concept", properties={})],
+        edges=[],
+    )
+
+    cypher, params = Neo4jGraphMapper.node_statements(graph)[0]
+
+    assert params["source_file"] is None
+    assert "$source_file IS NULL" in cypher
+
+
+def test_edge_statements_carry_source_file_too():
+    """Quan hệ cũng cần xuất xứ: một quan hệ sai cần truy được về tài liệu đã sinh ra nó."""
+    graph = KnowledgeGraphEntity(
+        nodes=[],
+        edges=[EdgeEntity(source_id="A", target_id="B", type="REL", source_file="b.md")],
+    )
+
+    cypher, params = Neo4jGraphMapper.edge_statements(graph)[0]
+
+    assert params["source_file"] == "b.md"
+    assert "coalesce(r.source_files, [])" in cypher
+
+
 def test_edge_statements_produce_merge_cypher_with_parameterised_endpoints():
     graph = KnowledgeGraphEntity(
         nodes=[],
@@ -97,6 +150,7 @@ def test_edge_statements_produce_merge_cypher_with_parameterised_endpoints():
         "source_id": "Kubeflow",
         "target_id": "Kubernetes",
         "properties": {"description": "chạy trên"},
+        "source_file": None,
     }
 
 
