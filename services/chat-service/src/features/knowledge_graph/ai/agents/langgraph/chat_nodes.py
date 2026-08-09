@@ -20,14 +20,10 @@ from src.features.knowledge_graph.ai.agents.langgraph.retry_policy import (
     attempt_number,
     count_attempt,
     last_failure,
-    record_outcome,
 )
 from src.features.knowledge_graph.domain.entities.cypher_query import CypherQuery
 from src.features.knowledge_graph.domain.interfaces.graph_schema_provider import (
     IGraphSchemaProvider,
-)
-from src.features.knowledge_graph.domain.interfaces.read_only_graph_query import (
-    IReadOnlyGraphQuery,
 )
 
 # Bốn luật dưới đây không phải lý thuyết — mỗi luật ứng với một lỗi quan sát được trên
@@ -136,30 +132,6 @@ async def generate_cypher_node(
     cypher = CypherQuery(text=_extract_cypher(result.text))
     logger.info(f"[generate_cypher] lần {attempt_number(state)}: {cypher.text}")
     return {"cypher_query": cypher, **count_attempt(state)}
-
-
-async def execute_cypher_node(
-    state: ChatGraphState, read_only_service: IReadOnlyGraphQuery
-) -> Dict[str, Any]:
-    """Node 3: Thực thi câu truy vấn chỉ-đọc.
-
-    Không còn kiểm từ khoá ghi ở đây: `state["cypher_query"]` là một `CypherQuery`, và
-    loại đó không thể tồn tại nếu chưa qua bộ lọc.
-
-    Args:
-        state (ChatGraphState): State hiện tại, cần `cypher_query`.
-        read_only_service (IReadOnlyGraphQuery): Interface truy vấn chỉ-đọc.
-
-    Raises:
-        GraphQueryError: Khi database từ chối câu lệnh.
-
-    Returns:
-        Dict[str, Any]: Cập nhật `query_result` và `failed_cypher`. Key thứ hai luôn có
-            mặt: ghi câu vừa chạy nếu 0 dòng, xoá về rỗng nếu có dòng.
-    """
-    cypher = state["cypher_query"]
-    result = await read_only_service.run_read_query(cypher.text)
-    return {"query_result": result, **record_outcome(result, cypher.text)}
 
 
 SYNTHESIZE_SYSTEM_PROMPT = (

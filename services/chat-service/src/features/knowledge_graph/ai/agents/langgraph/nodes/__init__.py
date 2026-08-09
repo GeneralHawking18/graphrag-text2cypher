@@ -14,5 +14,8 @@ Package này là mặt tiền duy nhất `chat_graph` được import — đổi
 from src.features.knowledge_graph.ai.agents.langgraph.nodes.condense_question import (
     condense_question_node,
 )
+from src.features.knowledge_graph.ai.agents.langgraph.nodes.execute_cypher import (
+    execute_cypher_node,
+)
 
-__all__ = ["condense_question_node"]
+__all__ = ["condense_question_node", "execute_cypher_node"]
