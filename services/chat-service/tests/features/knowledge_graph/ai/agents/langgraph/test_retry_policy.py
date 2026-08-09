@@ -97,9 +97,13 @@ def test_decide_gives_up_when_attempts_exhausted():
     assert decide_after_execute({"query_result": [], "attempt_count": MAX_CYPHER_ATTEMPTS}) == GIVE_UP
 
 
-def test_decide_gives_up_when_attempt_count_missing():
-    """State thiếu `attempt_count` không được rơi vào vòng lặp."""
-    assert decide_after_execute({"query_result": [{"n": 1}]}) == GIVE_UP
+def test_decide_retries_when_attempt_count_missing():
+    """State thiếu `attempt_count` được coi như chưa thử lần nào, nên vẫn còn ngân sách.
+
+    Vòng lặp vẫn dừng: `count_attempt` tự khởi tạo key từ 0, nên lượt sau `attempt_count`
+    có mặt và chặn ngân sách hoạt động bình thường.
+    """
+    assert decide_after_execute({"query_result": []}) == RETRY
 
 
 def test_retry_and_give_up_are_not_node_names():
