@@ -8,10 +8,14 @@ from src.features.knowledge_graph.ai.agents.langgraph.chat_nodes import (
     condense_question_node,
     execute_cypher_node,
     generate_cypher_node,
-    route_after_execute,
     synthesize_answer_node,
 )
 from src.features.knowledge_graph.ai.agents.langgraph.chat_state import ChatGraphState
+from src.features.knowledge_graph.ai.agents.langgraph.retry_policy import (
+    GIVE_UP,
+    RETRY,
+    decide_after_execute,
+)
 from src.features.knowledge_graph.domain.interfaces.graph_schema_provider import (
     IGraphSchemaProvider,
 )
@@ -58,10 +62,13 @@ def create_chat_graph_agent(
     # Không phải cạnh thẳng: query trả 0 dòng thì quay lại sinh Cypher một lần nữa, kèm
     # câu đã thất bại làm phản hồi. Rẽ nhánh có điều kiện như thế này là lý do dùng
     # StateGraph — luồng thẳng bốn node thì một chain thường cũng làm được.
+    #
+    # `decide_after_execute` trả về NHÃN, không phải tên node; ánh xạ nhãn sang node thật
+    # nằm ở đây. Nhờ vậy chèn thêm node vào nhánh thử lại không phải sửa `retry_policy`.
     workflow.add_conditional_edges(
         "execute_cypher",
-        route_after_execute,
-        {"generate_cypher": "generate_cypher", "synthesize_answer": "synthesize_answer"},
+        decide_after_execute,
+        {RETRY: "generate_cypher", GIVE_UP: "synthesize_answer"},
     )
     workflow.add_edge("synthesize_answer", END)
 

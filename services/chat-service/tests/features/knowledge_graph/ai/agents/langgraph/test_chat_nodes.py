@@ -4,10 +4,10 @@ from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from src.features.knowledge_graph.ai.agents.langgraph.chat_nodes import (
     CYPHER_RETRY_HUMAN_PROMPT,
     CYPHER_SYSTEM_PROMPT,
-    MAX_CYPHER_ATTEMPTS,
     condense_question_node, generate_cypher_node, _extract_cypher, execute_cypher_node,
-    route_after_execute, synthesize_answer_node,
+    synthesize_answer_node,
 )
+from src.features.knowledge_graph.ai.agents.langgraph.retry_policy import MAX_CYPHER_ATTEMPTS
 from src.features.knowledge_graph.domain.entities.cypher_query import CypherQuery
 from src.features.knowledge_graph.domain.exceptions import GraphQueryError
 
@@ -192,11 +192,15 @@ async def test_execute_cypher_node_passes_through_read_query():
     assert service.received_queries == ["MATCH (n) RETURN n"]
 
 
-async def test_execute_cypher_node_does_not_mark_failure_when_rows_present():
+async def test_execute_cypher_node_clears_failed_cypher_when_rows_present():
+    """Truy vấn thành công phải XOÁ câu thất bại cũ, không phải bỏ qua key.
+
+    Bỏ qua thì sau một lần thử lại thành công, state vẫn mang câu sai của lần trước.
+    """
     service = FakeReadOnlyService(rows=[{"n": "Kubeflow"}])
     state = {"cypher_query": CypherQuery(text="MATCH (n) RETURN n")}
     result = await execute_cypher_node(state, read_only_service=service)
-    assert "failed_cypher" not in result
+    assert result["failed_cypher"] == ""
 
 
 async def test_execute_cypher_node_records_failed_cypher_when_no_rows():
@@ -205,41 +209,6 @@ async def test_execute_cypher_node_records_failed_cypher_when_no_rows():
     result = await execute_cypher_node(state, read_only_service=service)
     assert result["query_result"] == []
     assert result["failed_cypher"] == "MATCH (n:Sai {id: 'X'}) RETURN n"
-
-
-# --- Nhánh rẽ sau khi chạy query.
-
-
-def test_route_goes_to_synthesize_when_rows_present():
-    state = {"query_result": [{"n": "Kubeflow"}], "attempt_count": 1}
-    assert route_after_execute(state) == "synthesize_answer"
-
-
-def test_route_retries_when_no_rows_and_budget_left():
-    state = {"query_result": [], "attempt_count": 1}
-    assert route_after_execute(state) == "generate_cypher"
-
-
-def test_route_gives_up_when_attempts_exhausted():
-    """Không có chặn này thì câu hỏi thật sự không có đáp án sẽ lặp vô hạn.
-
-    Mỗi lần thử lại đều trả 0 dòng, nên điều kiện quay lại luôn đúng. LangGraph có
-    `recursion_limit` mặc định 25 sẽ chặn, nhưng nó NÉM EXCEPTION — người dùng nhận lỗi
-    500 thay vì câu "không tìm thấy", tệ hơn cả trước khi thêm vòng thử lại.
-    """
-    state = {"query_result": [], "attempt_count": MAX_CYPHER_ATTEMPTS}
-    assert route_after_execute(state) == "synthesize_answer"
-
-
-def test_route_gives_up_when_attempt_count_missing():
-    """State thiếu `attempt_count` không được rơi vào vòng lặp."""
-    assert route_after_execute({"query_result": [{"n": 1}]}) == "synthesize_answer"
-
-
-
-
-
-
 
 
 async def test_synthesize_answer_node_returns_ai_message():

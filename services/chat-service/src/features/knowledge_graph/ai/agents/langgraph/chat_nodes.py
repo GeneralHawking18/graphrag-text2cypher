@@ -16,6 +16,13 @@ from langgraph.constants import TAG_NOSTREAM
 
 from src.core.logging import logger
 from src.features.knowledge_graph.ai.agents.langgraph.chat_state import ChatGraphState
+from src.features.knowledge_graph.ai.agents.langgraph.retry_policy import (
+    attempt_number,
+    count_attempt,
+    fresh_budget,
+    last_failure,
+    record_outcome,
+)
 from src.features.knowledge_graph.domain.entities.cypher_query import CypherQuery
 from src.features.knowledge_graph.domain.interfaces.graph_schema_provider import (
     IGraphSchemaProvider,
@@ -46,7 +53,7 @@ async def condense_question_node(state: ChatGraphState, llm: BaseChatModel) -> D
     current_question = messages[-1].text
 
     if len(messages) <= 1:
-        return {"standalone_question": current_question, **_FRESH_RETRY_BUDGET}
+        return {"standalone_question": current_question, **fresh_budget()}
 
     history_text = "\n".join(f"{m.type}: {m.text}" for m in messages[:-1])
     prompt = ChatPromptTemplate.from_messages([
@@ -56,18 +63,8 @@ async def condense_question_node(state: ChatGraphState, llm: BaseChatModel) -> D
     chain = prompt | llm.with_config(tags=[TAG_NOSTREAM])
     result = await chain.ainvoke({"history": history_text, "question": current_question})
     logger.info(f"[condense_question] '{current_question}' -> '{result.text}'")
-    return {"standalone_question": result.text, **_FRESH_RETRY_BUDGET}
+    return {"standalone_question": result.text, **fresh_budget()}
 
-
-# Node đầu của mỗi lượt là chỗ duy nhất đúng để reset ngân sách thử lại: state được
-# checkpointer lưu xuyên lượt, nên `attempt_count` của lượt trước còn nguyên khi lượt sau
-# bắt đầu. Không reset thì từ lượt thứ hai trở đi ngân sách đã cạn và vòng thử lại chết
-# im lặng — một lượt đầu chạy đúng không chứng minh được gì về lượt thứ hai.
-_FRESH_RETRY_BUDGET = {"attempt_count": 0, "failed_cypher": ""}
-
-
-# Số lần được sinh Cypher trong một lượt hỏi. 2 = lần đầu + một lần thử lại.
-MAX_CYPHER_ATTEMPTS = 2
 
 # Bốn luật dưới đây không phải lý thuyết — mỗi luật ứng với một lỗi quan sát được trên
 # Neo4j thật, với schema đã nằm sẵn trong prompt:
@@ -158,7 +155,7 @@ async def generate_cypher_node(
         Dict[str, Any]: Cập nhật `cypher_query` và `attempt_count`.
     """
     schema = await schema_provider.get_schema()
-    failed_cypher = state.get("failed_cypher") or ""
+    failed_cypher = last_failure(state)
     prompt = ChatPromptTemplate.from_messages([
         ("system", CYPHER_SYSTEM_PROMPT),
         ("human", CYPHER_RETRY_HUMAN_PROMPT if failed_cypher else CYPHER_HUMAN_PROMPT),
@@ -173,9 +170,8 @@ async def generate_cypher_node(
     chain = prompt | llm.with_config(tags=[TAG_NOSTREAM])
     result = await chain.ainvoke(variables)
     cypher = CypherQuery(text=_extract_cypher(result.text))
-    attempt_count = state.get("attempt_count", 0) + 1
-    logger.info(f"[generate_cypher] lần {attempt_count}: {cypher.text}")
-    return {"cypher_query": cypher, "attempt_count": attempt_count}
+    logger.info(f"[generate_cypher] lần {attempt_number(state)}: {cypher.text}")
+    return {"cypher_query": cypher, **count_attempt(state)}
 
 
 async def execute_cypher_node(
@@ -194,39 +190,12 @@ async def execute_cypher_node(
         GraphQueryError: Khi database từ chối câu lệnh.
 
     Returns:
-        Dict[str, Any]: Cập nhật `query_result`, kèm `failed_cypher` khi không có dòng nào
-            — `route_after_execute` dùng nó để quyết định thử lại, và
-            `generate_cypher_node` dùng nó làm phản hồi cho lượt sinh thứ hai.
+        Dict[str, Any]: Cập nhật `query_result` và `failed_cypher`. Key thứ hai luôn có
+            mặt: ghi câu vừa chạy nếu 0 dòng, xoá về rỗng nếu có dòng.
     """
     cypher = state["cypher_query"]
     result = await read_only_service.run_read_query(cypher.text)
-    update: Dict[str, Any] = {"query_result": result}
-    if not result:
-        update["failed_cypher"] = cypher.text
-    return update
-
-
-def route_after_execute(state: ChatGraphState) -> str:
-    """Chọn node kế tiếp sau khi chạy query: trả lời, hay sinh lại Cypher.
-
-    Trước đây đây là một `add_edge` thẳng, nên query trả 0 dòng đi trực tiếp sang
-    `synthesize_answer` và một câu Cypher sai là mất luôn câu trả lời.
-
-    Args:
-        state (ChatGraphState): State hiện tại, cần `query_result`.
-
-    Returns:
-        str: Tên node kế tiếp. Quay lại `generate_cypher` chỉ khi query rỗng VÀ còn ngân
-            sách thử. Điều kiện thứ hai không thể bỏ: mỗi lần thử lại của một câu hỏi
-            thật sự không có đáp án cũng trả 0 dòng, nên không có chặn thì vòng lặp chạy
-            tới `recursion_limit` của LangGraph rồi NÉM EXCEPTION — người dùng nhận lỗi
-            500 thay vì câu "không tìm thấy".
-    """
-    if state["query_result"]:
-        return "synthesize_answer"
-    if state.get("attempt_count", 0) >= MAX_CYPHER_ATTEMPTS:
-        return "synthesize_answer"
-    return "generate_cypher"
+    return {"query_result": result, **record_outcome(result, cypher.text)}
 
 
 SYNTHESIZE_SYSTEM_PROMPT = (
