@@ -1,9 +1,11 @@
-from langchain_core.messages import AIMessage, AIMessageChunk
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
-from src.features.knowledge_graph.ai.agents.langgraph.chat_nodes import (
+from langchain_core.messages import AIMessage, AIMessageChunk
+
+from src.features.knowledge_graph.ai.agents.langgraph.nodes.generate_cypher import (
     CYPHER_RETRY_HUMAN_PROMPT,
     CYPHER_SYSTEM_PROMPT,
-    generate_cypher_node, _extract_cypher,
+    _extract_cypher,
+    generate_cypher_node,
 )
 from src.features.knowledge_graph.domain.entities.cypher_query import CypherQuery
 
@@ -117,21 +119,9 @@ async def test_generate_cypher_node_omits_retry_instructions_on_first_attempt():
     assert captured["contents"][-1] == "Kubeflow chạy trên nền tảng nào?"
 
 
-# --- Regression: real Gemini responses (`google_genai:gemini-*`) come back with
-# LIST-shaped `.content` (content blocks, e.g. `[{"type": "text", "text": "...", ...}]`),
-# not a plain string. Every node must flatten via `.text`, not read `.content` directly,
-# or it silently produces lists where strings are expected (broken regex matches, broken
-# history text, list-typed payloads sent to clients). These tests use plain `AIMessage`s
-# (not chunks) with list content, so they fail loudly if a node regresses to `.content`.
-
-
-def _list_shaped(text: str) -> list:
-    return [{"type": "text", "text": text, "extras": {}}]
-
-
-async def test_generate_cypher_node_extracts_cypher_from_list_shaped_content():
+async def test_generate_cypher_node_extracts_cypher_from_list_shaped_content(list_shaped):
     llm = GenericFakeChatModel(messages=iter([
-        AIMessage(content=_list_shaped("```cypher\nMATCH (n) RETURN n\n```"), id="cypher-1"),
+        AIMessage(content=list_shaped("```cypher\nMATCH (n) RETURN n\n```"), id="cypher-1"),
     ]))
     state = {"standalone_question": "Kubeflow chạy trên nền tảng nào?"}
 

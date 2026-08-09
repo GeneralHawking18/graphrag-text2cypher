@@ -1,10 +1,4 @@
-"""Các node của LangGraph workflow hỏi-đáp Text-to-Cypher.
-
-Mọi dependency đi qua interface ở `domain/interfaces/`. Layer này được phép biết
-LangChain (`BaseChatModel` là abstract base của LangChain, và layer AI vốn thuộc về
-LangChain), nhưng không được phép biết DB client — schema đến từ
-`IGraphSchemaProvider`, không từ `Neo4jGraph`.
-"""
+"""Node sinh câu Cypher từ câu hỏi độc lập, kèm vòng thử lại có phản hồi."""
 import re
 from typing import Any, Dict
 
@@ -100,8 +94,8 @@ async def generate_cypher_node(
     lại đúng câu sai cũ (quan sát thật: 3 lần chạy độc lập ra cùng một pattern sai).
 
     Args:
-        state (ChatGraphState): State hiện tại, cần `standalone_question`. Đọc thêm
-            `failed_cypher` và `attempt_count` nếu có.
+        state (ChatGraphState): State hiện tại, cần `standalone_question`. Trạng thái thử
+            lại được đọc qua `retry_policy`, không đọc key thô.
         llm (BaseChatModel): Model sinh Cypher, không stream ra client.
         schema_provider (IGraphSchemaProvider): Interface lấy schema đồ thị.
 
