@@ -5,12 +5,12 @@ from langchain_core.language_models import BaseChatModel
 from langgraph.graph import END, START, StateGraph
 
 from src.features.knowledge_graph.ai.agents.langgraph.chat_nodes import (
-    condense_question_node,
     execute_cypher_node,
     generate_cypher_node,
     synthesize_answer_node,
 )
 from src.features.knowledge_graph.ai.agents.langgraph.chat_state import ChatGraphState
+from src.features.knowledge_graph.ai.agents.langgraph.nodes import condense_question_node
 from src.features.knowledge_graph.ai.agents.langgraph.retry_policy import (
     GIVE_UP,
     RETRY,

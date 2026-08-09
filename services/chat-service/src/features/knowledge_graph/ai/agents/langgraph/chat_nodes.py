@@ -19,7 +19,6 @@ from src.features.knowledge_graph.ai.agents.langgraph.chat_state import ChatGrap
 from src.features.knowledge_graph.ai.agents.langgraph.retry_policy import (
     attempt_number,
     count_attempt,
-    fresh_budget,
     last_failure,
     record_outcome,
 )
@@ -30,41 +29,6 @@ from src.features.knowledge_graph.domain.interfaces.graph_schema_provider import
 from src.features.knowledge_graph.domain.interfaces.read_only_graph_query import (
     IReadOnlyGraphQuery,
 )
-
-CONDENSE_SYSTEM_PROMPT = (
-    "Bạn viết lại câu hỏi hiện tại của người dùng thành một câu hỏi độc lập, đầy đủ ngữ cảnh, "
-    "không phụ thuộc vào lịch sử hội thoại phía trên. Nếu câu hỏi hiện tại đã rõ ràng và không "
-    "cần ngữ cảnh, trả về nguyên văn câu hỏi đó. Chỉ trả về câu hỏi, không giải thích thêm."
-)
-
-
-async def condense_question_node(state: ChatGraphState, llm: BaseChatModel) -> Dict[str, Any]:
-    """Node 1: Viết lại câu hỏi hiện tại thành câu hỏi độc lập.
-
-    Args:
-        state (ChatGraphState): State hiện tại, cần `messages`.
-        llm (BaseChatModel): Model dùng để viết lại. Gắn `TAG_NOSTREAM` để output của
-            bước này không bị stream ra client — chỉ node cuối được stream.
-
-    Returns:
-        Dict[str, Any]: Cập nhật `standalone_question`.
-    """
-    messages = state["messages"]
-    current_question = messages[-1].text
-
-    if len(messages) <= 1:
-        return {"standalone_question": current_question, **fresh_budget()}
-
-    history_text = "\n".join(f"{m.type}: {m.text}" for m in messages[:-1])
-    prompt = ChatPromptTemplate.from_messages([
-        ("system", CONDENSE_SYSTEM_PROMPT),
-        ("human", "Lịch sử hội thoại:\n{history}\n\nCâu hỏi hiện tại: {question}"),
-    ])
-    chain = prompt | llm.with_config(tags=[TAG_NOSTREAM])
-    result = await chain.ainvoke({"history": history_text, "question": current_question})
-    logger.info(f"[condense_question] '{current_question}' -> '{result.text}'")
-    return {"standalone_question": result.text, **fresh_budget()}
-
 
 # Bốn luật dưới đây không phải lý thuyết — mỗi luật ứng với một lỗi quan sát được trên
 # Neo4j thật, với schema đã nằm sẵn trong prompt:
