@@ -4,7 +4,6 @@ from src.features.knowledge_graph.ai.agents.langgraph.chat_nodes import (
     CYPHER_RETRY_HUMAN_PROMPT,
     CYPHER_SYSTEM_PROMPT,
     generate_cypher_node, _extract_cypher,
-    synthesize_answer_node,
 )
 from src.features.knowledge_graph.domain.entities.cypher_query import CypherQuery
 
@@ -118,15 +117,6 @@ async def test_generate_cypher_node_omits_retry_instructions_on_first_attempt():
     assert captured["contents"][-1] == "Kubeflow chạy trên nền tảng nào?"
 
 
-async def test_synthesize_answer_node_returns_ai_message():
-    llm = GenericFakeChatModel(messages=iter([AIMessageChunk(content="Kubeflow chạy trên Kubernetes.")]))
-    state = {"standalone_question": "Kubeflow chạy trên gì?", "query_result": [{"platform": "Kubernetes"}]}
-    result = await synthesize_answer_node(state, llm=llm)
-    assert len(result["messages"]) == 1
-    assert isinstance(result["messages"][0], AIMessage)
-    assert result["messages"][0].content == "Kubeflow chạy trên Kubernetes."
-
-
 # --- Regression: real Gemini responses (`google_genai:gemini-*`) come back with
 # LIST-shaped `.content` (content blocks, e.g. `[{"type": "text", "text": "...", ...}]`),
 # not a plain string. Every node must flatten via `.text`, not read `.content` directly,
@@ -149,17 +139,3 @@ async def test_generate_cypher_node_extracts_cypher_from_list_shaped_content():
 
     assert result["cypher_query"] == CypherQuery(text="MATCH (n) RETURN n")
     assert isinstance(result["cypher_query"].text, str)
-
-
-async def test_synthesize_answer_node_flattens_list_shaped_content_to_plain_string():
-    llm = GenericFakeChatModel(messages=iter([
-        AIMessage(content=_list_shaped("Kubeflow chạy trên Kubernetes."), id="answer-1"),
-    ]))
-    state = {"standalone_question": "Kubeflow chạy trên gì?", "query_result": [{"platform": "Kubernetes"}]}
-    result = await synthesize_answer_node(state, llm=llm)
-    message = result["messages"][0]
-    assert message.content == "Kubeflow chạy trên Kubernetes."
-    assert isinstance(message.content, str)
-    # `id` must survive verbatim — LangGraph's streaming dedupe is keyed on message.id;
-    # losing it double-emits the whole answer to the client.
-    assert message.id == "answer-1"

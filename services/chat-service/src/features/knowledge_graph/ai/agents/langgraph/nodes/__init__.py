@@ -17,5 +17,8 @@ from src.features.knowledge_graph.ai.agents.langgraph.nodes.condense_question im
 from src.features.knowledge_graph.ai.agents.langgraph.nodes.execute_cypher import (
     execute_cypher_node,
 )
+from src.features.knowledge_graph.ai.agents.langgraph.nodes.synthesize_answer import (
+    synthesize_answer_node,
+)
 
-__all__ = ["condense_question_node", "execute_cypher_node"]
+__all__ = ["condense_question_node", "execute_cypher_node", "synthesize_answer_node"]
