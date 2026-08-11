@@ -91,8 +91,8 @@ async def test_execute_cypher_node_feeds_rejected_cypher_into_retry_when_budget_
     assert REJECTION_MESSAGE in result["failure_reason"]
 
 
-async def test_execute_cypher_node_reraises_rejection_when_budget_exhausted():
-    """Hết ngân sách thì NÉM LẠI, không được trả rỗng.
+async def test_execute_cypher_node_reraises_rejection_when_every_attempt_was_rejected():
+    """Hết ngân sách VÀ chưa lần nào chạy được thì NÉM LẠI, không được trả rỗng.
 
     Trả rỗng ở đây thì `decide_after_execute` cho `GIVE_UP`, rồi `synthesize_answer` nói
     "không tìm thấy thông tin phù hợp" — trong khi sự thật là CÂU TRUY VẤN HỎNG, không
@@ -103,12 +103,45 @@ async def test_execute_cypher_node_reraises_rejection_when_budget_exhausted():
     Ném lại giữ nguyên hành vi báo lỗi trung thực (`LangGraphChatService` phát
     `ErrorEvent`) cho ca thật sự hỏng, trong khi vẫn thêm được một lần thử — đó là toàn bộ
     điểm khác biệt so với test phía trên.
+
+    `failure_reason` trong state là load-bearing, không phải chi tiết trang trí: nó nói
+    rằng lần thử TRƯỚC cũng bị từ chối, tức lượt này chưa có lần nào chạy được. Bỏ nó đi
+    thì state mô tả một lượt khác hẳn — lượt đã có lần chạy được — và ca đó KHÔNG được
+    ném; xem test ngay dưới.
     """
     service = RejectingReadOnlyService()
     state = {
         "cypher_query": CypherQuery(text=REJECTED_CYPHER),
         "attempt_count": MAX_CYPHER_ATTEMPTS,
+        "failure_reason": REJECTION_MESSAGE,
     }
 
     with pytest.raises(GraphQueryError):
         await execute_cypher_node(state, read_only_service=service)
+
+
+async def test_execute_cypher_node_returns_empty_when_an_earlier_attempt_ran():
+    """Đã có lần chạy được rồi mới bị từ chối lúc cạn ngân sách: trả 0 dòng, KHÔNG ném.
+
+    Hình dạng state của ca này: `attempt_count` đã hơn 1 nhưng `failure_reason` RỖNG — lần
+    thử trước chạy được (và trả 0 dòng, nên mới có lần thử này). `record_outcome` xoá
+    `failure_reason` ở cả hai nhánh, nên đó là dấu vết đáng tin của "đã có lần chạy được".
+
+    Lần chạy được ở trên đã hỏi đồ thị thật và biết nó không có dữ liệu. Ném
+    `Invalid input 'china'` cho người dùng lúc này là báo sai nguyên nhân: câu Cypher hỏng
+    chỉ nói rằng lần cứu thứ hai thất bại. Trả 0 dòng để `decide_after_execute` cho
+    `GIVE_UP` và `synthesize_answer` nói "không tìm thấy" mới là trung thực.
+
+    Phép phân biệt nằm trong `retry_policy.should_report_rejection`, không nằm trong node:
+    node không được lý luận trên tên key trạng thái.
+    """
+    service = RejectingReadOnlyService()
+    state = {
+        "cypher_query": CypherQuery(text=REJECTED_CYPHER),
+        "attempt_count": MAX_CYPHER_ATTEMPTS,
+        "failure_reason": "",
+    }
+
+    result = await execute_cypher_node(state, read_only_service=service)
+
+    assert result["query_result"] == []

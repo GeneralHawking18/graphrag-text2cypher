@@ -17,6 +17,7 @@ from src.features.knowledge_graph.ai.agents.langgraph.retry_policy import (
     last_failure_reason,
     record_outcome,
     record_rejection,
+    should_report_rejection,
 )
 
 
@@ -145,6 +146,58 @@ def test_has_retry_budget_is_true_on_the_last_allowed_attempt():
 
 def test_has_retry_budget_is_false_when_attempts_exhausted():
     assert has_retry_budget({"attempt_count": MAX_CYPHER_ATTEMPTS}) is False
+
+
+def test_should_report_rejection_on_the_first_attempt_of_the_turn():
+    """Lần thử ĐẦU của lượt bị từ chối: chưa lần nào chạy được, nên báo lỗi thật.
+
+    Mệnh đề `attempt_count <= 1` này không bao giờ đồng thời xảy ra với cạn ngân sách khi
+    `MAX_CYPHER_ATTEMPTS = 2`, nhưng nó là thứ giữ cho phép phân biệt đúng với MỌI giá trị
+    của hằng số đó — xem docstring của `should_report_rejection`.
+    """
+    assert should_report_rejection({"attempt_count": 1}) is True
+
+
+def test_should_report_rejection_when_state_has_no_attempt_count():
+    """State thiếu `attempt_count` được coi như chưa lần nào chạy — cùng kỷ luật với các hàm khác."""
+    assert should_report_rejection({}) is True
+
+
+def test_should_report_rejection_when_previous_attempt_was_also_rejected():
+    """Mọi lần thử đều bị từ chối: không lần nào chạy được, nên phải báo lỗi thật.
+
+    `failure_reason` khác rỗng là dấu vết duy nhất còn lại của một lần bị từ chối trước đó.
+    """
+    state = {
+        "attempt_count": MAX_CYPHER_ATTEMPTS,
+        "failure_reason": "Type mismatch: expected Relationship but was List<Relationship>",
+    }
+    assert should_report_rejection(state) is True
+
+
+def test_should_not_report_rejection_when_an_earlier_attempt_ran_successfully():
+    """Đã có lần chạy được (dù 0 dòng) rồi mới bị từ chối: KHÔNG báo lỗi thô.
+
+    Đây là ca hỗn hợp "0 dòng → bị từ chối". Lần chạy được ở trên đã hỏi đồ thị thật và
+    biết nó không có dữ liệu; câu Cypher hỏng ở lần sau chỉ nói rằng lần cứu thứ hai thất
+    bại, nó không xoá được sự thật đó. Trả lời "không tìm thấy" ở đây là trung thực, còn
+    ném `Invalid input 'china'` cho người dùng thì không.
+
+    `failure_reason` rỗng trong khi `attempt_count` đã hơn 1 chính là hình dạng của ca này:
+    `record_outcome` xoá lý do từ chối ở CẢ HAI nhánh, nên "rỗng + đã thử hơn một lần" chỉ
+    có thể đến từ một lần thử ĐÃ CHẠY ĐƯỢC.
+    """
+    state = {"attempt_count": MAX_CYPHER_ATTEMPTS, "failure_reason": ""}
+    assert should_report_rejection(state) is False
+
+
+def test_should_not_report_rejection_when_failure_reason_key_is_absent():
+    """Thiếu key cũng là "lần trước không bị từ chối", giống chuỗi rỗng.
+
+    `last_failure_reason` đã chuẩn hoá cả `None` và key vắng mặt về `""`, và hàm này đọc
+    qua nó chứ không tự `state.get(...)` — nên hai hình dạng state đó không thể lệch nhau.
+    """
+    assert should_report_rejection({"attempt_count": MAX_CYPHER_ATTEMPTS}) is False
 
 
 def test_decide_gives_up_when_rows_present():

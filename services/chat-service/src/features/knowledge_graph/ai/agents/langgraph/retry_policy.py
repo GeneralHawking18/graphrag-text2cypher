@@ -146,6 +146,43 @@ def has_retry_budget(state: ChatGraphState) -> bool:
     return state.get("attempt_count", 0) < MAX_CYPHER_ATTEMPTS
 
 
+def should_report_rejection(state: ChatGraphState) -> bool:
+    """Một câu Cypher bị từ chối lúc cạn ngân sách có đáng báo lỗi thật cho người dùng không.
+
+    Chỉ đáng, khi KHÔNG lần thử nào trong lượt này từng chạy được. Đã có một lần chạy được
+    — dù nó trả 0 dòng — thì đồ thị đã được hỏi thật và đã cho biết nó không có dữ liệu; câu
+    Cypher hỏng ở lần sau chỉ nói rằng lần cứu thứ hai thất bại, nó không xoá được sự thật
+    đó. Ném `Invalid input 'china' {neo4j_code: SyntaxError}` cho người dùng lúc đó là báo
+    SAI NGUYÊN NHÂN, trong khi "không tìm thấy thông tin" lại đúng.
+
+    Hàm này trả `True` khi một trong hai mệnh đề đúng, và cần CẢ HAI:
+
+    1. `attempt_count <= 1` — đây là lần thử đầu của lượt, chưa có lần nào khác chạy.
+    2. `last_failure_reason(state)` khác rỗng — lần thử trước cũng bị từ chối.
+
+    Vì sao mệnh đề 2 một mình không đủ: `record_outcome` xoá `failure_reason` ở CẢ HAI
+    nhánh, còn `fresh_budget` cũng zero nó, nên "`failure_reason` rỗng" KHÔNG phân biệt được
+    "lần trước chạy được" với "chưa có lần nào". Mệnh đề 1 lấp đúng khoảng đó.
+
+    Vì sao vẫn giữ mệnh đề 1 dù nó là mã chết ở cấu hình hiện tại: với
+    `MAX_CYPHER_ATTEMPTS = 2`, lần thử đầu luôn còn ngân sách nên mệnh đề 1 không bao giờ
+    đồng thời xảy ra với cạn ngân sách — nơi duy nhất gọi hàm này. Nhưng nó làm logic đúng
+    với MỌI giá trị của hằng số đó (hạ xuống 1 là hết ngân sách ngay từ lần đầu), và nó tự
+    giải thích được: điều kiện viết ra đúng bằng lời phát biểu "chưa lần nào chạy được", chứ
+    không phải bằng một hệ quả tình cờ của con số 2.
+
+    Args:
+        state (ChatGraphState): State hiện tại.
+
+    Returns:
+        bool: `True` thì node ném lại lỗi của database; `False` thì node trả `query_result`
+            rỗng để `decide_after_execute` cho `GIVE_UP` và câu trả lời là "không tìm thấy".
+    """
+    if state.get("attempt_count", 0) <= 1:
+        return True
+    return last_failure_reason(state) != ""
+
+
 def decide_after_execute(state: ChatGraphState) -> str:
     """Chọn nhánh sau khi chạy query: trả lời, hay sinh lại Cypher.
 

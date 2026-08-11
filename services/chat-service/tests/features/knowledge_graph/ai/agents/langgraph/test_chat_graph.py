@@ -51,6 +51,43 @@ class AlwaysRejectingService:
         )
 
 
+class EmptyThenRejectingService:
+    """Lần 1 CHẠY ĐƯỢC mà trả 0 dòng, lần 2 bị Neo4j TỪ CHỐI.
+
+    Chuỗi thất bại HỖN HỢP — hai loại thất bại khác nhau trong cùng một lượt hỏi. Không có
+    fake nào trước đây trộn chúng, và đúng lỗ đó để lọt đường "0 dòng rồi bị từ chối".
+    """
+
+    def __init__(self):
+        self.received_queries = []
+
+    async def run_read_query(self, query, parameters=None):
+        self.received_queries.append(query)
+        if len(self.received_queries) == 1:
+            return []
+        raise GraphQueryError(
+            "Invalid input 'china' {neo4j_code: Neo.ClientError.Statement.SyntaxError}"
+        )
+
+
+class RejectingThenEmptyService:
+    """Lần 1 bị Neo4j TỪ CHỐI, lần 2 chạy được nhưng trả 0 dòng.
+
+    Chuỗi hỗn hợp theo chiều ngược lại `EmptyThenRejectingService`.
+    """
+
+    def __init__(self):
+        self.received_queries = []
+
+    async def run_read_query(self, query, parameters=None):
+        self.received_queries.append(query)
+        if len(self.received_queries) == 1:
+            raise GraphQueryError(
+                "Invalid input 'o' {neo4j_code: Neo.ClientError.Statement.SyntaxError}"
+            )
+        return []
+
+
 class FakeSchemaProvider:
     """Thay `Neo4jGraph` — graph builder chỉ được biết interface."""
 
@@ -187,6 +224,85 @@ async def test_chat_graph_raises_when_every_attempt_is_refused_by_neo4j():
         )
 
     assert len(read_only_service.received_queries) == MAX_CYPHER_ATTEMPTS
+
+
+async def test_chat_graph_answers_honestly_when_no_rows_then_rejection():
+    """0 dòng RỒI bị từ chối: trả lời "không tìm thấy", KHÔNG ném lỗi thô ra ngoài.
+
+    Đây là ca hỗn hợp mà cả ba test thất bại phía trên đều bỏ sót (chúng chỉ trộn một loại
+    thất bại với thành công, hoặc lặp lại đúng một loại). Diễn biến: lần 1 CHẠY ĐƯỢC và trả
+    0 dòng — tức đồ thị đã được hỏi thật và trả lời rằng nó không có dữ liệu; vòng thử lại
+    sinh ra một câu Cypher bị Neo4j TỪ CHỐI; ngân sách hết ngay sau đó.
+
+    Ném lại ở đây là sai về NỘI DUNG, không chỉ sai về hình thức: người dùng nhận
+    `Lỗi truy vấn đồ thị: Invalid input 'china' ...` cho một câu hỏi mà sự thật đã được đo
+    ở lần 1 là đồ thị KHÔNG CÓ DỮ LIỆU. Câu Cypher thứ hai hỏng chỉ nói rằng lần cứu thứ
+    hai thất bại, nó không xoá được sự thật lần 1 đã cho biết.
+
+    Vì vậy điều kiện ném lại là "KHÔNG lần thử nào trong lượt này từng chạy được", không
+    phải "lần cuối bị từ chối" — xem `retry_policy.should_report_rejection`. Ở đây đã có
+    một lần chạy được, nên node trả 0 dòng và `synthesize_answer` nói "không tìm thấy" một
+    cách trung thực.
+
+    Test phải chạy qua graph THẬT đã compile: phép phân biệt chỉ có ý nghĩa khi
+    `attempt_count`/`failure_reason` được LangGraph merge qua từng node đúng như lúc chạy
+    thật. Một state dựng tay ở mức node không chứng minh được chuỗi đó.
+    """
+    llm = GenericFakeChatModel(messages=iter([
+        AIMessageChunk(content="MATCH (t:Sai {id: 'Ray Tune'}) RETURN t"),  # chạy được, 0 dòng
+        AIMessageChunk(content='MATCH (n {id: "Ray Tune"})-[r]-china RETURN n'),  # bị từ chối
+        AIMessageChunk(content="Không tìm thấy thông tin phù hợp trong Knowledge Graph."),
+    ]))
+    read_only_service = EmptyThenRejectingService()
+    agent = create_chat_graph_agent(
+        llm=llm, schema_provider=FakeSchemaProvider(), read_only_service=read_only_service
+    )
+
+    final_state = await agent.ainvoke(
+        {"messages": [HumanMessage(content="Ray Tune dùng để làm gì?")]},
+        {"configurable": {"thread_id": "empty-then-rejected"}},
+    )
+
+    assert len(read_only_service.received_queries) == 2
+    last_message = final_state["messages"][-1]
+    assert isinstance(last_message, AIMessage)
+    assert last_message.text == "Không tìm thấy thông tin phù hợp trong Knowledge Graph."
+
+
+async def test_chat_graph_answers_honestly_when_rejection_then_no_rows():
+    """Bị từ chối RỒI 0 dòng: cũng trả lời "không tìm thấy", cũng không ném.
+
+    Chiều ngược lại của test phía trên, và là ca hỗn hợp thứ hai. Diễn biến: lần 1 bị Neo4j
+    TỪ CHỐI nên đi vào vòng thử lại; lần 2 chạy được và trả 0 dòng, tức lần này đồ thị đã
+    thật sự được hỏi và không có dữ liệu.
+
+    Hành vi này đã đúng từ trước bản sửa ca hỗn hợp thứ nhất: `record_outcome` xoá
+    `failure_reason` ở CẢ HAI nhánh, nên trạng thái "bị từ chối" của lần 1 không sống sót,
+    và `decide_after_execute` thấy 0 dòng với ngân sách đã cạn nên cho `GIVE_UP`. Test này
+    tồn tại để CHỐT điều đó: phép phân biệt mới trong `should_report_rejection` đọc
+    `failure_reason`, nên một bản sửa cẩu thả (ví dụ ghi lý do từ chối vào state ở nhánh
+    không ném, hoặc bỏ việc xoá lý do khi câu lệnh chạy được) sẽ biến lượt này thành ném
+    lỗi thô — chính là hồi quy mà không có test nào khác bắt được.
+    """
+    llm = GenericFakeChatModel(messages=iter([
+        AIMessageChunk(content='MATCH (n {id: "Ray Tune"})-[r]-o RETURN n'),  # bị từ chối
+        AIMessageChunk(content="MATCH (t:Sai {id: 'Ray Tune'}) RETURN t"),  # chạy được, 0 dòng
+        AIMessageChunk(content="Không tìm thấy thông tin phù hợp trong Knowledge Graph."),
+    ]))
+    read_only_service = RejectingThenEmptyService()
+    agent = create_chat_graph_agent(
+        llm=llm, schema_provider=FakeSchemaProvider(), read_only_service=read_only_service
+    )
+
+    final_state = await agent.ainvoke(
+        {"messages": [HumanMessage(content="Ray Tune dùng để làm gì?")]},
+        {"configurable": {"thread_id": "rejected-then-empty"}},
+    )
+
+    assert len(read_only_service.received_queries) == 2
+    last_message = final_state["messages"][-1]
+    assert isinstance(last_message, AIMessage)
+    assert last_message.text == "Không tìm thấy thông tin phù hợp trong Knowledge Graph."
 
 
 async def test_chat_graph_retry_budget_resets_each_turn():
