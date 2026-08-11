@@ -211,7 +211,7 @@ Một test đọc mã nguồn của `nodes/*.py` và khẳng định không file
 - Toàn bộ 27 test cũ chạy xanh; 22 test giữ nguyên nội dung, 5 test đổi assertion đúng như 5.1.1 và không đổi gì khác.
 - Test mới cho `retry_policy` chạy xanh.
 - Test bất biến 5.3 chạy xanh.
-- `grep -rn "chat_nodes" src tests` chỉ còn đúng một dòng: comment ở `domain/entities/cypher_query.py` nhắc nơi luật chỉ-đọc từng chạy. Kỳ vọng "không còn kết quả" là sai — file `chat_nodes.py` bị xoá nhưng cái tên còn được nhắc trong tài liệu tại chỗ, và comment đó được trỏ lại sang `nodes/generate_cypher.py` ở vòng review cuối.
+- `grep -rn "chat_nodes" src tests` không còn kết quả. Tiêu chí này **không** đạt khi Task 6 kết thúc: xoá `chat_nodes.py` không xoá những chỗ nhắc tên nó, và một comment ở `domain/entities/cypher_query.py` còn trỏ vào file đã bị xoá. Vòng review cuối trỏ comment đó sang `nodes/generate_cypher.py`, và từ lúc đó tiêu chí mới đúng. Các lần nhắc còn lại nằm trong `docs/superpowers/plans/*` và `docs/superpowers/specs/*` — tài liệu lịch sử, cố tình giữ nguyên và nằm ngoài phạm vi grep này.
 - Không file nào ngoài `langgraph/` bị sửa.
 - Test integration `tests/integration/test_langgraph_chat_service.py` chạy xanh không sửa gì — bằng chứng signature công khai thật sự không đổi.
 

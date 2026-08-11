@@ -37,9 +37,9 @@ async def execute_cypher_node(
       TRẦN không ngoặc (`china`, `o`, `IRELAND`, `Persist`), nên Neo4j trả `SyntaxError`.
       Biến thể prompt mới cho 0/40.
     - Lần đo độ chính xác end-to-end trước đó (3/24 lần sinh không chạy được, cũng khoảng
-      12%, cũng luôn hỏng ngay sau `-[r]-`): ngoài tên trần còn có một Cypher HỢP LỆ về cú
-      pháp nhưng sai kiểu — `-[r]-+(m)` là quantified path, biến `r` thành
-      `List<Relationship>` nên `type(r)` nổ `Type mismatch`.
+      12%, cũng luôn hỏng ngay sau `-[r]-`): đây là lần đo ghi được hình dạng thứ hai — một
+      Cypher HỢP LỆ về cú pháp nhưng sai kiểu. `-[r]-+(m)` là quantified path, biến `r`
+      thành `List<Relationship>` nên `type(r)` nổ `Type mismatch`.
 
     Prompt đã được sửa và hạ tỉ lệ về 0/40 trên mẫu A/B, nhưng nguyên nhân đến từ phía model
     nên có thể quay lại bất cứ lúc nào — đây là bản sửa về ĐỘ BỀN, không phải về prompt.

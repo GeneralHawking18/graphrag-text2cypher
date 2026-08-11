@@ -87,7 +87,9 @@ def _policy_keys_in_code(path: Path) -> list:
             and isinstance(node.func, ast.Name)
             and node.func.id == "dict"
         ):
-            # `arg` là `None` ở vị trí của `**expr`, nên phải lọc trước khi so tên.
+            # `arg` là `None` ở vị trí của `**expr`; phép so thành viên tự hấp thụ ca đó
+            # (`None` không nằm trong `POLICY_OWNED_KEYS`), nên không cần lọc trước như
+            # luật 3 — ở đó `isinstance` là bắt buộc vì `None` không có `.value`.
             touched.extend(
                 keyword.arg
                 for keyword in node.keywords
