@@ -1,4 +1,5 @@
-"""Chính sách thử lại sinh Cypher: chủ sở hữu duy nhất của `attempt_count` và `failed_cypher`.
+"""Chính sách thử lại sinh Cypher: chủ sở hữu duy nhất của `attempt_count`, `failed_cypher`
+và `failure_reason`.
 
 Module này cố tình KHÔNG import LangChain, không biết tên các node, không chạm DB. Nó
 nhận state dạng dict và trả về dict cập nhật để LangGraph merge, nên test được bằng dict
@@ -30,9 +31,11 @@ def fresh_budget() -> Dict[str, Any]:
     lượt đầu chạy đúng không chứng minh được gì về lượt thứ hai.
 
     Returns:
-        Dict[str, Any]: Dict mới mỗi lần gọi (không phải hằng số dùng chung).
+        Dict[str, Any]: Dict mới mỗi lần gọi (không phải hằng số dùng chung). Zero CẢ BA
+            key thuộc chính sách — bỏ sót một key nào cũng để trạng thái thất bại của lượt
+            trước rò sang lượt sau và làm lệch việc chọn prompt ở lần sinh Cypher đầu tiên.
     """
-    return {"attempt_count": 0, "failed_cypher": ""}
+    return {"attempt_count": 0, "failed_cypher": "", "failure_reason": ""}
 
 
 def attempt_number(state: ChatGraphState) -> int:
@@ -74,21 +77,73 @@ def last_failure(state: ChatGraphState) -> str:
     return state.get("failed_cypher") or ""
 
 
-def record_outcome(rows: List[Dict[str, Any]], cypher_text: str) -> Dict[str, Any]:
-    """Ghi nhận kết quả một lần chạy truy vấn.
+def last_failure_reason(state: ChatGraphState) -> str:
+    """Lý do Neo4j từ chối câu Cypher vừa rồi.
 
-    Trả về key `failed_cypher` trong CẢ HAI trường hợp — có dòng thì xoá, không dòng thì
-    ghi. Không có nhánh nào bỏ qua key, nên giá trị cũ không có đường sống sót sang lần
-    thử sau.
+    Args:
+        state (ChatGraphState): State hiện tại.
+
+    Returns:
+        str: Chuỗi rỗng nghĩa là lần vừa rồi KHÔNG bị từ chối (chạy được, dù có thể 0
+            dòng). Luôn là `str` kể cả khi key mang `None` — cùng lý do như `last_failure`:
+            node dùng kết quả này làm điều kiện chọn prompt, và còn đưa nó vào tham số của
+            `ChatPromptTemplate`, nơi `None` sẽ render ra chữ "None" trong prompt.
+    """
+    return state.get("failure_reason") or ""
+
+
+def record_outcome(rows: List[Dict[str, Any]], cypher_text: str) -> Dict[str, Any]:
+    """Ghi nhận kết quả một lần chạy truy vấn ĐÃ CHẠY ĐƯỢC.
+
+    Trả về `failed_cypher` trong CẢ HAI trường hợp — có dòng thì xoá, không dòng thì ghi.
+    Không có nhánh nào bỏ qua key, nên giá trị cũ không có đường sống sót sang lần thử sau.
+
+    `failure_reason` chịu đúng kỷ luật đó, và bị XOÁ ở CẢ HAI nhánh: hàm này chỉ được gọi
+    khi câu lệnh chạy xong mà không bị từ chối, nên dù có dòng hay không thì cũng không còn
+    lý do từ chối nào đúng nữa. Bỏ qua key ở nhánh 0 dòng sẽ để lý do của lần trước sống
+    sót, và `generate_cypher_node` chọn prompt "câu này không chạy được" cho một câu đã
+    chạy được hoàn toàn.
 
     Args:
         rows (List[Dict[str, Any]]): Kết quả thô từ database.
         cypher_text (str): Câu Cypher vừa chạy.
 
     Returns:
-        Dict[str, Any]: Cập nhật `failed_cypher`.
+        Dict[str, Any]: Cập nhật `failed_cypher` và `failure_reason`.
     """
-    return {"failed_cypher": cypher_text if not rows else ""}
+    return {"failed_cypher": cypher_text if not rows else "", "failure_reason": ""}
+
+
+def record_rejection(cypher_text: str, reason: str) -> Dict[str, Any]:
+    """Ghi nhận một câu Cypher bị database TỪ CHỐI, tức không chạy được.
+
+    Khác `record_outcome` ở chỗ có `failure_reason`: "câu này Neo4j từ chối" là một loại
+    thất bại khác với "câu này chạy được nhưng 0 dòng". Lời khuyên nới lỏng điều kiện lọc
+    hoàn toàn vô nghĩa với một lỗi cú pháp hay lỗi kiểu, nên phía sinh Cypher cần phân biệt
+    được hai ca, và `failure_reason` là thứ duy nhất phân biệt chúng.
+
+    Args:
+        cypher_text (str): Câu Cypher bị từ chối.
+        reason (str): Thông báo lỗi của database.
+
+    Returns:
+        Dict[str, Any]: Cập nhật `failed_cypher` và `failure_reason`.
+    """
+    return {"failed_cypher": cypher_text, "failure_reason": reason}
+
+
+def has_retry_budget(state: ChatGraphState) -> bool:
+    """Còn được sinh Cypher thêm một lần nữa hay không.
+
+    State thiếu `attempt_count` được coi như chưa thử lần nào, nên vẫn còn ngân sách.
+
+    Args:
+        state (ChatGraphState): State hiện tại.
+
+    Returns:
+        bool: `True` khi số lần đã thử chưa tới `MAX_CYPHER_ATTEMPTS`.
+    """
+    return state.get("attempt_count", 0) < MAX_CYPHER_ATTEMPTS
 
 
 def decide_after_execute(state: ChatGraphState) -> str:
@@ -102,9 +157,15 @@ def decide_after_execute(state: ChatGraphState) -> str:
             bỏ: mỗi lần thử lại của một câu hỏi thật sự không có đáp án cũng trả 0 dòng,
             nên không có chặn thì vòng lặp chạy tới `recursion_limit` của LangGraph rồi
             NÉM EXCEPTION — người dùng nhận lỗi 500 thay vì câu "không tìm thấy".
+
+            Điều kiện ngân sách đọc qua `has_retry_budget`, không viết lại phép so sánh với
+            `MAX_CYPHER_ATTEMPTS`: `execute_cypher_node` cũng phải kiểm đúng ngưỡng đó để
+            biết còn được nuốt lỗi từ chối hay phải ném lại. Hai bản sao của cùng một ngưỡng
+            là chỗ sẽ lệch nhau, và lúc lệch thì node nuốt một lỗi mà nhánh này lại `GIVE_UP`
+            — đúng cái nói dối "không tìm thấy dữ liệu" cho một câu truy vấn hỏng.
     """
     if state["query_result"]:
         return GIVE_UP
-    if state.get("attempt_count", 0) >= MAX_CYPHER_ATTEMPTS:
+    if not has_retry_budget(state):
         return GIVE_UP
     return RETRY

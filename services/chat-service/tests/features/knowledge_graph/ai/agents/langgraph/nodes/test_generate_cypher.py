@@ -4,6 +4,7 @@ from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage, AIMessageChunk
 
 from src.features.knowledge_graph.ai.agents.langgraph.nodes.generate_cypher import (
+    CYPHER_REJECTED_HUMAN_PROMPT,
     CYPHER_RETRY_HUMAN_PROMPT,
     CYPHER_SYSTEM_PROMPT,
     _extract_cypher,
@@ -85,14 +86,20 @@ def test_neither_cypher_prompt_ever_prints_the_bare_relationship_fragment():
     `CYPHER_SYSTEM_PROMPT` đã được sửa trước (luật 2 và luật 3, kèm `(m)` sau `-[r]-`).
     `CYPHER_RETRY_HUMAN_PROMPT` — prompt chạy SAU khi câu đầu đã hỏng, càng không nên hỏng
     thêm — cũng có cùng lỗi ở hai chỗ ("dùng `-[r]-` không tên không chiều" và "ĐÃ dùng
-    `-[r]-` rồi") và đã được sửa theo cùng cách. Test này quét CẢ HAI hằng số: mọi lần
+    `-[r]-` rồi") và đã được sửa theo cùng cách. Test này quét CẢ BA hằng số: mọi lần
     xuất hiện của `-[r]-` trong mỗi hằng số đều phải có `(` ngay sau nó, và thông báo lỗi
     nêu rõ tên hằng số vi phạm. Nếu ai đó lỡ đổi `-[r]-(m)` về lại `-[r]-` rời ở BẤT KỲ
     hằng số nào, test này phải đỏ.
+
+    `CYPHER_REJECTED_HUMAN_PROMPT` là hằng số thứ ba, và là hằng số quan trọng nhất với
+    luật này: nó chỉ chạy khi Neo4j đã từ chối một câu, và mảnh `-[r]-` rời CHÍNH LÀ hình
+    dạng lỗi phổ biến nhất trong các ca bị từ chối. In lại mảnh rời ở đúng chỗ đó là mời
+    LLM lặp lại đúng lỗi vừa xảy ra.
     """
     prompts_by_name = {
         "CYPHER_SYSTEM_PROMPT": CYPHER_SYSTEM_PROMPT,
         "CYPHER_RETRY_HUMAN_PROMPT": CYPHER_RETRY_HUMAN_PROMPT,
+        "CYPHER_REJECTED_HUMAN_PROMPT": CYPHER_REJECTED_HUMAN_PROMPT,
     }
     for prompt_name, prompt_text in prompts_by_name.items():
         occurrences = list(re.finditer(r"-\[r\]-", prompt_text))
@@ -150,6 +157,100 @@ async def test_generate_cypher_node_feeds_failed_query_back_on_retry():
     assert failed in human_content
     assert "Ray Serve có hỗ trợ PyTorch không?" in human_content
     assert result["attempt_count"] == 2
+
+
+def test_rejected_prompt_treats_the_failure_as_syntax_not_as_missing_data():
+    """Prompt thứ ba phải nói đúng loại lỗi, và phải nhận CẢ HAI biến qua template.
+
+    Hai hằng số kia nói với LLM "câu này chạy được nhưng trả 0 dòng, hãy nới lỏng điều
+    kiện" — lời khuyên đó sai hoàn toàn khi Neo4j TỪ CHỐI câu lệnh: nới lỏng một câu không
+    chạy được vẫn cho ra một câu không chạy được. Nên ca bị từ chối cần một prompt riêng.
+    """
+    assert "{failed_cypher}" in CYPHER_REJECTED_HUMAN_PROMPT
+    assert "{failure_reason}" in CYPHER_REJECTED_HUMAN_PROMPT
+    assert "KHÔNG CHẠY ĐƯỢC" in CYPHER_REJECTED_HUMAN_PROMPT
+    # Lời khuyên riêng của ca 0 dòng không được lẫn vào đây.
+    assert "CONTAINS" not in CYPHER_REJECTED_HUMAN_PROMPT
+
+
+async def test_generate_cypher_node_feeds_rejection_reason_back_to_the_llm():
+    """Ca bị từ chối phải dùng prompt thứ ba, kèm CẢ câu hỏng VÀ lý do Neo4j từ chối.
+
+    `record_rejection` set CẢ HAI key `failed_cypher` và `failure_reason`, nên thứ tự kiểm
+    trong node là load-bearing: kiểm `failed_cypher` trước thì mọi ca bị từ chối rơi vào
+    prompt của ca 0 dòng và lời khuyên "hãy nới lỏng điều kiện lọc" đi tới LLM cho một lỗi
+    cú pháp. Vì vậy test không chỉ kiểm hai giá trị có mặt, mà còn kiểm prompt của ca 0
+    dòng KHÔNG được dùng — nếu chỉ kiểm phần có mặt, một regression về thứ tự `elif` là vô
+    hình.
+    """
+    captured = {}
+    failed = 'MATCH (n {id: "Ray Tune"})-[r]-china RETURN n, type(r), china'
+    reason = "Lỗi truy vấn đồ thị: Invalid input 'china': expected \"(\""
+
+    class RecordingLLM(GenericFakeChatModel):
+        async def ainvoke(self, input, config=None, **kwargs):
+            captured["contents"] = [m.content for m in input.to_messages()]
+            return await super().ainvoke(input, config, **kwargs)
+
+    llm = RecordingLLM(messages=iter([AIMessageChunk(content="MATCH (n) RETURN n")]))
+    state = {
+        "standalone_question": "Ray Tune dùng để làm gì?",
+        "attempt_count": 1,
+        "failed_cypher": failed,
+        "failure_reason": reason,
+    }
+
+    result = await generate_cypher_node(state, llm=llm, schema_provider=FakeSchemaProvider())
+
+    human_content = captured["contents"][-1]
+    assert failed in human_content
+    assert reason in human_content
+    assert "Ray Tune dùng để làm gì?" in human_content
+    assert "KHÔNG CHẠY ĐƯỢC" in human_content
+    assert "trả về 0 dòng" not in human_content, (
+        "State bị từ chối đang nhận prompt của ca 0 dòng — thứ tự kiểm trong node bị đảo."
+    )
+    assert result["attempt_count"] == 2
+
+
+async def test_generate_cypher_node_renders_a_rejection_reason_full_of_curly_braces():
+    """Thông báo lỗi Neo4j có nhiều ngoặc nhọn hơn cả câu Cypher, và đây là bẫy KeyError.
+
+    `ChatPromptTemplate` coi `{...}` là tên biến. Thông báo lỗi thật của Neo4j luôn kèm
+    `{neo4j_code: ...}` và `{gql_status: ...}`, nên nếu ai đó nội suy lý do thẳng vào chuỗi
+    template thay vì để nó là BIẾN `{failure_reason}`, mọi lượt thử lại của ca bị từ chối
+    nổ `KeyError` ngay lúc render — tức bản sửa độ bền này lại tự tạo ra một lỗi cứng mới,
+    đúng thứ nó đi sửa. Test này là thứ duy nhất chặn chuyện đó.
+
+    Giá trị của một biến KHÔNG bị template phân tích lại, nên test cũng chứng minh cách
+    làm đúng là an toàn — và nó khẳng định chuỗi có ngoặc nhọn thật sự đi tới LLM, chứ
+    không chỉ "không nổ exception" (một template đánh rơi hẳn `{failure_reason}` cũng
+    không nổ exception).
+    """
+    captured = {}
+    reason = (
+        "{neo4j_code: Neo.ClientError.Statement.SyntaxError} {gql_status: 50N42} "
+        "{position: {offset: 42, line: 1, column: 43}}"
+    )
+
+    class RecordingLLM(GenericFakeChatModel):
+        async def ainvoke(self, input, config=None, **kwargs):
+            captured["contents"] = [m.content for m in input.to_messages()]
+            return await super().ainvoke(input, config, **kwargs)
+
+    llm = RecordingLLM(messages=iter([AIMessageChunk(content="MATCH (n) RETURN n")]))
+    state = {
+        "standalone_question": "Ray Tune dùng để làm gì?",
+        "attempt_count": 1,
+        "failed_cypher": 'MATCH (n {id: "Ray Tune"})-[r]-china RETURN n',
+        "failure_reason": reason,
+    }
+
+    await generate_cypher_node(state, llm=llm, schema_provider=FakeSchemaProvider())
+
+    human_content = captured["contents"][-1]
+    assert reason in human_content
+    assert '{id: "Ray Tune"}' in human_content
 
 
 async def test_generate_cypher_node_omits_retry_instructions_on_first_attempt():

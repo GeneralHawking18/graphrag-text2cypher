@@ -12,13 +12,20 @@ from src.features.knowledge_graph.ai.agents.langgraph.retry_policy import (
     count_attempt,
     decide_after_execute,
     fresh_budget,
+    has_retry_budget,
     last_failure,
+    last_failure_reason,
     record_outcome,
+    record_rejection,
 )
 
 
-def test_fresh_budget_zeroes_both_keys():
-    assert fresh_budget() == {"attempt_count": 0, "failed_cypher": ""}
+def test_fresh_budget_zeroes_all_three_keys():
+    assert fresh_budget() == {
+        "attempt_count": 0,
+        "failed_cypher": "",
+        "failure_reason": "",
+    }
 
 
 def test_fresh_budget_returns_a_new_dict_each_call():
@@ -62,9 +69,36 @@ def test_last_failure_returns_the_failed_query():
     assert last_failure({"failed_cypher": "MATCH (n) RETURN n"}) == "MATCH (n) RETURN n"
 
 
+def test_last_failure_reason_is_empty_when_key_missing():
+    assert last_failure_reason({}) == ""
+
+
+def test_last_failure_reason_is_empty_when_value_is_none():
+    """Cùng lý do như `last_failure`: node dùng kết quả này làm điều kiện chọn prompt.
+
+    `.get()` trả về `None` khi key có mặt nhưng mang `None`, và `if None` với `if ""` chạy
+    giống nhau — cho tới khi ai đó đưa giá trị này vào `variables` của template, lúc đó
+    `None` render ra chuỗi "None" trong prompt. Nên hàm phải luôn trả `str`.
+    """
+    assert last_failure_reason({"failure_reason": None}) == ""
+
+
+def test_last_failure_reason_returns_the_database_message():
+    reason = "Lỗi truy vấn đồ thị: Type mismatch: expected Relationship but was List<Relationship>"
+    assert last_failure_reason({"failure_reason": reason}) == reason
+
+
 def test_record_outcome_marks_failure_when_no_rows():
+    """0 dòng ghi `failed_cypher`, nhưng phải XOÁ `failure_reason`.
+
+    "Chạy được mà không có dòng nào" khác hẳn "Neo4j từ chối". Nếu nhánh này bỏ qua
+    `failure_reason`, lý do từ chối của lần trước sống sót sang lần này và
+    `generate_cypher_node` chọn prompt "câu này không chạy được" cho một câu đã chạy được
+    hoàn toàn — lời khuyên sai hoàn toàn với lỗi thật.
+    """
     assert record_outcome([], "MATCH (n:Sai {id: 'X'}) RETURN n") == {
-        "failed_cypher": "MATCH (n:Sai {id: 'X'}) RETURN n"
+        "failed_cypher": "MATCH (n:Sai {id: 'X'}) RETURN n",
+        "failure_reason": "",
     }
 
 
@@ -75,8 +109,42 @@ def test_record_outcome_clears_failure_when_rows_present():
     giờ xoá, nên sau một lần thử lại THÀNH CÔNG, state vẫn mang câu sai của lần trước cho
     tới hết lượt. Routing lúc đó chưa sai vì `query_result` có dữ liệu là điều kiện thắng,
     nhưng node nào thêm sau mà đọc `failed_cypher` sẽ đọc phải rác.
+
+    `failure_reason` chịu đúng kỷ luật đó: có dòng nghĩa là câu vừa rồi chạy được, nên
+    không còn lý do từ chối nào để mang theo.
     """
-    assert record_outcome([{"n": "Kubeflow"}], "MATCH (n) RETURN n") == {"failed_cypher": ""}
+    assert record_outcome([{"n": "Kubeflow"}], "MATCH (n) RETURN n") == {
+        "failed_cypher": "",
+        "failure_reason": "",
+    }
+
+
+def test_record_rejection_returns_both_the_query_and_the_reason():
+    """Neo4j từ chối câu lệnh: ghi cả câu và lý do.
+
+    Khác `record_outcome([], ...)` ở chỗ có `failure_reason` — đó là thứ duy nhất phân
+    biệt "câu này không chạy được" với "câu này chạy được nhưng 0 dòng", và hai ca đó cần
+    hai lời khuyên khác nhau cho LLM.
+    """
+    cypher = 'MATCH (n {id: "Ray Tune"})-[r]-china RETURN n, type(r), china'
+    reason = "Lỗi truy vấn đồ thị: Invalid input 'china' {neo4j_code: Neo.ClientError.Statement.SyntaxError}"
+    assert record_rejection(cypher, reason) == {
+        "failed_cypher": cypher,
+        "failure_reason": reason,
+    }
+
+
+def test_has_retry_budget_is_true_when_attempt_count_missing():
+    """State thiếu `attempt_count` được coi như chưa thử lần nào."""
+    assert has_retry_budget({}) is True
+
+
+def test_has_retry_budget_is_true_on_the_last_allowed_attempt():
+    assert has_retry_budget({"attempt_count": MAX_CYPHER_ATTEMPTS - 1}) is True
+
+
+def test_has_retry_budget_is_false_when_attempts_exhausted():
+    assert has_retry_budget({"attempt_count": MAX_CYPHER_ATTEMPTS}) is False
 
 
 def test_decide_gives_up_when_rows_present():

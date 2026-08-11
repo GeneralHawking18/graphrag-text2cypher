@@ -11,10 +11,10 @@ import src.features.knowledge_graph.ai.agents.langgraph as langgraph_pkg
 
 NODES_DIR = Path(langgraph_pkg.__file__).parent / "nodes"
 
-# Hai key này thuộc về `retry_policy`. Node đọc/ghi chúng qua hàm của module đó
-# (`fresh_budget`, `count_attempt`, `record_outcome`, `last_failure`, `attempt_number`),
-# không bao giờ qua tên key.
-POLICY_OWNED_KEYS = ("attempt_count", "failed_cypher")
+# Ba key này thuộc về `retry_policy`. Node đọc/ghi chúng qua hàm của module đó
+# (`fresh_budget`, `count_attempt`, `record_outcome`, `record_rejection`, `last_failure`,
+# `last_failure_reason`, `has_retry_budget`, `attempt_number`), không bao giờ qua tên key.
+POLICY_OWNED_KEYS = ("attempt_count", "failed_cypher", "failure_reason")
 
 
 def _policy_keys_in_code(path: Path) -> list:
