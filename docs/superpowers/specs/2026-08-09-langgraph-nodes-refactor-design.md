@@ -138,7 +138,7 @@ Khi chèn node validate Cypher, đích của nhánh `RETRY` đổi mà `retry_po
 
 **(b) `failed_cypher` được xoá khi truy vấn thành công.** Sửa vấn đề state ôi thiu ở mục 1.2. `record_outcome` trả về key đó trong **cả hai** nhánh, nên không còn đường để giá trị cũ sống sót.
 
-**(c) Tên key trạng thái chỉ xuất hiện ở hai file.** Sau refactor, `attempt_count` và `failed_cypher` chỉ được viết trong `chat_state.py` (khai báo) và `retry_policy.py` (chính sách). Không node nào chạm key thô — node gọi hàm. Đây là bất biến kiểm tra được bằng grep, và được đưa thành test (mục 5.3).
+**(c) Tên key trạng thái chỉ xuất hiện ở hai file.** Sau refactor, `attempt_count` và `failed_cypher` chỉ được viết trong `chat_state.py` (khai báo) và `retry_policy.py` (chính sách). Không node nào chạm key thô — node gọi hàm. Đây là bất biến được đưa thành test (mục 5.3), nhưng **không** kiểm được bằng grep: test soi HÌNH DẠNG TRUY CẬP qua AST, còn `grep "failed_cypher"` vẫn thấy tên đó trong `nodes/generate_cypher.py` — ở đó nó là tên biến của `ChatPromptTemplate`, buộc phải trùng với placeholder `{failed_cypher}` trong prompt, chứ không phải một key state bị chạm thô.
 
 ## 5. Test
 
@@ -211,7 +211,7 @@ Một test đọc mã nguồn của `nodes/*.py` và khẳng định không file
 - Toàn bộ 27 test cũ chạy xanh; 22 test giữ nguyên nội dung, 5 test đổi assertion đúng như 5.1.1 và không đổi gì khác.
 - Test mới cho `retry_policy` chạy xanh.
 - Test bất biến 5.3 chạy xanh.
-- `grep -rn "chat_nodes" src tests` không còn kết quả.
+- `grep -rn "chat_nodes" src tests` chỉ còn đúng một dòng: comment ở `domain/entities/cypher_query.py` nhắc nơi luật chỉ-đọc từng chạy. Kỳ vọng "không còn kết quả" là sai — file `chat_nodes.py` bị xoá nhưng cái tên còn được nhắc trong tài liệu tại chỗ, và comment đó được trỏ lại sang `nodes/generate_cypher.py` ở vòng review cuối.
 - Không file nào ngoài `langgraph/` bị sửa.
 - Test integration `tests/integration/test_langgraph_chat_service.py` chạy xanh không sửa gì — bằng chứng signature công khai thật sự không đổi.
 

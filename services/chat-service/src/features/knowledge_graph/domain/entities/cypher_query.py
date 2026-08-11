@@ -29,7 +29,7 @@ FORBIDDEN_KEYWORDS = ("CREATE", "MERGE", "DELETE", "SET", "REMOVE", "DROP")
 # ĐỪNG siết luật dưới đây thêm nữa. Nếu cần chặn thứ gì mới thì chặn ở tầng cấu hình
 # Neo4j — xem `docs/superpowers/specs/2026-08-01-cypher-trust-boundary-problem.md`.
 #
-# `FORBIDDEN_PATTERNS` giữ đúng luật đang chạy trong `chat_nodes.py`: APOC write
+# `FORBIDDEN_PATTERNS` giữ đúng luật đang chạy trong `nodes/generate_cypher.py`: APOC write
 # procedure có dấu chấm và `LOAD CSV` là hai từ, nên chúng không khớp khuôn
 # `\b{kw}\b` ở trên và cần pattern riêng.
 FORBIDDEN_PATTERNS = (
