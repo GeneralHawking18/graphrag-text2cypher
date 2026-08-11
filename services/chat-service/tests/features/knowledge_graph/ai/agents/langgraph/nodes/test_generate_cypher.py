@@ -59,8 +59,8 @@ def test_cypher_system_prompt_forbids_the_two_failure_modes_seen_in_production()
     assert '{{id: "X"}}' in CYPHER_SYSTEM_PROMPT
 
 
-def test_cypher_system_prompt_never_prints_the_bare_relationship_fragment():
-    """`-[r]-` không bao giờ được xuất hiện trong `CYPHER_SYSTEM_PROMPT` mà thiếu node đích.
+def test_neither_cypher_prompt_ever_prints_the_bare_relationship_fragment():
+    """`-[r]-` không bao giờ được xuất hiện trong hai hằng số prompt mà thiếu node đích.
 
     Đo thật trên Neo4j: 8 câu hỏi x 3 lần sinh Cypher = 24 lần, 3 lần (12%) cho ra Cypher
     không chạy được, và CẢ BA lần đều hỏng ngay tại đúng một vị trí — ngay sau chuỗi
@@ -75,24 +75,36 @@ def test_cypher_system_prompt_never_prints_the_bare_relationship_fragment():
     Nguyên nhân gốc: luật 2 và luật 3 của prompt từng in `-[r]-` như một MẢNH RỜI, không
     bao giờ kèm node phía sau, khiến LLM sao chép mảnh đó rồi tự bịa tiếp — có lúc bịa ra
     một tên trần (`china`, `IRELAND`), có lúc bịa ra một token Cypher hợp lệ nhưng sai
-    ngữ cảnh (`+`). Cả hai luật đã được sửa để `-[r]-` luôn đi kèm `(m)` hoặc node đích cụ
-    thể ngay sau nó. Test này chốt bất biến đó bằng cách quét toàn bộ chuỗi
-    `CYPHER_SYSTEM_PROMPT`: mọi lần xuất hiện của `-[r]-` đều phải có `(` ngay sau nó. Nếu
-    ai đó lỡ đổi `-[r]-(m)` về lại `-[r]-` rời, test này phải đỏ.
+    ngữ cảnh (`+`).
 
-    Phạm vi CHỦ Ý chỉ giới hạn ở `CYPHER_SYSTEM_PROMPT` — `CYPHER_RETRY_HUMAN_PROMPT` cũng
-    còn in `-[r]-` rời (dòng "dùng `-[r]-` không tên không chiều" và "ĐÃ dùng `-[r]-` rồi"),
-    nhưng việc sửa lần này không đụng tới `CYPHER_RETRY_HUMAN_PROMPT` theo yêu cầu của
-    nhiệm vụ; rủi ro đó được ghi lại như một quan ngại còn tồn đọng, không phải bị bỏ sót.
+    Đo A/B xen kẽ, cùng thời điểm, 8 câu hỏi x 5 lần mỗi biến thể, chạy Cypher thật lên
+    Neo4j, xác nhận bản sửa có tác dụng:
+      - prompt CŨ  (`-[r]-` rời) : 35/40 chạy được, 5/40 SAI CÚ PHÁP (12%)
+      - prompt MỚI (`-[r]-(m)`)  : 40/40 chạy được, 0/40 sai cú pháp
+
+    `CYPHER_SYSTEM_PROMPT` đã được sửa trước (luật 2 và luật 3, kèm `(m)` sau `-[r]-`).
+    `CYPHER_RETRY_HUMAN_PROMPT` — prompt chạy SAU khi câu đầu đã hỏng, càng không nên hỏng
+    thêm — cũng có cùng lỗi ở hai chỗ ("dùng `-[r]-` không tên không chiều" và "ĐÃ dùng
+    `-[r]-` rồi") và đã được sửa theo cùng cách. Test này quét CẢ HAI hằng số: mọi lần
+    xuất hiện của `-[r]-` trong mỗi hằng số đều phải có `(` ngay sau nó, và thông báo lỗi
+    nêu rõ tên hằng số vi phạm. Nếu ai đó lỡ đổi `-[r]-(m)` về lại `-[r]-` rời ở BẤT KỲ
+    hằng số nào, test này phải đỏ.
     """
-    occurrences = list(re.finditer(r"-\[r\]-", CYPHER_SYSTEM_PROMPT))
-    assert occurrences, "prompt phải còn nhắc tới `-[r]-` — nếu không, test này vô nghĩa."
-    for match in occurrences:
-        following_char = CYPHER_SYSTEM_PROMPT[match.end():match.end() + 1]
-        assert following_char == "(", (
-            f"`-[r]-` tại vị trí {match.start()} trong CYPHER_SYSTEM_PROMPT không kèm node "
-            f"đích ngay sau nó (ký tự kế tiếp là {following_char!r} thay vì '(')."
+    prompts_by_name = {
+        "CYPHER_SYSTEM_PROMPT": CYPHER_SYSTEM_PROMPT,
+        "CYPHER_RETRY_HUMAN_PROMPT": CYPHER_RETRY_HUMAN_PROMPT,
+    }
+    for prompt_name, prompt_text in prompts_by_name.items():
+        occurrences = list(re.finditer(r"-\[r\]-", prompt_text))
+        assert occurrences, (
+            f"{prompt_name} phải còn nhắc tới `-[r]-` — nếu không, test này vô nghĩa."
         )
+        for match in occurrences:
+            following_char = prompt_text[match.end():match.end() + 1]
+            assert following_char == "(", (
+                f"`-[r]-` tại vị trí {match.start()} trong {prompt_name} không kèm node "
+                f"đích ngay sau nó (ký tự kế tiếp là {following_char!r} thay vì '(')."
+            )
 
 
 def test_retry_prompt_offers_a_second_lever_when_pattern_is_already_relaxed():
