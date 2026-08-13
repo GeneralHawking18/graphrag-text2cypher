@@ -1,11 +1,11 @@
-# Kiến trúc ingest — bản tổng
+# Ingest 00 — Kiến trúc tổng
 
 > Tài liệu này chốt những quyết định **xuyên suốt cả ba spec** triển khai. Spec nào mâu
 > thuẫn với tài liệu này là spec sai, không phải tài liệu này sai.
 >
-> Ba spec: [làm sạch](2026-08-12-ingest-graph-invariants-design.md) →
-> [hai kho](2026-08-12-chunk-store-provenance-design.md) →
-> [gộp trùng](2026-08-12-entity-resolution-design.md).
+> Ba spec: [làm sạch](2026-08-12-ingest-01-lam-sach-design.md) →
+> [hai kho](2026-08-12-ingest-02-hai-kho-design.md) →
+> [gộp trùng](2026-08-12-ingest-03-gop-trung-design.md).
 >
 > Nền lý thuyết: [GRAPHRAG.md](../../GRAPHRAG.md). Nguồn phương pháp 8 bước:
 > [graph_knowledge_demo.html](../../graph_knowledge_demo.html).

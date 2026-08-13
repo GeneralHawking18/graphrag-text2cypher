@@ -1,9 +1,9 @@
-# Spec 1 — Ingest sạch theo bất biến
+# Ingest 01 — Làm sạch theo bất biến
 
 > **Spec 1 trong 3.** Quyết định xuyên suốt nằm ở
-> [bản kiến trúc tổng](2026-08-12-graph-ingest-architecture.md) — tài liệu này phải tuân
-> theo nó. Hai spec sau: [hai kho](2026-08-12-chunk-store-provenance-design.md),
-> [gộp trùng](2026-08-12-entity-resolution-design.md).
+> [bản kiến trúc tổng](2026-08-12-ingest-00-kien-truc-tong.md) — tài liệu này phải tuân
+> theo nó. Hai spec sau: [hai kho](2026-08-12-ingest-02-hai-kho-design.md),
+> [gộp trùng](2026-08-12-ingest-03-gop-trung-design.md).
 >
 > Mọi con số trong tài liệu này đều đo trên chính repo này, tại thời điểm 2026-08-12,
 > trên graph 878 node / 912 quan hệ đang nằm trong Neo4j và trên corpus 23 file
@@ -57,8 +57,8 @@ vậy nó chạy được ngay, và kết quả đo của nó là đầu vào ch
 
 | Hạng mục | Chuyển sang | Vì sao không làm ở đây |
 |---|---|---|
-| Lưu `:Chunk`, Qdrant, embedding, xuất xứ tới mức đoạn (bước 07) | [spec 2](2026-08-12-chunk-store-provenance-design.md) | Cần hạ tầng mới và chạm `chat-service`. Gắn con trỏ vào graph còn vỡ danh tính chỉ nhân rộng cái vỡ |
-| Gộp trùng tầng 2/3/4 (bước 05) | [spec 3](2026-08-12-entity-resolution-design.md) | Tầng 1–2 chấm điểm bằng vector, chưa tồn tại trước spec 2 |
+| Lưu `:Chunk`, Qdrant, embedding, xuất xứ tới mức đoạn (bước 07) | [spec 2](2026-08-12-ingest-02-hai-kho-design.md) | Cần hạ tầng mới và chạm `chat-service`. Gắn con trỏ vào graph còn vỡ danh tính chỉ nhân rộng cái vỡ |
+| Gộp trùng tầng 2/3/4 (bước 05) | [spec 3](2026-08-12-ingest-03-gop-trung-design.md) | Tầng 1–2 chấm điểm bằng vector, chưa tồn tại trước spec 2 |
 
 **Ngoài phạm vi hẳn, và vì sao:**
 
@@ -307,7 +307,7 @@ là phép **không lần ngược được** — chưa có `merged_from` / `merg
 lần là mất vĩnh viễn ranh giới giữa hai thực thể. 10% sai là quá cao cho một phép như vậy
 chạy tự động.
 
-Điều kiện này đổi ở [spec 3](2026-08-12-entity-resolution-design.md): khi ba trường ghi
+Điều kiện này đổi ở [spec 3](2026-08-12-ingest-03-gop-trung-design.md): khi ba trường ghi
 vết gộp tồn tại (QĐ-3), gộp trở nên tách ngược được, và cùng 29 cặp này được đưa qua tầng
 4 để LLM phân xử với ngữ cảnh đầy đủ. Nói cách khác, đây là quyết định **theo giai đoạn**
 chứ không phải phán quyết vĩnh viễn về phép gộp số nhiều.
@@ -501,7 +501,7 @@ Lập luận trụ cột khi đó là *"gộp sai là mất vĩnh viễn, không
 
 **Lập luận đó đã bị bác bỏ.** Phương pháp 8 bước cho ba trường `merged_from`,
 `merge_scores`, `merge_method` — có chúng thì gộp **tách ngược được**, và toàn bộ phép
-tính rủi ro đổi. Đây trở thành QĐ-3 của [bản kiến trúc tổng](2026-08-12-graph-ingest-architecture.md).
+tính rủi ro đổi. Đây trở thành QĐ-3 của [bản kiến trúc tổng](2026-08-12-ingest-00-kien-truc-tong.md).
 
 Lập luận thứ hai — *"468 cặp bao hàm nhau là 468 dịp gộp sai"* — cũng yếu đi: tín hiệu
 **giống hàng xóm** là thứ tách chúng ra, đúng như ví dụ `ABC` vs `Ngân hàng ABC` của tài

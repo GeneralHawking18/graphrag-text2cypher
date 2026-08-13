@@ -1,9 +1,9 @@
-# Spec 3 — Gộp trùng thực thể
+# Ingest 03 — Gộp trùng thực thể
 
 > **Spec 3 trong 3.** Quyết định xuyên suốt nằm ở
-> [bản kiến trúc tổng](2026-08-12-graph-ingest-architecture.md).
-> Trước: [spec 1 — làm sạch](2026-08-12-ingest-graph-invariants-design.md),
-> [spec 2 — hai kho](2026-08-12-chunk-store-provenance-design.md).
+> [bản kiến trúc tổng](2026-08-12-ingest-00-kien-truc-tong.md).
+> Trước: [spec 1 — làm sạch](2026-08-12-ingest-01-lam-sach-design.md),
+> [spec 2 — hai kho](2026-08-12-ingest-02-hai-kho-design.md).
 >
 > **Điều kiện tiên quyết: spec 2 đã chạy xong và collection `entities` đã có vector.**
 > Tầng 1 và tầng 2 không tồn tại nếu không có vector.

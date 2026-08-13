@@ -1,9 +1,9 @@
-# Spec 2 — Hai kho và xuất xứ tới mức đoạn văn
+# Ingest 02 — Hai kho và xuất xứ tới mức đoạn văn
 
 > **Spec 2 trong 3.** Quyết định xuyên suốt nằm ở
-> [bản kiến trúc tổng](2026-08-12-graph-ingest-architecture.md).
-> Trước: [spec 1 — làm sạch](2026-08-12-ingest-graph-invariants-design.md).
-> Sau: [spec 3 — gộp trùng](2026-08-12-entity-resolution-design.md).
+> [bản kiến trúc tổng](2026-08-12-ingest-00-kien-truc-tong.md).
+> Trước: [spec 1 — làm sạch](2026-08-12-ingest-01-lam-sach-design.md).
+> Sau: [spec 3 — gộp trùng](2026-08-12-ingest-03-gop-trung-design.md).
 >
 > **Điều kiện tiên quyết: spec 1 đã chạy xong và graph đã sạch danh tính.** Gắn con trỏ
 > vào một graph còn 38 nhóm node vỡ chỉ nhân rộng cái vỡ — cùng một thực thể tồn tại hai
@@ -40,7 +40,7 @@ không có cách nào lần về đoạn văn đã đẻ ra nó — chỉ biết
 |---|---|
 | Phát hiện cộng đồng, tóm tắt cụm (bước 08) | Tài liệu nguồn khuyên bỏ tới khi đo được nhu cầu câu hỏi tổng quan |
 | Đổi `chat-service` sang local search kiểu Microsoft | Spec này chỉ **mở đường**: cung cấp API lấy nguyên văn. Dùng nó thế nào là việc riêng |
-| Gộp trùng tầng 1–4 | [spec 3](2026-08-12-entity-resolution-design.md) |
+| Gộp trùng tầng 1–4 | [spec 3](2026-08-12-ingest-03-gop-trung-design.md) |
 
 ## 3. Kiến trúc hai kho
 
