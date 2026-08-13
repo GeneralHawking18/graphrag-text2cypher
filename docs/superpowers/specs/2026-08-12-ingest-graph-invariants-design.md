@@ -192,8 +192,22 @@ chỉ giữ những phép cho ra cùng kết quả khi chuỗi đứng riêng l�
 Hàm thuần tuý `canonical_key(raw: str) -> str`, chạy ở Normalize:
 
 ```
-hạ chữ thường → loại bỏ khoảng trắng, '-', '_', '.'
+chuẩn hoá Unicode NFC → hạ chữ thường → loại bỏ khoảng trắng, '-', '_', '.'
 ```
+
+**Bước NFC đứng trước và không được bỏ.** Chữ `ế` lưu được theo hai cách — dựng sẵn
+(một code point) hoặc tổ hợp (`e` + dấu mũ + dấu sắc). Hai chuỗi nhìn **giống hệt nhau
+trên màn hình**, nhưng máy coi là khác nhau, nên `MERGE (n:Entity {key: ...})` sẽ tạo hai
+node và **mọi phép so khớp thất bại trong im lặng**. Corpus là tiếng Việt và `id` có chứa
+tiếng Việt, nên đây là rủi ro thật chứ không phải lý thuyết.
+
+Một dòng `unicodedata.normalize("NFC", s)`, nhưng bỏ quên thì hỏng cả hệ mà không báo lỗi
+— đúng loại lỗi mà bất biến I7 sinh ra để chặn.
+
+> **Chưa kiểm chứng:** con số 38 nhóm dưới đây được đo **trước khi** thêm bước NFC. Nếu
+> corpus có `id` ở dạng tổ hợp thì 38 là **đếm thiếu**. Phải đo lại ở lượt nạp mốc
+> ([mục 8](#8-giao-thức-đo)) và cập nhật mọi chỗ dẫn con số này — spec này, spec 3, và
+> §4 của bản kiến trúc tổng.
 
 ```
 canonical_key("MLflow") == canonical_key("MLFlow") == canonical_key("ML Flow") == "mlflow"
@@ -316,6 +330,28 @@ cho người quyết, chứ không giao cho heuristic sai 10% hay cho LLM.
 **Vấn đề gốc:** mỗi chunk là một lượt gọi LLM độc lập, không nhớ `id` nào đã được chọn
 ở chunk trước. Nên nó *không thể* nhất quán, bất kể prompt viết thế nào. Chuẩn hoá bằng
 `canonical_key` chữa phần biến thể hình thức; sổ tay chữa phần nguyên nhân.
+
+**Quyết định: dùng phương án B (lọc theo chunk), và đây là quyết định *mặc định có điều
+kiện*, không phải kết luận từ số đo.**
+
+Có hai phương án cùng cơ chế, khác nhau ở chỗ đưa bao nhiêu tên vào prompt:
+
+| | **B — lọc theo chunk** | **C — toàn bộ danh sách** |
+|---|---|---|
+| Đưa vào prompt | chỉ tên xuất hiện trong chunk (~10 tên) | mọi tên trong graph (878 ≈ 3.065 token) |
+| Lượt gọi thêm | 0 | 0 |
+| Bắt được biến thể không khớp chuỗi (`K8s` ↔ `Kubernetes`) | ❌ | ✅ |
+| Khi graph lớn lên | ổn định dưới ~10 tên | 10.000 thực thể → ~35K token **mỗi chunk**, hết dùng được |
+
+Chọn B làm mặc định vì nó **suy giảm êm theo quy mô**, còn C có trần cứng.
+
+**Quy tắc quyết định, chốt trước để khỏi hợp lý hoá sau:** chuyển sang C nếu thí nghiệm
+ba nhánh ([mục 7.2](#72-tool-cho-llm-tự-tra-graph-trong-lúc-trích-xuất)) cho thấy C giảm
+số biến thể tên mới **≥ 30%** so với B mà **không** làm tăng số thực thể nằm ngoài văn
+bản. Và dù chọn C thì vẫn tự động lùi về B khi danh sách vượt **5.000 token**.
+
+Thí nghiệm đó **chưa kết luận được** — hai lượt chạy đầu có nhiễu lớn hơn khoảng cách
+giữa các nhánh, lượt mở rộng bị treo vì hạn mức. Cho tới khi có số, triển khai theo B.
 
 **Cơ chế:** giữ một `dict[key -> id hiển thị]`. Trước mỗi chunk, lọc lấy những tên **có
 xuất hiện dưới dạng chuỗi con trong chính chunk đó** (so khớp không phân biệt hoa
@@ -498,16 +534,30 @@ khi tầng 4 chạy — quyết định của người luôn thắng quyết đ�
 tồn tại. Nhưng **sổ tay tên đã là cái tool đọc đó, với round-trip trả trước**: cùng cơ
 chế, không thêm lượt gọi.
 
-Biến thể "nhồi toàn bộ danh sách vào prompt" (878 tên ≈ 3.065 token/chunk, 0 lượt gọi
-thêm) **không bị bác bỏ** — nó vượt qua được lập luận chi phí. Thí nghiệm ba nhánh
-A (không sổ tay) / B (lọc theo chunk) / C (toàn bộ) đã chạy nhưng **chưa kết luận được**:
-hai lượt đầu có biên độ dao động lớn hơn khoảng cách giữa các nhánh, lượt mở rộng bị treo
-vì hạn mức. Ghi nhận là câu hỏi mở, không giả vờ đã trả lời.
+Biến thể "nhồi toàn bộ danh sách vào prompt" (phương án C: 878 tên ≈ 3.065 token/chunk,
+0 lượt gọi thêm) **không bị bác bỏ** — nó vượt qua được lập luận chi phí, vì nút thắt là
+request/phút chứ không phải token.
 
-**Giới hạn đã biết của C, phải ghi dù chọn gì:** 878 tên ≈ 3K token hôm nay, nhưng 10.000
-thực thể là ~35K token mỗi chunk và C hết dùng được. B suy giảm êm vì bộ lọc giữ danh
-sách dưới ~10 tên bất kể graph to cỡ nào. Ngưỡng chuyển từ C sang B: **khi danh sách
-vượt 5.000 token**.
+**Trạng thái: câu hỏi mở.** Thí nghiệm ba nhánh A / B / C đã chạy hai lượt trên một tài
+liệu:
+
+| | nodes | biến thể tên mới | ngoài văn bản | tên bơm vào |
+|---|---|---|---|---|
+| A không sổ tay | 28 → 26 | 3 → 2 | 0 → 1 | 0 |
+| B lọc theo chunk | 41 → 37 | 6 → 3 | 0 → 0 | 120 |
+| C toàn bộ | 39 → 32 | 3 → 3 | 5 → 1 | 2.634 |
+
+Biên độ dao động giữa hai lượt **lớn hơn** khoảng cách giữa các nhánh, nên chưa nhánh nào
+thắng. Lượt mở rộng ba tài liệu bị treo vì hạn mức và đã bị dừng.
+
+Một điều đã rõ và đáng ghi: **`mo_coi = 0` và `ngoai_tu_vung = 0` ở cả ba nhánh.** Nhồi
+878 tên **không** phá cấu trúc đầu ra — chế độ hỏng đáng lo nhất (LLM khai bừa quan hệ
+với thực thể trong danh sách) không xuất hiện ở quy mô này.
+
+Quyết định tạm và quy tắc chuyển nhánh nằm ở
+[mục 6.3](#63-sổ-tay-tên-name-gazetteer): triển khai theo B, chuyển sang C nếu C giảm
+biến thể tên mới ≥ 30% mà không tăng số thực thể ngoài văn bản, và luôn lùi về B khi danh
+sách vượt 5.000 token.
 
 ### 7.3. Nhãn dán chồng
 
