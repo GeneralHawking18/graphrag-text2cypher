@@ -1,17 +1,43 @@
 # Benchmark
 
-Đo **độ chính xác câu trả lời** của hệ GraphRAG. Chỉ số phụ về sức khoẻ graph nằm ở
-`bench/graph_health.py`.
+Đo **độ chính xác câu trả lời**, và đo **bất kỳ hệ retrieval nào** — không riêng GraphRAG.
+
+Bộ đề (`questions.yaml`) không biết hệ nào đang trả lời. Hệ thống đến từ `adapters.py`.
+Mai bạn dựng vector RAG, hybrid, rerank hay agentic RAG thì chỉ thêm một adapter là so
+ngang được trên **cùng bộ đề, cùng cách chấm**. Không có ranh giới này thì mỗi hệ đo
+bằng thước riêng và mọi so sánh đều vô nghĩa.
+
+## Ba hệ thống
+
+| `--system` | Là gì | Trạng thái |
+|---|---|---|
+| `no_retrieval` | hỏi thẳng LLM, **không** tài liệu | ✅ chạy được |
+| `graphrag` | chat-service hiện tại (Text-to-Cypher) | ✅ chạy được |
+| `vector` | RAG vector thuần, top-k chunk | ⏳ cần kho vector từ spec 02 |
+
+**`no_retrieval` là mốc quan trọng nhất và hay bị bỏ qua nhất.** Corpus là tài liệu MLOps
+phổ biến (MLflow, Ray, FastAPI) nên LLM biết sẵn khá nhiều. Nếu GraphRAG chỉ hơn nó vài
+điểm thì công sức dựng graph gần như không đóng góp gì — và không đo thì không biết.
 
 ## Chạy
 
 ```bash
-docker compose up -d                       # cần neo4j + chat-service
+docker compose up -d
 cd services/chat-service
-uv run python ../../bench/run_bench.py     # chạy 40 câu, ghi vào bench/results/
+
+uv run python ../../bench/run_bench.py --system no_retrieval   # mốc sàn, chạy trước
+uv run python ../../bench/run_bench.py --system graphrag
 ```
 
-So hai lần chạy:
+Xếp các hệ cạnh nhau — **đặt mốc đối chứng lên đầu**, cột chênh lệch tính theo nó:
+
+```bash
+uv run python ../../bench/run_bench.py --compare-systems \
+    bench/results/<...>-no_retrieval-<...>.json \
+    bench/results/<...>-graphrag-<...>.json
+```
+
+So hai lần chạy **cùng một hệ** (trước/sau một cải tiến):
 
 ```bash
 uv run python ../../bench/run_bench.py --compare bench/results/A.json bench/results/B.json
@@ -37,7 +63,7 @@ tổng thể có thể **lỗ**.
 
 ## Ba nguyên tắc của bộ đề
 
-1. **Đáp án lấy từ tài liệu gốc, không lấy từ graph.** Lấy từ graph thì chỉ đo được cái
+1. **Đáp án lấy từ tài liệu gốc, không lấy từ graph** (cũng không lấy từ kho vector). Lấy từ graph thì chỉ đo được cái
    graph đã có, không đo được cái nó **thiếu** — mà thiếu mới là lỗi chính.
 2. **Chấm bằng so khớp chuỗi, không bằng LLM.** Chạy lại luôn ra cùng kết quả, chấm
    không tốn lượt gọi nào, và không phải tin vào phán đoán của một model để đọc kết quả.

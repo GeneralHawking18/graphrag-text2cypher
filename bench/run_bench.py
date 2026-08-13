@@ -1,4 +1,8 @@
-"""Chạy bộ đề chuẩn qua chat-service và chấm điểm.
+"""Chạy bộ đề chuẩn trên MỘT hệ thống bất kỳ và chấm điểm.
+
+Bộ đề và cách chấm KHÔNG biết hệ nào đang trả lời — hệ thống đến từ `adapters.py`.
+Nhờ vậy GraphRAG, vector RAG, hybrid, hay LLM trần đều đo bằng cùng một thước, và các
+lần chạy so ngang được với nhau.
 
 Chấm bằng SO KHỚP CHUỖI, không bằng LLM. Nghĩa là: chạy lại cùng một câu trả lời luôn
 ra cùng một điểm, việc chấm không tốn lượt gọi nào, và không ai phải tin vào phán đoán
@@ -33,11 +37,11 @@ from typing import Any
 import httpx
 import yaml
 
+import adapters
+
 BENCH_DIR = Path(__file__).parent
 QUESTIONS = BENCH_DIR / "questions.yaml"
 RESULTS_DIR = BENCH_DIR / "results"
-CHAT_URL = "http://localhost:8012/api/kg/chat"
-TIMEOUT = 120.0
 
 # Các cách hệ có thể nói "tôi không biết". Danh sách đóng và khớp trên chuỗi đã chuẩn
 # hoá, nên thêm cách diễn đạt mới là việc sửa danh sách chứ không phải sửa thuật toán.
@@ -107,47 +111,6 @@ def grade(q: dict[str, Any], answer: str) -> tuple[bool, str, list[str]]:
         return False, "câu hỏi không khai báo tiêu chí chấm", []
 
     return True, "đạt", []
-
-
-async def ask(client: httpx.AsyncClient, url: str, qid: str, question: str) -> tuple[str, int, str]:
-    """Gửi một câu hỏi tới chat-service và gom câu trả lời từ luồng SSE.
-
-    Endpoint trả `text/event-stream`, mỗi dòng `data: {...}` là một event. Câu trả lời
-    là các `token` nối lại; `citation` mang theo câu Cypher đã sinh, hữu ích khi xem
-    một câu vì sao trượt.
-
-    **Mỗi câu hỏi dùng một `thread_id` riêng.** Dùng chung thread thì câu sau thấy lịch
-    sử câu trước, và `condense_question` sẽ viết lại câu hỏi theo ngữ cảnh đó — điểm số
-    khi ấy phụ thuộc thứ tự câu hỏi trong bộ đề, tức không còn đo được cái cần đo.
-
-    Returns:
-        (câu trả lời, thời gian ms, câu Cypher). Lỗi trả về chuỗi bắt đầu bằng
-        `__ERROR__` thay vì ném — một câu hỏng không được làm hỏng cả lượt chạy.
-    """
-    t0 = time.perf_counter()
-    parts: list[str] = []
-    cypher = ""
-    try:
-        payload = {"thread_id": f"bench-{qid}-{int(t0)}", "question": question}
-        async with client.stream("POST", url, json=payload, timeout=TIMEOUT) as r:
-            r.raise_for_status()
-            async for line in r.aiter_lines():
-                if not line.startswith("data:"):
-                    continue
-                ev = json.loads(line[5:].strip())
-                kind = ev.get("type")
-                if kind == "token":
-                    parts.append(ev.get("content", ""))
-                elif kind == "citation":
-                    cypher = ev.get("cypher_query", "")
-                elif kind == "error":
-                    parts.append(f"__ERROR__ {ev.get('message', '')}")
-                elif kind == "done":
-                    break
-        answer = "".join(parts)
-    except Exception as e:  # noqa: BLE001 — mọi lỗi mạng/HTTP đều thành một câu trượt
-        answer = f"__ERROR__ {type(e).__name__}: {e}"
-    return answer, int((time.perf_counter() - t0) * 1000), cypher
 
 
 def summarize(results: list[QuestionResult]) -> dict[str, Any]:
@@ -249,15 +212,54 @@ def validate(questions: list[dict[str, Any]]) -> list[str]:
     return errs
 
 
+def compare_systems(paths: list[Path]) -> None:
+    """Xếp nhiều hệ thống cạnh nhau trên cùng bộ đề.
+
+    Đây là bảng trả lời câu hỏi *"graph có đáng công không"* — con số của một hệ đứng
+    một mình không nói được điều đó.
+    """
+    runs = [json.loads(p.read_text()) for p in paths]
+    names = [r.get("system", "?") for r in runs]
+
+    print(f"\nBộ đề v{runs[0].get('questions_version')} · {len(runs)} hệ thống\n")
+    header = f"{'chỉ số':<22}" + "".join(f"{n:>16}" for n in names)
+    print(header)
+    print("─" * len(header))
+    for key, label in [("single_hop", "Một bước"), ("multi_hop", "Nhiều bước ★"),
+                       ("overview", "Tổng quan"), ("abstention", "Ngoài phạm vi")]:
+        row = f"{label:<22}" + "".join(f"{r['summary'][key]['pct']:>15.1f}%" for r in runs)
+        print(row)
+    print("─" * len(header))
+    print(f"{'ANSWER RECALL':<22}" + "".join(f"{r['summary']['answer_recall']:>15.1f}%" for r in runs))
+    print(f"{'Tỉ lệ bịa':<22}" + "".join(f"{r['summary']['hallucination_rate']:>15.1f}%" for r in runs))
+    print(f"{'Độ trễ p50 (ms)':<22}" + "".join(f"{r['summary']['latency_ms']['p50']:>16}" for r in runs))
+
+    # Chênh so với hệ đầu tiên — thường là no_retrieval, tức phần retrieval THỰC SỰ thêm vào
+    if len(runs) > 1:
+        base = runs[0]
+        print(f"\nChênh so với {names[0]!r} (đóng góp thật của retrieval):")
+        for r, n in zip(runs[1:], names[1:]):
+            d = r["summary"]["answer_recall"] - base["summary"]["answer_recall"]
+            dm = r["summary"]["multi_hop"]["pct"] - base["summary"]["multi_hop"]["pct"]
+            da = r["summary"]["abstention"]["pct"] - base["summary"]["abstention"]["pct"]
+            print(f"  {n:<16} recall {d:>+6.1f}   nhiều bước {dm:>+6.1f}   từ chối {da:>+6.1f}")
+
+
 async def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--compare", nargs=2, metavar=("A", "B"), help="so hai file kết quả")
+    ap.add_argument("--system", default="graphrag",
+                    help=f"hệ thống cần đo: {', '.join(adapters.REGISTRY)}")
+    ap.add_argument("--compare", nargs=2, metavar=("A", "B"), help="so hai lần chạy CÙNG hệ thống")
+    ap.add_argument("--compare-systems", nargs="+", metavar="FILE",
+                    help="xếp nhiều hệ thống cạnh nhau; đặt mốc đối chứng lên đầu")
     ap.add_argument("--dry-run", action="store_true", help="chỉ kiểm bộ đề, không gọi API")
-    ap.add_argument("--url", default=CHAT_URL)
     args = ap.parse_args()
 
     if args.compare:
         compare(Path(args.compare[0]), Path(args.compare[1]))
+        return 0
+    if args.compare_systems:
+        compare_systems([Path(p) for p in args.compare_systems])
         return 0
 
     doc = yaml.safe_load(QUESTIONS.read_text(encoding="utf-8"))
@@ -280,13 +282,16 @@ async def main() -> int:
         print("Bộ đề hợp lệ. (--dry-run: không gọi API)")
         return 0
 
+    system = adapters.build(args.system)
+    print(f"Hệ thống: {system.name}\n")
+
     results: list[QuestionResult] = []
     async with httpx.AsyncClient() as client:
         for i, q in enumerate(questions, 1):
-            answer, ms, cypher = await ask(client, args.url, q["id"], q["question"])
-            passed, reason, missing = grade(q, answer)
-            results.append(QuestionResult(q["id"], q["group"], passed, reason, ms,
-                                          answer[:400], missing, cypher))
+            ans = await system.ask(client, q["id"], q["question"])
+            passed, reason, missing = grade(q, ans.text)
+            results.append(QuestionResult(q["id"], q["group"], passed, reason, ans.latency_ms,
+                                          ans.text[:400], missing, ans.debug.get("cypher", "")))
             mark = "✓" if passed else "✗"
             print(f"  {mark} [{i:>2}/{len(questions)}] {q['id']:<5} {reason}")
 
@@ -294,10 +299,11 @@ async def main() -> int:
     print_table(summary)
 
     RESULTS_DIR.mkdir(exist_ok=True)
-    run_id = f"{time.strftime('%Y%m%d-%H%M%S')}-{git_rev()}"
+    run_id = f"{time.strftime('%Y%m%d-%H%M%S')}-{system.name}-{git_rev()}"
     out = RESULTS_DIR / f"{run_id}.json"
     out.write_text(json.dumps({
         "run_id": run_id,
+        "system": system.name,
         "questions_version": doc["meta"]["version"],
         "git": git_rev(),
         "summary": summary,

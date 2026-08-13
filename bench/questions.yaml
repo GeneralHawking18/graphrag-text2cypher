@@ -1,4 +1,8 @@
-# Bộ đề chuẩn đo chất lượng trả lời của hệ GraphRAG
+# Bộ đề chuẩn đo chất lượng trả lời — ĐỘC LẬP VỚI HỆ THỐNG
+#
+# Bộ đề này KHÔNG gắn với GraphRAG. Nó mô tả câu hỏi và đáp án đúng; hệ nào trả lời là
+# việc của `adapters.py`. Nhờ vậy GraphRAG, vector RAG, hybrid, hay LLM trần đều đo
+# bằng cùng một thước và so ngang được.
 #
 # NGUYÊN TẮC SOẠN — đọc trước khi sửa:
 #
