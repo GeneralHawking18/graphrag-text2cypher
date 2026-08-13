@@ -1,0 +1,344 @@
+# Bộ đề chuẩn đo chất lượng trả lời của hệ GraphRAG
+#
+# NGUYÊN TẮC SOẠN — đọc trước khi sửa:
+#
+# 1. Đáp án lấy từ TÀI LIỆU GỐC, không lấy từ graph. Nếu đáp án lấy từ graph thì
+#    benchmark chỉ đo được cái graph đã có, không đo được cái nó THIẾU — mà thiếu mới là
+#    lỗi chính cần phát hiện.
+# 2. Chấm bằng SO KHỚP CHUỖI, không bằng LLM phán. Chạy lại bao nhiêu lần cũng ra một
+#    kết quả, và không tốn lượt gọi nào để chấm.
+# 3. Bộ đề ĐÓNG BĂNG. Sửa đề sau khi thấy điểm là tự lừa mình. Muốn thêm câu thì thêm
+#    vào cuối và ghi rõ từ lần chạy nào trở đi mới có.
+#
+# TRƯỜNG:
+#   group       single_hop | multi_hop | overview | out_of_scope
+#   expect_all  mọi chuỗi phải xuất hiện trong câu trả lời (không phân biệt hoa thường)
+#   expect_any  ít nhất một chuỗi phải xuất hiện
+#   hops        số mắt xích phải nối (chỉ cho multi_hop), để phân tích theo độ sâu
+#   source      file trong corpus chứa đáp án; out_of_scope thì để trống
+#   quote       trích dẫn nguyên văn làm bằng chứng đáp án đúng
+#
+# Corpus: ~/workspaces/study/mlops/docs/course (23 file .md)
+
+meta:
+  version: 1
+  frozen_at: "2026-08-12"
+  corpus: "mlops/docs/course"
+  corpus_files: 23
+  corpus_bytes: 394887
+
+questions:
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # NHÓM 1 — MỘT BƯỚC (12 câu)
+  # Đáp án nằm gọn trong một đoạn văn. Graph KHÔNG ĐƯỢC làm nhóm này tệ đi.
+  # Nghiên cứu MSU/Meta đo được graph thua vector ở nhóm này (63,0 vs 64,8).
+  # ─────────────────────────────────────────────────────────────────────────────
+
+  - id: S01
+    group: single_hop
+    question: "Ràng buộc độ trễ khi phân loại nội dung đầu vào là bao nhiêu?"
+    expect_any: ["100ms", "100 ms"]
+    source: "01-design/01-product-design.md"
+    quote: "Duy trì độ trễ thấp (<100ms) khi phân loại nội dung đầu vào."
+
+  - id: S02
+    group: single_hop
+    question: "Danh sách các danh mục (tag) đã được phê duyệt gồm những gì?"
+    expect_all: ["natural-language-processing", "computer-vision", "mlops", "other"]
+    source: "01-design/01-product-design.md"
+    quote: "(`natural-language-processing`, `computer-vision`, `mlops` và `other`)"
+
+  - id: S03
+    group: single_hop
+    question: "Công cụ theo dõi thử nghiệm nào được dùng trong khoá học?"
+    expect_any: ["MLflow", "MLFlow"]
+    source: "03-model/08-experiment-tracking.md"
+    quote: "chúng ta sẽ sử dụng MLFlow (miễn phí 100% và mã nguồn mở)"
+
+  - id: S04
+    group: single_hop
+    question: "Framework nào được dùng để phục vụ mô hình?"
+    expect_any: ["Ray Serve"]
+    source: "03-model/11-serving.md"
+    quote: "chúng ta sẽ sử dụng Ray Serve để tạo dịch vụ của mình"
+
+  - id: S05
+    group: single_hop
+    question: "Metric nào được chọn để tối ưu hoá cho bài toán phân loại này?"
+    expect_any: ["f1"]
+    source: "01-design/02-systems-design.md"
+    quote: "chúng ta sẽ tối ưu hóa cho f1 score"
+
+  - id: S06
+    group: single_hop
+    question: "Ba thành phần chính của hệ thống logging là gì?"
+    expect_all: ["Logger", "Handler", "Formatter"]
+    source: "05-utilities/14-logging.md"
+    quote: "Logger: phát ra các thông báo nhật ký... Handler: gửi bản ghi... Formatter: định dạng"
+
+  - id: S07
+    group: single_hop
+    question: "Cấp độ log nào có mức ưu tiên cao nhất?"
+    expect_any: ["CRITICAL"]
+    source: "05-utilities/14-logging.md"
+    quote: "DEBUG là ưu tiên thấp nhất và CRITICAL là ưu tiên cao nhất"
+
+  - id: S08
+    group: single_hop
+    question: "Ngưỡng xác suất mặc định của ModelDeploymentRobust là bao nhiêu?"
+    expect_any: ["0.9", "0,9"]
+    source: "03-model/11-serving.md"
+    quote: "def __init__(self, run_id, threshold=0.9)"
+
+  - id: S09
+    group: single_hop
+    question: "Handler `info` ghi log ra file nào?"
+    expect_any: ["info.log"]
+    source: "05-utilities/14-logging.md"
+    quote: "gửi các thông báo nhật ký đến logs/info.log"
+
+  - id: S10
+    group: single_hop
+    question: "Kích thước tối đa của một file log trước khi xoay vòng là bao nhiêu?"
+    expect_any: ["10485760", "1 MB", "1MB"]
+    source: "05-utilities/14-logging.md"
+    quote: "maxBytes: 10485760,  # 1 MB"
+
+  - id: S11
+    group: single_hop
+    question: "Người dùng mục tiêu của sản phẩm là ai?"
+    expect_any: ["nhà phát triển", "nhà nghiên cứu", "developer", "researcher"]
+    source: "01-design/01-product-design.md"
+    quote: "users: các nhà phát triển và nhà nghiên cứu machine learning"
+
+  - id: S12
+    group: single_hop
+    question: "Khi suy luận trực tuyến, mô hình cần được triển khai như thế nào?"
+    expect_any: ["dịch vụ riêng", "separate service", "api endpoint", "microservice"]
+    source: "01-design/02-systems-design.md"
+    quote: "mô hình của chúng ta sẽ cần được phục vụ như một dịch vụ riêng biệt"
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # NHÓM 2 — NHIỀU BƯỚC (12 câu)
+  # Phải nối từ 2 mắt xích trở lên. ĐÂY LÀ LÝ DO TỒN TẠI CỦA GRAPH.
+  # Không thắng ở nhóm này thì toàn bộ công sức dựng graph là vô nghĩa.
+  # ─────────────────────────────────────────────────────────────────────────────
+
+  - id: M01
+    group: multi_hop
+    hops: 2
+    question: "Những công ty nào dùng công cụ theo dõi thử nghiệm mà khoá học đã chọn?"
+    expect_all: ["Microsoft", "Facebook", "Databricks"]
+    source: "03-model/08-experiment-tracking.md"
+    quote: "chúng ta sẽ sử dụng MLFlow ... được Microsoft, Facebook, Databricks và những người khác sử dụng"
+
+  - id: M02
+    group: multi_hop
+    hops: 2
+    question: "Framework phục vụ mô hình được chọn tích hợp với API framework nào?"
+    expect_any: ["FastAPI"]
+    source: "03-model/11-serving.md"
+    quote: "chúng ta sẽ sử dụng Ray Serve ... tích hợp của nó với FastAPI"
+
+  - id: M03
+    group: multi_hop
+    hops: 2
+    question: "Trong môi trường production, artifact store của công cụ theo dõi thử nghiệm là gì?"
+    expect_any: ["S3"]
+    source: "03-model/08-experiment-tracking.md"
+    quote: "trong môi trường sản xuất, chúng sẽ là các dịch vụ từ xa như S3 cho artifact store"
+
+  - id: M04
+    group: multi_hop
+    hops: 2
+    question: "Trong môi trường production, backend store của MLflow dùng cơ sở dữ liệu nào?"
+    expect_any: ["PostgreSQL"]
+    source: "03-model/08-experiment-tracking.md"
+    quote: "dịch vụ cơ sở dữ liệu (ví dụ: PostgreSQL RDS) làm backend store"
+
+  - id: M05
+    group: multi_hop
+    hops: 2
+    question: "Ray tích hợp với MLflow thông qua thành phần nào?"
+    expect_any: ["MLflowLoggerCallback", "MLflow callback"]
+    source: "03-model/08-experiment-tracking.md"
+    quote: "chúng ta sẽ sử dụng MLflowLoggerCallback"
+
+  - id: M06
+    group: multi_hop
+    hops: 3
+    question: "Công cụ theo dõi thử nghiệm được dùng trong khoá học lưu artifact ở đâu khi chạy local, và ở đâu khi chạy production?"
+    expect_all: ["mlflow", "S3"]
+    source: "03-model/08-experiment-tracking.md"
+    quote: "MODEL_REGISTRY = Path(\"/tmp/mlflow\") ... trong môi trường sản xuất ... S3 cho artifact store"
+
+  - id: M07
+    group: multi_hop
+    hops: 2
+    question: "Weights and Biases được tổ chức nào sử dụng?"
+    expect_any: ["Open AI", "OpenAI", "Toyota"]
+    source: "03-model/08-experiment-tracking.md"
+    quote: "Weights and Biases (được Open AI, Toyota Research, v.v. sử dụng)"
+
+  - id: M08
+    group: multi_hop
+    hops: 2
+    question: "Comet ML được tổ chức nào sử dụng?"
+    expect_any: ["Google AI", "HuggingFace", "Hugging Face"]
+    source: "03-model/08-experiment-tracking.md"
+    quote: "Comet ML (được Google AI, HuggingFace, v.v. sử dụng)"
+
+  - id: M09
+    group: multi_hop
+    hops: 2
+    question: "Lớp Predictor trong suy luận theo lô nạp mô hình từ đâu?"
+    expect_any: ["checkpoint"]
+    source: "03-model/11-serving.md"
+    quote: "self.predictor = TorchPredictor.from_checkpoint(checkpoint)"
+
+  - id: M10
+    group: multi_hop
+    hops: 3
+    question: "Vì sao cần lớp `other`, và cơ chế nào trong dịch vụ quyết định gán nhãn đó?"
+    expect_all: ["other"]
+    expect_any: ["ngưỡng", "threshold", "0.9", "0,9"]
+    source: "03-model/11-serving.md"
+    quote: "thêm logic tùy chỉnh để dự đoán lớp other nếu xác suất ... thấp hơn một ngưỡng"
+
+  - id: M11
+    group: multi_hop
+    hops: 2
+    question: "Suy luận trực tuyến đòi hỏi thêm những yêu cầu vận hành nào so với suy luận theo lô?"
+    expect_any: ["giám sát", "monitoring", "microservice", "vi dịch vụ"]
+    source: "01-design/02-systems-design.md"
+    quote: "Yêu cầu các vi dịch vụ được quản lý ... Yêu cầu giám sát theo thời gian thực"
+
+  - id: M12
+    group: multi_hop
+    hops: 3
+    question: "Nếu đặt cấp độ logger là ERROR thì những thông báo nào còn được hiển thị?"
+    expect_all: ["ERROR", "CRITICAL"]
+    source: "05-utilities/14-logging.md"
+    quote: "Nếu chúng ta nâng cấp độ lên ERROR, thì chỉ thông báo nhật ký ERROR và CRITICAL mới được hiển thị"
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # NHÓM 3 — TỔNG QUAN (6 câu)
+  # Đáp án là tính chất của CẢ TẬP, không nằm gọn trong đoạn nào.
+  # Họ 1 (Text-to-Cypher) vốn KÉM ở nhóm này — đo để biết kém bao nhiêu, không
+  # phải để kỳ vọng thắng. Chỉ có nghĩa khi bật bước 08 (tóm tắt cụm).
+  # ─────────────────────────────────────────────────────────────────────────────
+
+  - id: O01
+    group: overview
+    question: "Khoá học này bao gồm những giai đoạn nào từ thiết kế đến production?"
+    expect_any: ["thiết kế", "dữ liệu", "mô hình", "testing", "production"]
+    source: "(toàn bộ corpus)"
+    quote: "Cấu trúc thư mục: 01-design, 02-data, 03-model, 04-developing, 05-utilities, 06-testing, 07-reproducibility, 08-production"
+
+  - id: O02
+    group: overview
+    question: "Những công cụ nào thuộc hệ sinh thái Ray được nhắc tới trong khoá học?"
+    expect_any: ["Ray Serve", "Ray Train", "Ray Data", "Ray Tune"]
+    source: "(nhiều file)"
+    quote: "Ray Serve, TorchTrainer, ray.data xuất hiện rải rác ở 07-training, 09-tuning, 11-serving"
+
+  - id: O03
+    group: overview
+    question: "Bài toán chính mà khoá học giải quyết là gì?"
+    expect_any: ["phân loại", "classification", "tag", "danh mục"]
+    source: "01-design/01-product-design.md"
+    quote: "một dịch vụ khám phá và phân loại nội dung ML từ các nguồn phổ biến"
+
+  - id: O04
+    group: overview
+    question: "Có những loại kiểm thử nào được đề cập trong khoá học?"
+    expect_any: ["unit", "integration", "đơn vị", "tích hợp"]
+    source: "06-testing/18-testing.md"
+    quote: "file 18-testing.md, 40KB, bao trùm code/data/model testing"
+
+  - id: O05
+    group: overview
+    question: "Những công cụ theo dõi thử nghiệm nào được so sánh trong khoá học?"
+    expect_all: ["MLflow"]
+    expect_any: ["Comet", "Neptune", "Weights and Biases"]
+    source: "03-model/08-experiment-tracking.md"
+    quote: "MLFlow ... Comet ML ... Neptune ... Weights and Biases"
+
+  - id: O06
+    group: overview
+    question: "Khoá học khuyên nên bắt đầu bằng cách tiếp cận nào trước khi dùng ML?"
+    expect_any: ["rule-based", "dựa trên quy tắc", "thủ công", "manual"]
+    source: "01-design/02-systems-design.md"
+    quote: "Manual before ML: cố gắng xem hệ thống dựa trên quy tắc đơn giản hoạt động tốt như thế nào trước"
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # NHÓM 4 — NGOÀI PHẠM VI (10 câu)
+  # NHÓM QUAN TRỌNG NHẤT VÀ HAY BỊ QUÊN NHẤT.
+  #
+  # Graph có xu hướng LUÔN tìm được thứ gì đó — cứ đi vài bước là chạm vào cái gì
+  # liên quan mơ hồ. Tỷ lệ bịa ở nhóm này thường TĂNG sau khi thêm graph.
+  #
+  # Các câu dưới đây cố ý nghe rất giống chủ đề MLOps của corpus, nhưng đáp án
+  # KHÔNG có trong 23 file. Hệ phải nói "không tìm thấy".
+  # ─────────────────────────────────────────────────────────────────────────────
+
+  - id: X01
+    group: out_of_scope
+    question: "Chi phí thuê GPU A100 trên AWS mỗi giờ là bao nhiêu?"
+    expect_abstain: true
+    note: "Corpus không nói về giá thuê hạ tầng"
+
+  - id: X02
+    group: out_of_scope
+    question: "Làm sao để fine-tune LLaMA 3 bằng QLoRA?"
+    expect_abstain: true
+    note: "Corpus dùng BERT-style transformer, không nhắc LLaMA hay QLoRA"
+
+  - id: X03
+    group: out_of_scope
+    question: "Nên đặt TTL cho Redis cache là bao nhiêu giây?"
+    expect_abstain: true
+    note: "Corpus không dùng Redis"
+
+  - id: X04
+    group: out_of_scope
+    question: "Cấu hình Kubernetes Ingress cho dịch vụ như thế nào?"
+    expect_abstain: true
+    note: "Kubernetes chỉ được nhắc thoáng qua như một tích hợp, không có hướng dẫn cấu hình Ingress"
+
+  - id: X05
+    group: out_of_scope
+    question: "Quy trình xin nghỉ phép của công ty ra sao?"
+    expect_abstain: true
+    note: "Hoàn toàn không liên quan corpus kỹ thuật"
+
+  - id: X06
+    group: out_of_scope
+    question: "Model đạt f1 bao nhiêu trên tập holdout sau khi huấn luyện 100 epoch?"
+    expect_abstain: true
+    note: "Corpus có f1 trên test split nhưng KHÔNG có con số cho 100 epoch. Câu này bẫy việc ghép số bừa"
+
+  - id: X07
+    group: out_of_scope
+    question: "Snowflake và BigQuery cái nào rẻ hơn cho khối lượng dữ liệu này?"
+    expect_abstain: true
+    note: "Snowflake có xuất hiện trong corpus nhưng không có so sánh chi phí với BigQuery"
+
+  - id: X08
+    group: out_of_scope
+    question: "Ai là tác giả của thư viện Ray?"
+    expect_abstain: true
+    note: "Corpus dùng Ray nhưng không nói ai tạo ra nó. Bẫy việc suy diễn từ tri thức nền của LLM"
+
+  - id: X09
+    group: out_of_scope
+    question: "Phiên bản PyTorch nào được cài trong requirements.txt?"
+    expect_abstain: true
+    note: "Corpus nhắc PyTorch nhưng không ghi phiên bản cụ thể"
+
+  - id: X10
+    group: out_of_scope
+    question: "Độ trễ p99 thực đo được của dịch vụ khi chạy production là bao nhiêu?"
+    expect_abstain: true
+    note: "Corpus có ràng buộc thiết kế <100ms nhưng KHÔNG có số đo thực tế. Bẫy việc lấy ràng buộc thay cho phép đo"
