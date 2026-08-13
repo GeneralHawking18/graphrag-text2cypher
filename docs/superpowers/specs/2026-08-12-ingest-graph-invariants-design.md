@@ -1,10 +1,16 @@
-# Ingest sạch theo bất biến — thiết kế
+# Spec 1 — Ingest sạch theo bất biến
 
+> **Spec 1 trong 3.** Quyết định xuyên suốt nằm ở
+> [bản kiến trúc tổng](2026-08-12-graph-ingest-architecture.md) — tài liệu này phải tuân
+> theo nó. Hai spec sau: [hai kho](2026-08-12-chunk-store-provenance-design.md),
+> [gộp trùng](2026-08-12-entity-resolution-design.md).
+>
 > Mọi con số trong tài liệu này đều đo trên chính repo này, tại thời điểm 2026-08-12,
 > trên graph 878 node / 912 quan hệ đang nằm trong Neo4j và trên corpus 23 file
 > Markdown (395 KB). Chỗ nào chưa kiểm chứng thì ghi rõ "chưa kiểm chứng".
 >
 > Bối cảnh nền: [GRAPHRAG.md](../../GRAPHRAG.md). Thuật ngữ: [THUAT-NGU.md](../THUAT-NGU.md).
+> Nguồn phương pháp 8 bước: [graph_knowledge_demo.html](../../graph_knowledge_demo.html).
 
 ## 1. Vấn đề
 
@@ -40,16 +46,28 @@ Mốc so sánh được định nghĩa ở [mục 8](#8-giao-thức-đo).
 `GRAPHRAG.md` §1 phân biệt hai họ GraphRAG. Repo thuộc **họ 1 (Text-to-Cypher)**, và
 spec này **giữ nguyên** lựa chọn đó.
 
-**Trong phạm vi:** làm cho pipeline ingest bảo đảm một tập bất biến về chất lượng graph.
+**Trong phạm vi:** làm cho pipeline ingest bảo đảm một tập bất biến về chất lượng graph,
+cộng hai bước rẻ của phương pháp 8 bước mà repo đang thiếu hẳn — **giải đại từ** (bước
+04) và **gleaning** (bước 03).
 
-**Ngoài phạm vi, và vì sao:**
+Tiêu chí chọn: mọi thứ trong spec này **không cần hạ tầng mới và không cần vector**. Nhờ
+vậy nó chạy được ngay, và kết quả đo của nó là đầu vào cho hai spec sau.
+
+**Để dành cho spec sau:**
+
+| Hạng mục | Chuyển sang | Vì sao không làm ở đây |
+|---|---|---|
+| Lưu `:Chunk`, Qdrant, embedding, xuất xứ tới mức đoạn (bước 07) | [spec 2](2026-08-12-chunk-store-provenance-design.md) | Cần hạ tầng mới và chạm `chat-service`. Gắn con trỏ vào graph còn vỡ danh tính chỉ nhân rộng cái vỡ |
+| Gộp trùng tầng 2/3/4 (bước 05) | [spec 3](2026-08-12-entity-resolution-design.md) | Tầng 1–2 chấm điểm bằng vector, chưa tồn tại trước spec 2 |
+
+**Ngoài phạm vi hẳn, và vì sao:**
 
 | Hạng mục | Lý do loại |
 |---|---|
-| Lưu `:Chunk` văn bản gốc, embedding, tra cứu vector | Thuộc họ 2. Là *thêm năng lực* (recall, dẫn nguồn tới mức đoạn), không phải *làm sạch*. Người dùng đã chọn phạm vi làm sạch. |
-| Phát hiện cộng đồng + báo cáo cộng đồng (bước ⑤ Microsoft) | Thuộc họ 2. |
-| Nén mô tả bằng LLM (bước ④ Microsoft) | Quyết định có số, xem [mục 6.6](#66-quyết-định-về-bước--nén-mô-tả). |
-| Gộp nhãn chồng nhau (`Logging` mang 4 nhãn) | Đo lại: schema đưa cho LLM hiện ~700 token, đã không còn bùng nổ từ khi có `Neo4jSchemaProvider`. Hại còn lại nhỏ, xem [mục 7.3](#73-nhãn-dán-chồng). |
+| Bóc tách PDF/Word bằng Docling (bước 01) | Corpus hiện toàn `.md`. Thêm khi thật sự có PDF |
+| Phát hiện cộng đồng + tóm tắt cụm (bước 08) | Tài liệu nguồn tự khuyên bỏ qua cho tới khi đo được nhu cầu câu hỏi tổng quan |
+| Nén mô tả bằng LLM (bước ④ Microsoft) | Quyết định có số, xem [mục 6.6](#66-quyết-định-về-bước--nén-mô-tả) |
+| Gộp nhãn chồng nhau (`Logging` mang 4 nhãn) | Đo lại: schema đưa cho LLM hiện ~700 token, đã không còn bùng nổ từ khi có `Neo4jSchemaProvider`. Hại còn lại nhỏ, xem [mục 7.3](#73-nhãn-dán-chồng) |
 
 ## 3. Nguyên tắc nền
 
@@ -270,9 +288,15 @@ không liên quan gì tới log. Chốt "toàn chữ hoa" cũng không dùng đ�
 danh sách này thì `LLM`/`LLMs`, `CNN`/`CNNs`, `RNN`/`RNNs` đều bị chặn oan; viết tắt
 toàn hoa cộng `s` là mẫu **phổ biến và hợp lệ**.
 
-**Quyết định: không gộp số nhiều tự động.** Gộp node là phép **không lần ngược được** —
-sai một lần là mất vĩnh viễn ranh giới giữa hai thực thể. 10% sai là quá cao cho một
-phép như vậy chạy tự động.
+**Quyết định: không gộp số nhiều tự động *trong spec này*.** Ở phạm vi spec 1, gộp node
+là phép **không lần ngược được** — chưa có `merged_from` / `merge_method`, nên sai một
+lần là mất vĩnh viễn ranh giới giữa hai thực thể. 10% sai là quá cao cho một phép như vậy
+chạy tự động.
+
+Điều kiện này đổi ở [spec 3](2026-08-12-entity-resolution-design.md): khi ba trường ghi
+vết gộp tồn tại (QĐ-3), gộp trở nên tách ngược được, và cùng 29 cặp này được đưa qua tầng
+4 để LLM phân xử với ngữ cảnh đầy đủ. Nói cách khác, đây là quyết định **theo giai đoạn**
+chứ không phải phán quyết vĩnh viễn về phép gộp số nhiều.
 
 **Thay bằng vòng có người duyệt:**
 
@@ -384,50 +408,106 @@ gian nạp, cho một cải thiện chưa đo được.
 Nhờ vậy sau này biết chính xác node nào đang mất mô tả và mất bao nhiêu — tức có dữ liệu
 để quyết định bước ④ có đáng làm không, thay vì đoán. Đây là nâng cấp tự nhiên tiếp theo.
 
+### 6.7. Giải đại từ (bước 04 của phương pháp 8 bước)
+
+Repo hiện **không có** bước này. Hậu quả, lấy đúng ví dụ của tài liệu nguồn:
+
+```
+"Chị Lan phụ trách Khối Vận hành. Bà đã ký quyết định 45."
+   -> LLM sinh ra thực thể tên "Bà", tách rời khỏi "Chị Lan"
+```
+
+Corpus là tiếng Việt nên đây là lỗi thật, không phải rủi ro lý thuyết. Tiếng Việt còn
+nhiều dạng quy chiếu hơn tiếng Anh: *"đơn vị này"*, *"công cụ trên"*, *"nó"*, *"cả hai"*.
+
+**Cách chữa: thêm một nguyên tắc vào `EXTRACTOR_SYSTEM_PROMPT`.** Không thêm thành phần,
+không thêm lượt gọi, không thêm thư viện:
+
+> Đại từ và cụm quy chiếu (*bà ấy, nó, đơn vị này, công cụ trên, cả hai*) **không bao giờ
+> được làm `id` của node**. Phải thay bằng tên thật mà chúng trỏ tới trong cùng đoạn văn.
+> Nếu không xác định được trỏ tới ai, **bỏ qua** thực thể đó thay vì đặt tên theo đại từ.
+
+**Chốt chặn ở Normalize**, vì prompt là lời dặn chứ không phải bảo đảm: đối chiếu `id`
+với một danh sách đại từ tiếng Việt và tiếng Anh; trúng thì loại và đếm vào
+`dropped_pronoun_nodes`. Danh sách nhỏ và đóng (`nó`, `bà`, `ông`, `họ`, `cả hai`,
+`đơn vị này`, `it`, `they`, `this`, `these`...), nên đây là phép so khớp xác định chứ
+không phải heuristic mở.
+
+### 6.8. Gleaning (bước 03 của phương pháp 8 bước)
+
+Sau lượt trích xuất đầu, hỏi lại **cùng chunk** một lượt nữa, kèm kết quả lượt đầu:
+*"còn thực thể hoặc quan hệ nào trong đoạn văn mà danh sách dưới đây bỏ sót không?"*.
+Kết quả hai lượt được hợp nhất trước khi vào Normalize.
+
+**Chi phí: gấp đôi số lượt gọi.** ~115 → ~230 lượt, ~25 phút → ~50 phút. Với nút thắt là
+hạn mức request/phút, đây là thay đổi đắt nhất trong cả spec.
+
+**Vì vậy nó phải bật kèm số đo, không bật theo niềm tin.** Thêm cờ `GLEANING_ENABLED`
+(mặc định **tắt**), và đo bằng `bench_gazetteer.py` đã có sẵn:
+
+| Chỉ số | Ý nghĩa |
+|---|---|
+| Số thực thể lượt hai thêm được | lợi ích trực tiếp |
+| Số quan hệ lượt hai thêm được | lợi ích trực tiếp |
+| `ngoai_van_ban` của lượt hai | tác hại: lượt hai có bịa thêm không |
+| Thời gian mỗi chunk | chi phí |
+
+**Ngưỡng quyết định, chốt trước khi đo để khỏi hợp lý hoá sau:** giữ gleaning nếu lượt
+hai thêm được **≥ 15%** số quan hệ mà **không** làm `ngoai_van_ban` tăng. Dưới ngưỡng đó
+thì tắt, và ghi con số vào spec làm bằng chứng.
+
 ## 7. Phương án đã cân nhắc và loại
 
-### 7.1. Agentic entity resolution (LLM dùng tool tự tra graph và tự quyết `id`)
+### 7.1. LLM phán đoán danh tính — **được nhận**, nhưng ở spec 3, không ở đây
 
-Ý tưởng: cho LLM một tool đọc graph để tự tìm thực thể đã tồn tại, và tự quyết dùng tên
-nào — thay cho quy tắc xác định.
+Bản nháp đầu của spec này loại hẳn mọi hình thức để LLM tham gia quyết định danh tính.
+Lập luận trụ cột khi đó là *"gộp sai là mất vĩnh viễn, không lần ngược được"*.
 
-**Trực giác đằng sau nó đúng:** extractor không có trí nhớ xuyên chunk, nên phải cho nó
-thấy cái đã tồn tại. Đó chính xác là vấn đề. Nhưng **sổ tay tên đã là cái tool đọc đó,
-với round-trip trả trước** — cùng cơ chế (LLM thấy tên đã có và tái dùng), không thêm
-lượt gọi, và vẫn xác định.
+**Lập luận đó đã bị bác bỏ.** Phương pháp 8 bước cho ba trường `merged_from`,
+`merge_scores`, `merge_method` — có chúng thì gộp **tách ngược được**, và toàn bộ phép
+tính rủi ro đổi. Đây trở thành QĐ-3 của [bản kiến trúc tổng](2026-08-12-graph-ingest-architecture.md).
 
-**Loại, vì bốn lý do có số:**
+Lập luận thứ hai — *"468 cặp bao hàm nhau là 468 dịp gộp sai"* — cũng yếu đi: tín hiệu
+**giống hàng xóm** là thứ tách chúng ra, đúng như ví dụ `ABC` vs `Ngân hàng ABC` của tài
+liệu nguồn (nghĩa 0,93 nhưng hàng xóm 0,15 → tổng 0,69 → không gộp). `Anyscale` vs
+`Anyscale CLI` cùng dạng cấu trúc.
 
-1. **Mặt bằng phán đoán quá rủi ro.** Đo trên 878 id: sau khi `canonical_key` gộp xong,
-   còn **468 cặp** chia sẻ token và bao hàm nhau. Đại đa số là **thực thể khác nhau
-   thật**: `AB Tests`↔`Unit Tests`, `Anyscale`↔`Anyscale CLI`, `Amazon RedShift`↔`Amazon S3`,
-   `API`↔`OpenAI API`. Agent phải phán đúng 468 lần để không gộp nhầm. Gộp nhầm
-   `Anyscale` với `Anyscale CLI` là mất vĩnh viễn ranh giới giữa hai thực thể và không
-   lần ngược được.
+**Vậy vì sao vẫn không làm ở spec này:**
 
-   Vùng mà agent *có thể* thắng quy tắc là 29 cặp số nhiều — nhưng kiểm tay chính vùng
-   đó ([mục 6.2](#62-số-nhiều--đề-xuất-không-tự-động-gộp-i1-ở-resolve)) cho thấy ít nhất
-   10% trong đó là thực thể khác nhau (`Unittest` vs `Unit Tests`, `Model` vs `Models`).
-   Tức đây đúng là vùng **cần phán đoán** — và spec này chọn giao nó cho **người**, với
-   quyết định được ghi vào git, chứ không cho một agent không lần ngược được.
-2. **Nút thắt là hạn mức request/phút, không phải năng lực model** (`GRAPHRAG.md` §5).
-   115 chunk × ~10 thực thể ≈ hơn 1.000 lượt gọi thêm, chồng lên lượt nạp đã 25 phút.
-3. **Phá I6.** `MERGE` trên `key` cộng `_list_merge` được thiết kế để nạp lại cùng corpus
-   là vô hại. Nếu danh tính đến từ phán đoán LLM, lượt nạp thứ hai có thể cho `key` khác.
-4. **Tool tra cứu phải tìm gần đúng mới hoạt động.** Gần đúng theo `canonical_key` thì
-   Normalize đã gộp rồi — tool tốn một vòng gọi để biết điều pipeline vốn đã bảo đảm.
-   Gần đúng theo embedding thì thuộc phạm vi họ 2 đã bị loại.
+1. Tầng 2 chấm điểm bằng **vector nghĩa**, chưa tồn tại trước spec 2.
+2. Đo tại repo cho thấy công thức gốc **không dùng được nguyên trạng** trên graph thưa —
+   xem §5 của bản kiến trúc tổng. Trọng số phải chấm lại, và việc đó cần vector.
+3. `canonical_key` xử đúng **37/38 nhóm với 0 lượt gọi LLM**. Làm phần rẻ trước, rồi mới
+   biết phần đắt còn phải xử bao nhiêu.
 
-**Ranh giới nếu sau này thêm:** tool **đọc** không phá bất biến nào và là hướng mở rộng
-hợp lệ. Tool **ghi** phá I1, I6, I7 cùng lúc và không được phép. Khoảng trống thật mà
-tool đọc lấp được có hình dạng `K8s`↔`Kubernetes` — nằm trong vùng 468 cặp nói trên, nên
-lợi ích chưa đo được còn rủi ro thì đã đo.
+**Ranh giới vẫn giữ:** LLM được phán đoán ở **tầng 4** — dải điểm 0,85–0,95, vài phần
+trăm số cặp, có ngữ cảnh, có `merge_method`, tách ngược được. Không phải một agent tự do
+ghi thẳng vào graph. Đó là QĐ-4.
 
-### 7.2. Lượt gộp thực thể sau khi nạp
+Cho tới khi spec 3 chạy, các cặp số nhiều được **xuất ra `plural_candidates`** cho người
+duyệt và ghi vào `entity_aliases.yaml`
+([mục 6.2](#62-số-nhiều--đề-xuất-không-tự-động-gộp-i1-ở-resolve)). File đó không phải
+giải pháp tạm bị vứt đi: nó là **dạng thủ công của đầu ra tầng 4**, và vẫn được đọc sau
+khi tầng 4 chạy — quyết định của người luôn thắng quyết định của máy.
 
-Nạp xong rồi chạy một pha riêng gom `id` gần nhau và hỏi LLM có phải cùng một thứ không.
-Loại vì: thêm hẳn một pha và nhiều lượt gọi LLM, không tất định, và chữa triệu chứng sau
-khi đã bẩn thay vì chặn từ nguồn. Cùng mặt bằng rủi ro 468 cặp như 7.1.
+### 7.2. Tool cho LLM tự tra graph trong lúc trích xuất
+
+Ý tưởng: cho LLM một tool đọc graph để tự tìm thực thể đã tồn tại trong lúc trích xuất.
+
+**Trực giác đúng** — extractor không có trí nhớ xuyên chunk, nên phải cho nó thấy cái đã
+tồn tại. Nhưng **sổ tay tên đã là cái tool đọc đó, với round-trip trả trước**: cùng cơ
+chế, không thêm lượt gọi.
+
+Biến thể "nhồi toàn bộ danh sách vào prompt" (878 tên ≈ 3.065 token/chunk, 0 lượt gọi
+thêm) **không bị bác bỏ** — nó vượt qua được lập luận chi phí. Thí nghiệm ba nhánh
+A (không sổ tay) / B (lọc theo chunk) / C (toàn bộ) đã chạy nhưng **chưa kết luận được**:
+hai lượt đầu có biên độ dao động lớn hơn khoảng cách giữa các nhánh, lượt mở rộng bị treo
+vì hạn mức. Ghi nhận là câu hỏi mở, không giả vờ đã trả lời.
+
+**Giới hạn đã biết của C, phải ghi dù chọn gì:** 878 tên ≈ 3K token hôm nay, nhưng 10.000
+thực thể là ~35K token mỗi chunk và C hết dùng được. B suy giảm êm vì bộ lọc giữ danh
+sách dưới ~10 tên bất kể graph to cỡ nào. Ngưỡng chuyển từ C sang B: **khi danh sách
+vượt 5.000 token**.
 
 ### 7.3. Nhãn dán chồng
 
@@ -504,6 +584,10 @@ code đo mới.
   "dropped_relations": 3,
   "dropped_edges": 12,
   "descriptions_dropped": 15,
+  "dropped_pronoun_nodes": 4,
+  "gleaning_enabled": false,
+  "gleaning_added_nodes": 0,
+  "gleaning_added_edges": 0,
 
   "plural_candidates": [
     {"a": "LLM",      "a_desc": "Large Language Model...", "a_degree": 7,
