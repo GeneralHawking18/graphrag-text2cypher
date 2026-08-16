@@ -293,6 +293,39 @@ def verdict(d: dict[str, Any], band: dict[str, float]) -> str:
     return "NEUTRAL"
 
 
+MARK = {"up": "✅", "noise": "⚠️ ", "down": "❌"}
+
+
+def print_gate(d: dict[str, Any], band: dict[str, float], dung_nguong_tam: bool) -> str:
+    """In bảng gate kèm nhãn từng chỉ số, trả về phán quyết."""
+    print(f"\n{d['before_run']}  →  {d['after_run']}\n")
+    print(f"{'chỉ số':<22}{'trước':>9}{'sau':>9}{'chênh':>9}{'biên':>8}  đọc")
+    print("─" * 66)
+    for key, label in [*GROUPS, ("answer_recall", "ANSWER RECALL")]:
+        m = d["metrics"][key]
+        nhan = classify(m["delta"], band[key])
+        print(f"{label:<22}{m['before']:>8.1f}%{m['after']:>8.1f}%"
+              f"{m['delta']:>+9.1f}{band[key]:>8.1f}  {MARK[nhan]}")
+
+    if d["broke"]:
+        print(f"\n❌ mới trượt ({len(d['broke'])}): {', '.join(d['broke'])}")
+    if d["fixed"]:
+        print(f"✅ mới đạt ({len(d['fixed'])}): {', '.join(d['fixed'])}")
+
+    kq = verdict(d, band)
+    print(f"\n{kq}", end="")
+    print({
+        "PASS": " — có chỉ số tăng vượt nhiễu, không chỉ số nào hồi quy.",
+        "NEUTRAL": " — không hồi quy, nhưng cũng chưa chứng minh được cải thiện.",
+        "FAIL": " — có hồi quy. KHÔNG được ghi \"cải thiện\" vào sổ.",
+    }[kq])
+
+    if dung_nguong_tam:
+        print(f"\n⚠️  Đang dùng ngưỡng tạm {DEFAULT_BAND} cho mọi chỉ số — chưa đo biên "
+              f"nhiễu.\n   Đo bằng: run_bench.py --noise-band <3 lần chạy cùng cấu hình>")
+    return kq
+
+
 def validate(questions: list[dict[str, Any]]) -> list[str]:
     """Kiểm bộ đề trước khi chạy. Đề sai thì mọi con số sau đó vô nghĩa."""
     errs, seen = [], set()
@@ -354,6 +387,8 @@ async def main() -> int:
                     help="xếp nhiều hệ thống cạnh nhau; đặt mốc đối chứng lên đầu")
     ap.add_argument("--noise-band", nargs="+", metavar="FILE",
                     help="đo biên nhiễu từ ≥3 lần chạy CÙNG cấu hình, ghi bench/noise.json")
+    ap.add_argument("--gate", nargs=2, metavar=("TRƯỚC", "SAU"),
+                    help="so hai lần chạy và phán quyết PASS/NEUTRAL/FAIL")
     ap.add_argument("--dry-run", action="store_true", help="chỉ kiểm bộ đề, không gọi API")
     args = ap.parse_args()
 
@@ -382,6 +417,11 @@ async def main() -> int:
             print(f"  {label:<24}±{band[key]:>5.1f}")
         print(f"\nĐã ghi: {NOISE_FILE}")
         return 0
+    if args.gate:
+        a = json.loads(Path(args.gate[0]).read_text(encoding="utf-8"))
+        b = json.loads(Path(args.gate[1]).read_text(encoding="utf-8"))
+        band, tam = load_noise()
+        return EXIT_CODE[print_gate(diff(a, b), band, tam)]
 
     doc = yaml.safe_load(QUESTIONS.read_text(encoding="utf-8"))
     questions = doc["questions"]

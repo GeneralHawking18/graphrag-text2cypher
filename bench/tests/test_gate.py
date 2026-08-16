@@ -106,3 +106,25 @@ def test_exit_code_khop_voi_phan_quyet():
     assert run_bench.EXIT_CODE["PASS"] == 0
     assert run_bench.EXIT_CODE["NEUTRAL"] == 1
     assert run_bench.EXIT_CODE["FAIL"] == 2
+
+
+def test_print_gate_in_nhan_va_tra_phan_quyet(capsys):
+    a = make_run(single=66.7, multi=41.7, recall=54.2)
+    b = make_run(single=58.3, multi=47.9, recall=53.1)
+
+    kq = run_bench.print_gate(run_bench.diff(a, b), _band(2.0), False)
+    out = capsys.readouterr().out
+
+    assert kq == "FAIL"
+    assert "❌" in out
+    assert "FAIL" in out
+    assert "ngưỡng tạm" not in out
+
+
+def test_print_gate_canh_bao_khi_chua_do_nhieu(capsys):
+    a = make_run()
+    b = make_run()
+
+    run_bench.print_gate(run_bench.diff(a, b), _band(5.0), True)
+
+    assert "ngưỡng tạm" in capsys.readouterr().out
