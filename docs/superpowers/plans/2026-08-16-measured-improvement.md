@@ -20,6 +20,8 @@
 - ID thí nghiệm dạng `EXP-<3 chữ số>-<slug>`, ví dụ `EXP-004-chunk-window`.
 - Không sửa `questions.yaml` — bộ đề đã đóng băng (spec benchmark §3 N4).
 - Không đụng vào `services/ingest-service/sweep_tmp.py` (bản nháp của người dùng, vẫn untracked).
+- `bench/results/*.json` **được theo dõi bởi git**, có chủ đích: mốc phải sống lâu hơn phiên làm việc, và spec benchmark §7.2 gắn mỗi kết quả với một commit. Mỗi file ~40–60 KB (40 câu, mỗi câu giữ 400 ký tự đầu của câu trả lời). Thư mục này mọc thêm một file mỗi lần chạy — khi nào nặng thì lọc bớt các lần chạy trung gian, đừng thêm `.gitignore` vì mất mốc là mất khả năng so.
+- `run_id` giữ đúng dạng `<thời gian>-<hệ>-<sha>`. ID thí nghiệm chỉ vào tên file và trường `exp`, không vào `run_id` — nếu không, phần tử cuối khi tách bằng dấu gạch không còn là SHA.
 - Lệnh chạy test, từ thư mục gốc kho:
   `uv run --project services/chat-service pytest bench/tests -q`
 
@@ -806,9 +808,11 @@ Thay khối ghi file (dòng 301–312) bằng:
 
 ```python
     RESULTS_DIR.mkdir(exist_ok=True)
-    hau_to = f"-{args.exp}" if args.exp else ""
-    run_id = f"{time.strftime('%Y%m%d-%H%M%S')}-{system.name}-{git_rev()}{hau_to}"
-    out = RESULTS_DIR / f"{run_id}.json"
+    # ID thí nghiệm vào TÊN FILE nhưng không vào `run_id`: `ls bench/results/` tự nói
+    # được nó chứa gì, mà `run_id` vẫn giữ dạng <thời gian>-<hệ>-<sha> tách được bằng
+    # dấu gạch. Nhét ID vào run_id thì phần tử cuối thành mảnh slug, không còn là SHA.
+    run_id = f"{time.strftime('%Y%m%d-%H%M%S')}-{system.name}-{git_rev()}"
+    out = RESULTS_DIR / (f"{run_id}-{args.exp}.json" if args.exp else f"{run_id}.json")
     out.write_text(json.dumps(build_result_doc(
         run_id=run_id,
         system=system.name,
