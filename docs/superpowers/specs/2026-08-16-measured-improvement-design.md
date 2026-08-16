@@ -105,7 +105,27 @@ Xác nhận tên + giả thuyết với người dùng trước khi đi tiếp.
 
 Mốc "trước" là **lần đo gần nhất của code hiện đang có**, không phải lần đo gần nhất theo
 thời gian. Thí nghiệm bị bỏ (code hoàn nguyên) thì kết quả của nó **không** được dùng làm
-mốc cho lần sau — mục 8.2 quy định cách ghi để tra được điều này.
+mốc cho lần sau.
+
+Luật này không suy ra được từ tên file: thứ duy nhất máy đọc được trong file kết quả là
+`git` (SHA ngắn), và từ đó không biết được thay đổi ấy còn nằm trong HEAD hay đã bị hoàn
+nguyên. Nên cơ chế là **ghi thẳng vào dữ liệu**: `--exp` ghi thêm trường `baseline` trỏ
+tới file kết quả được dùng làm mốc.
+
+```json
+{"run_id": "20260816-101500-graphrag-9d8e7f6",
+ "exp": "EXP-004-chunk-window",
+ "baseline": "20260815-143022-graphrag-f808ce9.json"}
+```
+
+Thủ tục chọn mốc, theo thứ tự:
+
+1. Đọc `docs/experiments/README.md`, tìm thí nghiệm gần nhất có **cột Commit không trống**
+   (tức là được giữ) — mốc là file kết quả "sau" của nó.
+2. Chưa có thí nghiệm nào được giữ → mốc là lần chạy mốc gốc (mục 9).
+
+Lấy file mới nhất theo thời gian là **sai**, vì file mới nhất có thể thuộc một thí nghiệm
+vừa bị bỏ.
 
 ### 6.3. Chọn mức bằng chứng
 
@@ -174,11 +194,15 @@ về hệ thống.
 
 ### 8.1. Gate — hợp đồng
 
-Thêm chế độ `--gate` vào `bench/run_bench.py`, dùng lại hàm `compare()` đã có (nó đã in
-bảng chênh lệch theo nhóm và danh sách câu mới đạt / mới trượt). Phần thêm là **ngưỡng
-và phán quyết**.
+Thêm chế độ `--gate` vào `bench/run_bench.py`. Hàm `compare()` hiện có tính đúng những
+chênh lệch cần thiết nhưng **in thẳng ra màn hình, không trả về gì** — nên bước đầu là
+tách nó làm hai: một hàm `diff(a, b) -> dict` trả về Δ theo từng nhóm cùng danh sách câu
+mới đạt / mới trượt, và một hàm in dùng kết quả đó. `--compare` và `--gate` dùng chung
+hàm tính, khác nhau ở phần in và ở việc `--gate` thêm **ngưỡng và phán quyết**.
 
-Ngưỡng đọc từ `bench/results/noise.json`:
+Ngưỡng đọc từ `bench/noise.json` — **ngoài** `bench/results/`, vì runner đang
+`glob("*.json")` trên thư mục đó để tìm lần chạy trước; để trong đó thì biên nhiễu bị
+nhặt nhầm thành một kết quả chạy:
 
 ```json
 {"measured_at": "2026-08-16", "git": "a1b2c3d", "runs": 3,
@@ -189,7 +213,7 @@ Ngưỡng đọc từ `bench/results/noise.json`:
 Sinh bằng: `--noise-band f1.json f2.json f3.json` — biên mỗi nhóm là `max − min` qua các
 lần chạy. Ba lần là tối thiểu; nhiều hơn thì chặt hơn.
 
-Không có `noise.json` → dùng ngưỡng tạm **5,0 điểm cho mọi nhóm**, và in cảnh báo ở mỗi
+Không có `bench/noise.json` → dùng ngưỡng tạm **5,0 điểm cho mọi nhóm**, và in cảnh báo ở mỗi
 lần chạy. Cảnh báo lặp lại là cố ý: chỗ thiếu phải hiện ra chứ không lặng lẽ trôi.
 
 Phân loại mỗi nhóm chỉ số:
@@ -287,9 +311,13 @@ tháng là người đọc chính, ngang với Claude.
 
 ### 8.5. ID xuyên suốt
 
-Cùng một chuỗi `EXP-004-chunk-window` xuất hiện ở: nhánh git, tên file kết quả
-(`--exp` chèn vào `run_id`), file sổ, dòng bảng, và commit message. Không có sợi chỉ này
-thì sáu tháng sau việc đặt tên chẳng để làm gì.
+Cùng một chuỗi `EXP-004-chunk-window` xuất hiện ở: nhánh git, trường `exp` trong file kết
+quả, file sổ, dòng bảng, và commit message. Không có sợi chỉ này thì sáu tháng sau việc
+đặt tên chẳng để làm gì.
+
+`--exp` ghi hai trường vào JSON kết quả: `exp` (ID) và `baseline` (file mốc, mục 6.2).
+Trường thứ hai làm chuỗi thí nghiệm hiện lên trong **dữ liệu** chứ không chỉ trong bảng
+markdown — đọc ngược `baseline` là dựng lại được đúng đường đi của các thay đổi được giữ.
 
 ## 9. Nhánh chưa có mốc
 
@@ -328,7 +356,7 @@ Vì "sau" của lần này là "trước" của lần sau.
 | | Việc | Phụ thuộc |
 |---|---|---|
 | **M1** | `docs/experiments/README.md` + `docs/knowledge/` (khung rỗng) | — |
-| **M2** | `--exp`, `--gate`, `--noise-band` trong `run_bench.py` | — |
+| **M2** | tách `compare()` thành `diff()` + hàm in; thêm `--exp`, `--gate`, `--noise-band` | — |
 | **M3** | `SKILL.md` | M1, M2 |
 | **M4** | Chạy mốc + biên nhiễu (mục 9) | Docker bật |
 | **M5** | Ghi ngược `sweep_tmp.py` / `bench_chunk_model.py` thành EXP-001, EXP-002 | M1 |
