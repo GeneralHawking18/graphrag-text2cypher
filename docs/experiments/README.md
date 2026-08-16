@@ -1,0 +1,17 @@
+# Sổ thí nghiệm
+
+Mỗi lần cải tiến hệ thống là một thí nghiệm có tên, có số trước–sau, có kết luận.
+Thủ tục: [`.claude/skills/measured-improvement/SKILL.md`](../../.claude/skills/measured-improvement/SKILL.md) ·
+Đặc tả: [thiết kế](../superpowers/specs/2026-08-16-measured-improvement-design.md)
+
+**Cột `Commit` trống nghĩa là không giữ.** Chọn mốc cho thí nghiệm mới thì lấy file kết
+quả "sau" của thí nghiệm gần nhất **có** commit — không lấy file mới nhất theo thời gian,
+vì file mới nhất có thể thuộc một thí nghiệm vừa bị bỏ.
+
+| ID | Tên | Giả thuyết | Mức | Kết luận | Commit |
+|---|---|---|---|---|---|
+| [EXP-001](EXP-001-chunk-window.md) | chunk-window | cửa sổ lớn hơn giảm quan hệ mất ở biên | A | ⏳ đang dở, chưa có số ghi lại | — |
+
+**Mức A** — bằng chứng cục bộ, đo một tầng của pipeline.
+**Mức B** — bằng chứng hệ thống, chạy `bench/` đầy đủ. Đổi mặc định trong code chính thì
+bắt buộc mức B.
