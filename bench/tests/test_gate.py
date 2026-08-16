@@ -149,3 +149,44 @@ def test_build_result_doc_ghi_exp_va_baseline():
 
     assert d["exp"] == "EXP-004-chunk-window"
     assert d["baseline"] == "20260815-143022-graphrag-f808ce9.json"
+
+
+def test_main_ghi_file_gan_id_thi_nghiem(tmp_path, monkeypatch):
+    """Chạy trọn main() với adapter giả — phủ ĐƯỜNG GHI FILE, thứ mà --dry-run bỏ qua.
+
+    Test đơn vị cho build_result_doc() không chạm tới chỗ gọi nó, mà chỗ gọi mới là
+    nơi dễ gõ nhầm tên thuộc tính argparse.
+
+    Gọi asyncio.run() thẳng thay vì để pytest-asyncio lo: `asyncio_mode = "auto"` nằm
+    trong pyproject của chat-service, mà rootdir khi chạy bộ test này là gốc kho.
+    """
+    import asyncio
+    import json
+
+    import adapters
+
+    class GiaAdapter:
+        name = "graphrag"
+
+        async def ask(self, client, qid, question):
+            return adapters.Answer(text="MLflow", latency_ms=1, debug={"cypher": "MATCH (n) RETURN n"})
+
+    monkeypatch.setattr(run_bench, "RESULTS_DIR", tmp_path)
+    monkeypatch.setattr(run_bench.adapters, "build", lambda name: GiaAdapter())
+    monkeypatch.setattr(run_bench.sys, "argv", [
+        "run_bench.py", "--system", "graphrag",
+        "--exp", "EXP-004-chunk-window", "--baseline", "bench/results/moc.json",
+    ])
+
+    assert asyncio.run(run_bench.main()) == 0
+
+    files = list(tmp_path.glob("*.json"))
+    assert len(files) == 1
+    assert files[0].name.endswith("-EXP-004-chunk-window.json")
+
+    doc = json.loads(files[0].read_text(encoding="utf-8"))
+    assert doc["exp"] == "EXP-004-chunk-window"
+    assert doc["baseline"] == "moc.json"
+    # run_id giữ dạng <thời gian>-<hệ>-<sha>: ID thí nghiệm chỉ ở tên file
+    assert doc["run_id"].count("-") == 3
+    assert not doc["run_id"].endswith("chunk-window")
