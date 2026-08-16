@@ -51,6 +51,19 @@ ABSTAIN_MARKERS = [
     "không thể trả lời", "không có dữ liệu", "chưa có thông tin",
 ]
 
+# Bốn nhóm in theo thứ tự này ở mọi bảng. Nhãn tách khỏi khoá để đổi cách hiển thị
+# không phải đụng vào logic tính toán.
+GROUPS = [
+    ("single_hop", "Một bước"),
+    ("multi_hop", "Nhiều bước ★"),
+    ("overview", "Tổng quan"),
+    ("abstention", "Ngoài phạm vi"),
+]
+
+# Năm chỉ số mà gate xét. `answer_recall` là số tổng, nằm ở tầng khác trong JSON nên
+# `metric_pct` phải phân biệt — xem hàm đó.
+METRIC_KEYS = ["answer_recall"] + [k for k, _ in GROUPS]
+
 
 def norm(s: str) -> str:
     """Chuẩn hoá chuỗi trước khi so khớp.
@@ -165,31 +178,56 @@ def print_table(summary: dict[str, Any]) -> None:
     print(f"\nĐộ trễ: p50 {lat['p50']}ms · p95 {lat['p95']}ms · max {lat['max']}ms")
 
 
-def compare(a_path: Path, b_path: Path) -> None:
-    """So hai lần chạy và in chênh lệch."""
-    a, b = json.loads(a_path.read_text()), json.loads(b_path.read_text())
-    print(f"\n{a['run_id']}  →  {b['run_id']}\n")
-    print(f"{'chỉ số':<24}{'trước':>9}{'sau':>9}{'chênh':>9}")
-    print("─" * 51)
-    for key, label in [("single_hop", "Một bước"), ("multi_hop", "Nhiều bước ★"),
-                       ("overview", "Tổng quan"), ("abstention", "Ngoài phạm vi")]:
-        x, y = a["summary"][key]["pct"], b["summary"][key]["pct"]
-        d = y - x
-        print(f"{label:<24}{x:>8.1f}%{y:>8.1f}%{d:>+8.1f}")
-    x, y = a["summary"]["answer_recall"], b["summary"]["answer_recall"]
-    print("─" * 51)
-    print(f"{'ANSWER RECALL':<24}{x:>8.1f}%{y:>8.1f}%{y - x:>+8.1f}")
+def metric_pct(run: dict[str, Any], key: str) -> float:
+    """Lấy giá trị phần trăm của một chỉ số, bất kể nó nằm ở tầng nào trong JSON."""
+    s = run["summary"]
+    return float(s[key] if key == "answer_recall" else s[key]["pct"])
 
-    # Câu nào đổi trạng thái — quan trọng hơn con số tổng, vì nó chỉ ra CHỖ nào đổi
+
+def diff(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
+    """Chênh lệch giữa hai lần chạy. Thuần: nhận dict, trả dict, không in gì.
+
+    Tách khỏi phần in để `--compare` và `--gate` dùng chung một phép tính — hai chỗ
+    tính riêng thì sớm muộn cũng lệch nhau.
+    """
+    metrics = {
+        key: {
+            "before": metric_pct(a, key),
+            "after": metric_pct(b, key),
+            "delta": round(metric_pct(b, key) - metric_pct(a, key), 1),
+        }
+        for key in METRIC_KEYS
+    }
+
     pa = {r["id"]: r["passed"] for r in a["results"]}
     pb = {r["id"]: r["passed"] for r in b["results"]}
-    fixed = sorted(i for i in pb if pb[i] and not pa.get(i, False))
-    broke = sorted(i for i in pb if not pb[i] and pa.get(i, False))
-    if fixed:
-        print(f"\n✅ mới đạt ({len(fixed)}): {', '.join(fixed)}")
-    if broke:
-        print(f"❌ mới trượt ({len(broke)}): {', '.join(broke)}")
-    if not fixed and not broke:
+    return {
+        "before_run": a["run_id"],
+        "after_run": b["run_id"],
+        "metrics": metrics,
+        "fixed": sorted(i for i in pb if pb[i] and not pa.get(i, False)),
+        "broke": sorted(i for i in pb if not pb[i] and pa.get(i, False)),
+    }
+
+
+def print_diff(d: dict[str, Any]) -> None:
+    """In bảng chênh lệch giữa hai lần chạy."""
+    print(f"\n{d['before_run']}  →  {d['after_run']}\n")
+    print(f"{'chỉ số':<24}{'trước':>9}{'sau':>9}{'chênh':>9}")
+    print("─" * 51)
+    for key, label in GROUPS:
+        m = d["metrics"][key]
+        print(f"{label:<24}{m['before']:>8.1f}%{m['after']:>8.1f}%{m['delta']:>+8.1f}")
+    print("─" * 51)
+    m = d["metrics"]["answer_recall"]
+    print(f"{'ANSWER RECALL':<24}{m['before']:>8.1f}%{m['after']:>8.1f}%{m['delta']:>+8.1f}")
+
+    # Câu nào đổi trạng thái — quan trọng hơn con số tổng, vì nó chỉ ra CHỖ nào đổi
+    if d["fixed"]:
+        print(f"\n✅ mới đạt ({len(d['fixed'])}): {', '.join(d['fixed'])}")
+    if d["broke"]:
+        print(f"❌ mới trượt ({len(d['broke'])}): {', '.join(d['broke'])}")
+    if not d["fixed"] and not d["broke"]:
         print("\nKhông câu nào đổi trạng thái.")
 
 
@@ -256,7 +294,9 @@ async def main() -> int:
     args = ap.parse_args()
 
     if args.compare:
-        compare(Path(args.compare[0]), Path(args.compare[1]))
+        a = json.loads(Path(args.compare[0]).read_text(encoding="utf-8"))
+        b = json.loads(Path(args.compare[1]).read_text(encoding="utf-8"))
+        print_diff(diff(a, b))
         return 0
     if args.compare_systems:
         compare_systems([Path(p) for p in args.compare_systems])
