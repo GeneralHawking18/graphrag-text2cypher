@@ -128,3 +128,24 @@ def test_print_gate_canh_bao_khi_chua_do_nhieu(capsys):
     run_bench.print_gate(run_bench.diff(a, b), _band(5.0), True)
 
     assert "ngưỡng tạm" in capsys.readouterr().out
+
+
+def _doc(**kw):
+    return run_bench.build_result_doc(
+        run_id="20260816-100000-graphrag-aaaaaaa", system="graphrag",
+        questions_version=1, git="aaaaaaa", summary={}, results=[], **kw)
+
+
+def test_build_result_doc_khong_co_exp_thi_khong_them_khoa():
+    d = _doc()
+
+    assert "exp" not in d
+    assert "baseline" not in d
+    assert d["run_id"] == "20260816-100000-graphrag-aaaaaaa"
+
+
+def test_build_result_doc_ghi_exp_va_baseline():
+    d = _doc(exp="EXP-004-chunk-window", baseline="20260815-143022-graphrag-f808ce9.json")
+
+    assert d["exp"] == "EXP-004-chunk-window"
+    assert d["baseline"] == "20260815-143022-graphrag-f808ce9.json"

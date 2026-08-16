@@ -326,6 +326,37 @@ def print_gate(d: dict[str, Any], band: dict[str, float], dung_nguong_tam: bool)
     return kq
 
 
+def build_result_doc(
+    run_id: str,
+    system: str,
+    questions_version: int,
+    git: str,
+    summary: dict[str, Any],
+    results: list[dict[str, Any]],
+    exp: str | None = None,
+    baseline: str | None = None,
+) -> dict[str, Any]:
+    """Dựng tài liệu kết quả.
+
+    `baseline` trỏ tới file được dùng làm mốc. Không có nó thì chuỗi thí nghiệm chỉ tồn
+    tại trong bảng markdown — mà SHA trong `git` không cho biết thay đổi ấy còn nằm
+    trong HEAD hay đã bị hoàn nguyên.
+    """
+    doc: dict[str, Any] = {
+        "run_id": run_id,
+        "system": system,
+        "questions_version": questions_version,
+        "git": git,
+        "summary": summary,
+        "results": results,
+    }
+    if exp:
+        doc["exp"] = exp
+    if baseline:
+        doc["baseline"] = baseline
+    return doc
+
+
 def validate(questions: list[dict[str, Any]]) -> list[str]:
     """Kiểm bộ đề trước khi chạy. Đề sai thì mọi con số sau đó vô nghĩa."""
     errs, seen = [], set()
@@ -389,6 +420,10 @@ async def main() -> int:
                     help="đo biên nhiễu từ ≥3 lần chạy CÙNG cấu hình, ghi bench/noise.json")
     ap.add_argument("--gate", nargs=2, metavar=("TRƯỚC", "SAU"),
                     help="so hai lần chạy và phán quyết PASS/NEUTRAL/FAIL")
+    ap.add_argument("--exp", metavar="ID",
+                    help="ID thí nghiệm, dạng EXP-004-chunk-window; chèn vào tên file kết quả")
+    ap.add_argument("--baseline", metavar="FILE",
+                    help="file kết quả dùng làm mốc — chọn theo docs/experiments/README.md")
     ap.add_argument("--dry-run", action="store_true", help="chỉ kiểm bộ đề, không gọi API")
     args = ap.parse_args()
 
@@ -460,21 +495,28 @@ async def main() -> int:
     print_table(summary)
 
     RESULTS_DIR.mkdir(exist_ok=True)
+    # ID thí nghiệm vào TÊN FILE nhưng không vào `run_id`: `ls bench/results/` tự nói
+    # được nó chứa gì, mà `run_id` vẫn giữ dạng <thời gian>-<hệ>-<sha> tách được bằng
+    # dấu gạch. Nhét ID vào run_id thì phần tử cuối thành mảnh slug, không còn là SHA.
     run_id = f"{time.strftime('%Y%m%d-%H%M%S')}-{system.name}-{git_rev()}"
-    out = RESULTS_DIR / f"{run_id}.json"
-    out.write_text(json.dumps({
-        "run_id": run_id,
-        "system": system.name,
-        "questions_version": doc["meta"]["version"],
-        "git": git_rev(),
-        "summary": summary,
-        "results": [asdict(r) for r in results],
-    }, ensure_ascii=False, indent=2), encoding="utf-8")
+    out = RESULTS_DIR / (f"{run_id}-{args.exp}.json" if args.exp else f"{run_id}.json")
+    out.write_text(json.dumps(build_result_doc(
+        run_id=run_id,
+        system=system.name,
+        questions_version=doc["meta"]["version"],
+        git=git_rev(),
+        summary=summary,
+        results=[asdict(r) for r in results],
+        exp=args.exp,
+        baseline=Path(args.baseline).name if args.baseline else None,
+    ), ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"\nĐã ghi: {out}")
 
-    prev = sorted(RESULTS_DIR.glob("*.json"))
-    if len(prev) > 1:
-        print(f"So với lần trước:  uv run python bench/run_bench.py --compare {prev[-2]} {out}")
+    if args.exp and not args.baseline:
+        print("⚠️  Có --exp nhưng thiếu --baseline: kết quả này không gắn được vào chuỗi "
+              "thí nghiệm.")
+    if args.baseline:
+        print(f"Chạy gate:  uv run python bench/run_bench.py --gate {args.baseline} {out}")
     return 0
 
 
