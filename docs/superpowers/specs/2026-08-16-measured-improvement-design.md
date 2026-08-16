@@ -221,7 +221,7 @@ ràng buộc duy nhất là ghi sổ.
 ```markdown
 | ID | Tên | Giả thuyết | Mức | Kết luận | Commit |
 |---|---|---|---|---|---|
-| EXP-004 | chunk-window | cửa sổ 8000 giảm cạnh mồ côi | A | ❌ bỏ — hại câu một bước | — |
+| EXP-004 | chunk-window | cửa sổ 8000 giảm cạnh mồ côi | A→B | ❌ bỏ — hại câu một bước | — |
 | EXP-003 | alias-merge | chuẩn hoá tên tăng câu nhiều bước | B | ✅ giữ +6,2 | a1b2c3d |
 ```
 
@@ -233,19 +233,28 @@ tại không chứa thay đổi này, phục vụ quy tắc chọn mốc ở 6.2
 ```markdown
 # EXP-004 — chunk-window
 
-**Ngày:** 2026-08-16 · **Mức:** A (cục bộ) · **Nhánh:** `exp/004-chunk-window`
+**Ngày:** 2026-08-16 · **Mức:** A → B · **Nhánh:** `exp/004-chunk-window`
 
 **Giả thuyết:** cửa sổ 4000 làm đứt quan hệ ở biên; 8000 sẽ giảm tỉ lệ cạnh mồ côi.
 
 **Thay đổi:** `document_loader.py` — `chunk_size` 4000 → 8000.
 
-**Cách đo:** `bench_chunk_model.py`, một file, model `gemma-4-31b-it`.
+**Mức A** — `bench_chunk_model.py`, một file, model `gemma-4-31b-it`:
 
 | Chỉ số | Trước | Sau | Δ | Đọc |
 |---|---|---|---|---|
 | quan hệ tìm được | 47 | 51 | +4 | ✅ |
 | cạnh mồ côi | 12% | 9% | −3 | ✅ |
-| câu hỏi một bước | 66,7% | 58,3% | −8,4 | ❌ hồi quy |
+
+Mức A đẹp, nhưng thay đổi này sửa mặc định trong code chính nên bắt buộc xác nhận
+bằng mức B (mục 7).
+
+**Mức B** — `--gate 20260816-...-f808ce9.json 20260816-...-9d8e7f6.json`:
+
+| Chỉ số | Trước | Sau | Δ | Biên | Đọc |
+|---|---|---|---|---|---|
+| một bước | 66,7% | 58,3% | −8,4 | 4,2 | ❌ hồi quy |
+| nhiều bước | 41,7% | 43,1% | +1,4 | 3,5 | ⚠️ trong nhiễu |
 
 **Phán quyết:** FAIL — bỏ, giữ 4000.
 
