@@ -265,6 +265,34 @@ def load_noise(path: Path | None = None) -> tuple[dict[str, float], bool]:
     return {k: float(band.get(k, DEFAULT_BAND)) for k in METRIC_KEYS}, False
 
 
+# Ba trạng thái chứ không phải đạt/trượt: "không hỏng gì" khác hẳn "tốt lên", gộp lại
+# thì mọi thay đổi vô thưởng vô phạt đều được ghi công.
+EXIT_CODE = {"PASS": 0, "NEUTRAL": 1, "FAIL": 2}
+
+
+def classify(delta: float, band: float) -> str:
+    """Xếp một chênh lệch vào ba nhãn, lấy biên nhiễu làm mốc."""
+    if delta > band:
+        return "up"
+    if delta < -band:
+        return "down"
+    return "noise"
+
+
+def verdict(d: dict[str, Any], band: dict[str, float]) -> str:
+    """Phán quyết cho một lần so sánh.
+
+    FAIL nếu bất kỳ chỉ số nào hồi quy — kể cả khi chỉ số khác tăng mạnh. Đây chính là
+    ràng buộc "không câu nào ở single_hop mới trượt" của spec benchmark §8.4.
+    """
+    labels = [classify(d["metrics"][k]["delta"], band[k]) for k in METRIC_KEYS]
+    if "down" in labels:
+        return "FAIL"
+    if "up" in labels:
+        return "PASS"
+    return "NEUTRAL"
+
+
 def validate(questions: list[dict[str, Any]]) -> list[str]:
     """Kiểm bộ đề trước khi chạy. Đề sai thì mọi con số sau đó vô nghĩa."""
     errs, seen = [], set()

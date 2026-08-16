@@ -66,3 +66,43 @@ def test_load_noise_doc_duoc_file_da_do(tmp_path):
     assert band["single_hop"] == 4.2
     # khoá thiếu trong file rơi về ngưỡng tạm, không nổ
     assert band["multi_hop"] == run_bench.DEFAULT_BAND
+
+
+def test_classify_ba_nhan():
+    assert run_bench.classify(6.2, 2.1) == "up"
+    assert run_bench.classify(1.4, 3.5) == "noise"
+    assert run_bench.classify(-8.4, 4.2) == "down"
+    # đúng bằng biên vẫn là nhiễu — biên là ngưỡng phải VƯỢT
+    assert run_bench.classify(2.1, 2.1) == "noise"
+    assert run_bench.classify(-2.1, 2.1) == "noise"
+
+
+def _band(v: float = 2.0) -> dict[str, float]:
+    return {k: v for k in run_bench.METRIC_KEYS}
+
+
+def test_verdict_fail_khi_co_hoi_quy():
+    a = make_run(single=66.7, multi=41.7, recall=54.2)
+    b = make_run(single=58.3, multi=47.9, recall=53.1)
+
+    assert run_bench.verdict(run_bench.diff(a, b), _band()) == "FAIL"
+
+
+def test_verdict_pass_khi_co_tang_that_va_khong_hoi_quy():
+    a = make_run(single=66.7, multi=41.7, recall=54.2)
+    b = make_run(single=66.7, multi=47.9, recall=58.0)
+
+    assert run_bench.verdict(run_bench.diff(a, b), _band()) == "PASS"
+
+
+def test_verdict_neutral_khi_moi_thay_doi_deu_trong_nhieu():
+    a = make_run(single=66.7, multi=41.7, recall=54.2)
+    b = make_run(single=67.5, multi=42.9, recall=55.1)
+
+    assert run_bench.verdict(run_bench.diff(a, b), _band()) == "NEUTRAL"
+
+
+def test_exit_code_khop_voi_phan_quyet():
+    assert run_bench.EXIT_CODE["PASS"] == 0
+    assert run_bench.EXIT_CODE["NEUTRAL"] == 1
+    assert run_bench.EXIT_CODE["FAIL"] == 2
