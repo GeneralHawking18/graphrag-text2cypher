@@ -43,6 +43,13 @@ BENCH_DIR = Path(__file__).parent
 QUESTIONS = BENCH_DIR / "questions.yaml"
 RESULTS_DIR = BENCH_DIR / "results"
 
+# Ngoài RESULTS_DIR có chủ đích: runner glob("*.json") trên thư mục đó để tìm lần chạy
+# trước, để noise.json vào trong sẽ bị nhặt nhầm thành một kết quả chạy.
+NOISE_FILE = BENCH_DIR / "noise.json"
+
+# Ngưỡng dùng khi chưa đo nhiễu. Là số phỏng đoán — mọi lần dùng đều in cảnh báo.
+DEFAULT_BAND = 5.0
+
 # Các cách hệ có thể nói "tôi không biết". Danh sách đóng và khớp trên chuỗi đã chuẩn
 # hoá, nên thêm cách diễn đạt mới là việc sửa danh sách chứ không phải sửa thuật toán.
 ABSTAIN_MARKERS = [
@@ -231,6 +238,33 @@ def print_diff(d: dict[str, Any]) -> None:
         print("\nKhông câu nào đổi trạng thái.")
 
 
+def noise_band(runs: list[dict[str, Any]]) -> dict[str, float]:
+    """Biên dao động của hệ khi KHÔNG sửa gì: max − min qua các lần chạy.
+
+    Con số này quyết định mọi kết luận về sau — cải tiến nhỏ hơn biên là nhiễu, không
+    phải cải tiến (spec benchmark §5.6).
+    """
+    return {
+        key: round(max(metric_pct(r, key) for r in runs)
+                   - min(metric_pct(r, key) for r in runs), 1)
+        for key in METRIC_KEYS
+    }
+
+
+def load_noise(path: Path | None = None) -> tuple[dict[str, float], bool]:
+    """Đọc biên nhiễu đã đo.
+
+    Returns:
+        (biên theo từng chỉ số, có đang dùng ngưỡng tạm không)
+    """
+    path = path or NOISE_FILE
+    if not path.exists():
+        return {k: DEFAULT_BAND for k in METRIC_KEYS}, True
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    band = doc.get("band", {})
+    return {k: float(band.get(k, DEFAULT_BAND)) for k in METRIC_KEYS}, False
+
+
 def validate(questions: list[dict[str, Any]]) -> list[str]:
     """Kiểm bộ đề trước khi chạy. Đề sai thì mọi con số sau đó vô nghĩa."""
     errs, seen = [], set()
@@ -290,6 +324,8 @@ async def main() -> int:
     ap.add_argument("--compare", nargs=2, metavar=("A", "B"), help="so hai lần chạy CÙNG hệ thống")
     ap.add_argument("--compare-systems", nargs="+", metavar="FILE",
                     help="xếp nhiều hệ thống cạnh nhau; đặt mốc đối chứng lên đầu")
+    ap.add_argument("--noise-band", nargs="+", metavar="FILE",
+                    help="đo biên nhiễu từ ≥3 lần chạy CÙNG cấu hình, ghi bench/noise.json")
     ap.add_argument("--dry-run", action="store_true", help="chỉ kiểm bộ đề, không gọi API")
     args = ap.parse_args()
 
@@ -300,6 +336,23 @@ async def main() -> int:
         return 0
     if args.compare_systems:
         compare_systems([Path(p) for p in args.compare_systems])
+        return 0
+    if args.noise_band:
+        if len(args.noise_band) < 3:
+            print("Cần ít nhất 3 lần chạy để đo biên nhiễu.")
+            return 1
+        runs = [json.loads(Path(p).read_text(encoding="utf-8")) for p in args.noise_band]
+        band = noise_band(runs)
+        NOISE_FILE.write_text(json.dumps({
+            "measured_at": time.strftime("%Y-%m-%d"),
+            "git": git_rev(),
+            "runs": len(runs),
+            "band": band,
+        }, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"\nBiên nhiễu qua {len(runs)} lần chạy:")
+        for key, label in [("answer_recall", "ANSWER RECALL"), *GROUPS]:
+            print(f"  {label:<24}±{band[key]:>5.1f}")
+        print(f"\nĐã ghi: {NOISE_FILE}")
         return 0
 
     doc = yaml.safe_load(QUESTIONS.read_text(encoding="utf-8"))
