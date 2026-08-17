@@ -11,7 +11,7 @@ Cấu hình trong các ca dưới đây lấy thẳng từ ví dụ chủ đạo
 """
 import unicodedata
 
-from bench_chunk_model import canonical_key, evaluate_resolution
+from bench_chunk_model import cache_defect, canonical_key, evaluate_resolution
 
 
 def _cache(nodes, edges):
@@ -147,3 +147,41 @@ def test_khong_co_canh_nao_thi_khong_chia_cho_khong():
 
     assert rep["edges_extracted"] == 0
     assert rep["dropped_edges_exact_pct"] == 0.0
+
+
+def test_cache_lanh_thi_khong_co_khiem_khuyet():
+    c = _cache(nodes=["A"], edges=[])
+    c.update({"chunks": 3, "failed_chunks": 0})
+
+    assert cache_defect(c) == ""
+
+
+def test_cache_thung_bi_tu_choi():
+    """Chunk hỏng làm phép đo sai theo đúng hướng mình đang muốn tin — nguy nhất.
+
+    Ca thật: `gemini-3.6-flash` hết hạn mức free tier (20 lượt/ngày) giữa lượt trích,
+    39/115 chunk hỏng. Node khai báo trong 39 chunk đó biến mất khỏi tập đối chiếu, nên
+    cạnh lành trỏ tới chúng bị đếm thành cạnh rơi — tức cache thủng SẼ "xác nhận" giả
+    thuyết cạnh-rơi mà thí nghiệm này đang kiểm.
+    """
+    c = _cache(nodes=["A"], edges=[])
+    c.update({"chunks": 115, "failed_chunks": 39})
+
+    loi = cache_defect(c)
+    assert "39/115" in loi
+    assert "không chấm" in loi
+
+
+def test_chunk_hong_bien_canh_lanh_thanh_canh_roi():
+    """Chứng minh bằng số vì sao chốt trên là bắt buộc, không phải cẩn thận thừa."""
+    day_du = evaluate_resolution(_cache(
+        nodes=["Ray", "Kubernetes"],
+        edges=[("Ray", "Kubernetes", "RUNS_ON")],
+    ))
+    thung = evaluate_resolution(_cache(   # chunk khai báo `Kubernetes` đã hỏng
+        nodes=["Ray"],
+        edges=[("Ray", "Kubernetes", "RUNS_ON")],
+    ))
+
+    assert day_du["dropped_edges_exact"] == 0
+    assert thung["dropped_edges_exact"] == 1     # cạnh y hệt, kết luận ngược hẳn

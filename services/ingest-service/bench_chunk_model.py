@@ -61,6 +61,9 @@ DOC = os.environ.get(
 MODEL = os.environ.get("BENCH_MODEL", "google_genai:gemma-4-31b-it")
 CORPUS = os.environ.get("CORPUS_PATH", "~/workspaces/study/mlops/docs/course")
 
+# Số chunk hỏng liên tiếp đủ để kết luận là hết hạn mức chứ không phải lỗi lẻ.
+_MAX_CONSECUTIVE_FAILURES = 5
+
 CLOSED_VOCAB = {
     "USES", "PART_OF", "BUILT_ON", "PROVIDES", "CREATED_BY", "USED_FOR", "SUPPORTS",
     "REQUIRES", "INTEGRATES_WITH", "ALTERNATIVE_TO", "IS_A", "MEASURES", "PRODUCES",
@@ -282,12 +285,30 @@ async def run_extract(corpus: str, model: str, out: str) -> None:
 
     # Tuần tự, đúng như `extract_knowledge_node`. Chạy song song sẽ nhanh hơn nhưng dễ
     # chạm hạn mức, và một chunk hỏng vì hạn mức làm sai luôn con số cần đo.
+    #
+    # Cầu dao: hết hạn mức thì mọi chunk còn lại đều hỏng, nên chạy tiếp chỉ tốn thời
+    # gian để sinh ra một cache thủng. Đo thật: `gemini-3.6-flash` free tier cho 20
+    # lượt/ngày, lượt trích 115 chunk hỏng từ chunk 21 và chạy thêm 35 chunk vô ích
+    # trước khi bị dừng tay.
+    consecutive_failures = 0
     for i, chunk in enumerate(chunks):
         try:
             g = await extractor.extract(chunk)
+            consecutive_failures = 0
         except Exception as e:
             failed += 1
+            consecutive_failures += 1
             print(f"  chunk {i + 1}/{len(chunks)} LỖI: {e}", file=sys.stderr)
+            if consecutive_failures >= _MAX_CONSECUTIVE_FAILURES:
+                print(
+                    f"\nDỪNG: {consecutive_failures} chunk hỏng liên tiếp — gần như chắc "
+                    f"chắn là hết hạn mức, không phải lỗi của từng chunk.\n"
+                    f"Đã trích {i + 1 - failed}/{len(chunks)} chunk. Cache vẫn được ghi "
+                    f"để xem hình dạng dữ liệu, nhưng `--resolve` sẽ TỪ CHỐI chấm nó.",
+                    file=sys.stderr,
+                )
+                failed += len(chunks) - i - 1
+                break
             continue
         for n in g.nodes:
             nodes.append({"id": n.id, "type": n.type, "chunk": i,
@@ -314,6 +335,36 @@ async def run_extract(corpus: str, model: str, out: str) -> None:
     _write(out, doc)
     print(f"\n{len(nodes)} node, {len(edges)} cạnh, {failed} chunk lỗi, "
           f"{doc['seconds']}s -> {out}")
+
+
+def cache_defect(cache: Dict[str, Any]) -> str:
+    """Lý do một cache không được phép đưa vào sổ thí nghiệm, rỗng nếu nó lành.
+
+    Chunk lỗi không chỉ làm mất cạnh của chính nó — nó rút luôn phần khai báo node của
+    nó khỏi tập đối chiếu, nên những cạnh HOÀN TOÀN LÀNH ở chunk khác bỗng bị đếm thành
+    cạnh rơi. Con số sai theo hướng nguy hiểm nhất: nó khẳng định có vấn đề ở đúng chỗ
+    không có vấn đề gì, và khẳng định đó lại trùng khớp với giả thuyết đang muốn tin.
+
+    Ca thật đã gặp: `gemini-3.6-flash` hết hạn mức free tier (20 lượt/ngày) giữa chừng,
+    39/115 chunk hỏng. Không có chốt này thì cache đó vẫn chấm ra một bảng số đẹp đẽ và
+    đi thẳng vào sổ.
+
+    Args:
+        cache (Dict[str, Any]): Tài liệu do `run_extract` ghi ra.
+
+    Returns:
+        str: Thông điệp lỗi, hoặc chuỗi rỗng nếu cache dùng được.
+    """
+    failed = cache.get("failed_chunks", 0)
+    if not failed:
+        return ""
+    return (
+        f"cache thủng {failed}/{cache.get('chunks', '?')} chunk — không chấm.\n"
+        "Chunk lỗi rút luôn phần khai báo node của nó khỏi tập đối chiếu, nên cạnh "
+        "lành ở chunk khác sẽ bị đếm nhầm thành cạnh rơi.\n"
+        "Chạy lại lượt trích, hoặc --force-partial nếu chỉ cần xem hình dạng dữ liệu "
+        "(con số KHÔNG được đưa vào sổ thí nghiệm)."
+    )
 
 
 def evaluate_resolution(cache: Dict[str, Any]) -> Dict[str, Any]:
@@ -467,12 +518,20 @@ async def main() -> None:
     ap.add_argument("--corpus", default=CORPUS, help="thư mục tài liệu cho --extract")
     ap.add_argument("--model", default=settings.LLM_MODEL, help="model cho --extract")
     ap.add_argument("--out", metavar="FILE", help="file JSON để ghi kết quả")
+    ap.add_argument("--force-partial", action="store_true",
+                    help="chấm cả cache có chunk lỗi — chỉ để xem hình dạng dữ liệu")
     args = ap.parse_args()
 
     if args.resolve:
         with open(args.resolve, encoding="utf-8") as f:
             cache = json.load(f)
+        loi = cache_defect(cache)
+        if loi and not args.force_partial:
+            ap.error(loi)
         rep = evaluate_resolution(cache)
+        if loi:
+            rep["cache_thủng"] = cache.get("failed_chunks", 0)
+            print(f"⚠️  {loi}\n")
         print_resolution(rep)
         if args.out:
             _write(args.out, {
