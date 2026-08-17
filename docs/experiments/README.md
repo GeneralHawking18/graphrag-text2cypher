@@ -11,6 +11,7 @@ vì file mới nhất có thể thuộc một thí nghiệm vừa bị bỏ.
 | ID | Tên | Giả thuyết | Mức | Kết luận | Commit |
 |---|---|---|---|---|---|
 | [EXP-001](EXP-001-chunk-window.md) | chunk-window | cửa sổ lớn hơn giảm quan hệ mất ở biên | A | ⏳ đang dở, chưa có số ghi lại | — |
+| [EXP-002](EXP-002-entity-id-exact-match.md) | entity-id-exact-match | cạnh rơi im lặng vì đầu mút không khớp id chính xác | A | ❌ SAI — 0/492 cạnh rơi trên HEAD. Nhưng đo được 17 nhóm id phân mảnh (I1), là vấn đề khác | — |
 
 **Mức A** — bằng chứng cục bộ, đo một tầng của pipeline.
 **Mức B** — bằng chứng hệ thống, chạy `bench/` đầy đủ. Đổi mặc định trong code chính thì

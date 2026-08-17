@@ -7,4 +7,7 @@ Mỗi bài học một file, viết văn xuôi ngắn có lý do — người đ
 tháng, ngang với Claude. Kết bằng dòng **Áp dụng:** nói rõ lần sau làm gì khác đi, và
 dòng **Từ:** trỏ về thí nghiệm sinh ra nó.
 
-_Chưa có bài học nào._
+- [Đo sai chỗ thì sửa nhầm chỗ](do-sai-cho-thi-sua-nham-cho.md) — chỉ số có sẵn đo đầu ra
+  của tầng trích xuất, còn cạnh rơi hay không thì tầng ghi quyết định.
+- [Dữ liệu đo bị thủng thì nó xác nhận giả thuyết của bạn](cache-thung-xac-nhan-gia-thuyet.md)
+  — lô hỏng làm phép đo sai **có hướng**, và hướng đó luôn là hướng bạn muốn tin.
