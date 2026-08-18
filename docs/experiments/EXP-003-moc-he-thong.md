@@ -19,6 +19,24 @@ Cả hai lượt trên code HEAD, cùng bộ đề v1 40 câu, cùng cách chấ
 - Ingest bằng `flash-lite`, **không** bằng `gemini-3.6-flash` như compose mặc định:
   model đó chỉ 20 lượt/ngày trên free tier, không nạp nổi 115 chunk. Hệ được đo là
   *GraphRAG nạp bằng flash-lite*.
+- Cả hai hệ **trả lời** bằng `flash-lite` (`chat-service` và `NoRetrievalAdapter` đã
+  kiểm là cùng model), nên chênh lệch không lẫn hiệu ứng model.
+
+Lệnh tái lập đúng — biến model chỉ đặt trong shell, **không** nằm trong `.env`, nên
+`docker compose up -d` trơn sẽ quay về `gemini-3.6-flash` và đụng tường 20 lượt/ngày ở
+chunk 21:
+
+```bash
+docker compose build ingest-service chat-service      # BẮT BUỘC, xem bài học image cũ
+INGEST_LLM_MODEL=google_genai:gemini-3.5-flash-lite docker compose up -d
+docker compose exec -T neo4j cypher-shell -u "$NEO4J_USERNAME" -p "$NEO4J_PASSWORD" \
+    "MATCH (n) DETACH DELETE n;"
+curl -X POST localhost:8001/api/kg/ingest -H 'Content-Type: application/json' \
+     -d '{"source_path":"/app/corpus"}'
+set -a && source .env && set +a && export CHAT_SERVICE_PORT=8002
+uv run --project services/chat-service python bench/run_bench.py --system no_retrieval
+uv run --project services/chat-service python bench/run_bench.py --system graphrag
+```
 
 ## Kết quả
 
@@ -35,7 +53,18 @@ Cả hai lượt trên code HEAD, cùng bộ đề v1 40 câu, cùng cách chấ
 Chỗ GraphRAG thắng là thật: nó **không bịa câu nào** và từ chối đúng 10/10 câu ngoài
 phạm vi. Nó trung thực, chỉ là không tìm được.
 
-Ghi chú: 1/40 câu (`S11`) lỗi tầng vận chuyển, tính là trượt. Dưới ngưỡng dừng.
+### Đọc bảng này nặng nhẹ khác nhau
+
+**Không có biên nhiễu.** Chưa chạy ba lượt cùng cấu hình nên chưa biết hệ dao động bao
+nhiêu; ngưỡng tạm của gate là 5,0. Với 12 câu mỗi nhóm, **một câu = 8,3 điểm**. Nên:
+
+- **−25,0 ở nhiều bước = 3 câu.** Rộng gấp ba ngưỡng tạm, gần như chắc chắn thật.
+- **−8,3 ở một bước = đúng 1 câu**, và câu đó là `S11` — lỗi tầng vận chuyển, không phải
+  lỗi retrieval. Tính lạc quan nhất thì một bước là 3/12 = 25,0%, tức **hoà** với
+  `no_retrieval` chứ không hồi quy. Đừng dẫn con số −8,3 như một phát hiện.
+
+Hai kết luận chịu được sức nặng: **nhiều bước hồi quy lớn**, và **từ chối/không bịa
+thắng lớn**. Phần còn lại của bảng là một-câu-một-điểm.
 
 ## Nút thắt nằm ở truy vấn, không ở ingest
 
