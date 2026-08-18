@@ -12,6 +12,7 @@ vì file mới nhất có thể thuộc một thí nghiệm vừa bị bỏ.
 |---|---|---|---|---|---|
 | [EXP-001](EXP-001-chunk-window.md) | chunk-window | cửa sổ lớn hơn giảm quan hệ mất ở biên | A | ⏳ đang dở, chưa có số ghi lại | — |
 | [EXP-002](EXP-002-entity-id-exact-match.md) | entity-id-exact-match | cạnh rơi im lặng vì đầu mút không khớp id chính xác | A | ❌ SAI — 0/492 cạnh rơi trên HEAD. Nhưng đo được 17 nhóm id phân mảnh (I1), là vấn đề khác | — |
+| [EXP-003](EXP-003-moc-he-thong.md) | mốc hệ thống | graph giúp trả lời tốt hơn LLM trần, rõ nhất ở câu nhiều bước | B | ❌ SAI — GraphRAG 29,2% so với 45,8%; nhiều bước −25,0. Thắng ở chỗ không bịa (0% so với 40%) | `e1c2ae1` |
 
 **Mức A** — bằng chứng cục bộ, đo một tầng của pipeline.
 **Mức B** — bằng chứng hệ thống, chạy `bench/` đầy đủ. Đổi mặc định trong code chính thì

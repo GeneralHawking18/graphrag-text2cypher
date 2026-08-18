@@ -11,3 +11,5 @@ dòng **Từ:** trỏ về thí nghiệm sinh ra nó.
   của tầng trích xuất, còn cạnh rơi hay không thì tầng ghi quyết định.
 - [Dữ liệu đo bị thủng thì nó xác nhận giả thuyết của bạn](cache-thung-xac-nhan-gia-thuyet.md)
   — lô hỏng làm phép đo sai **có hướng**, và hướng đó luôn là hướng bạn muốn tin.
+- [`docker compose up` không phải là code HEAD](image-cu-khong-bao-loi.md) — image cũ
+  chạy im lặng; hai đường đo độc lập là thứ bắt được nó.
