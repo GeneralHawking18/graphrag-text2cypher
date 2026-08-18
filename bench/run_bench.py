@@ -491,8 +491,28 @@ async def main() -> int:
             mark = "✓" if passed else "✗"
             print(f"  {mark} [{i:>2}/{len(questions)}] {q['id']:<5} {reason}")
 
+    # Lượt đo không kết nối được hệ thì KHÔNG phải điểm 0 — nó là không có số đo.
+    # Adapter đã đánh dấu `__ERROR__` nhưng trước đây không ai đọc, nên một lượt hỏng
+    # hoàn toàn vẫn in ra "ANSWER RECALL 0.0%" và ghi thẳng vào bench/results/. Đã xảy
+    # ra thật: adapter trỏ cổng 8012 còn compose xuất bản 8002, cả 40 câu đều
+    # ConnectError, bảng vẫn ra 0,0% kèm "Tỉ lệ bịa 100%" như một phát hiện.
+    #
+    # Một câu hỏng (timeout lẻ) thì vẫn cho qua, đúng chủ ý của adapter. Hỏng hàng loạt
+    # thì dừng, vì đó là lỗi hạ tầng chứ không phải chất lượng hệ thống.
+    errored = [r for r in results if r.answer.startswith("__ERROR__")]
+    if len(errored) >= max(1, len(questions) // 5):
+        print(f"\nKHÔNG GHI KẾT QUẢ: {len(errored)}/{len(questions)} câu lỗi tầng vận "
+              f"chuyển — đây là hỏng hạ tầng, không phải điểm số.")
+        print(f"  Lỗi đầu tiên: {errored[0].answer[:200]}")
+        print(f"  Kiểm: hệ đang chạy chưa, và CHAT_SERVICE_PORT có khớp cổng compose "
+              f"xuất bản không (`docker compose ps`).")
+        return 2
+
     summary = summarize(results)
     print_table(summary)
+    if errored:
+        print(f"\n⚠️  {len(errored)}/{len(questions)} câu lỗi tầng vận chuyển, "
+              f"đã tính là trượt.")
 
     RESULTS_DIR.mkdir(exist_ok=True)
     # ID thí nghiệm vào TÊN FILE nhưng không vào `run_id`: `ls bench/results/` tự nói

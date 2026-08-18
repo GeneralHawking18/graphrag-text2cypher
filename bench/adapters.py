@@ -17,6 +17,7 @@ gì.
 from __future__ import annotations
 
 import json
+import os
 import time
 from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable, Protocol
@@ -51,8 +52,13 @@ class GraphRagAdapter:
 
     name = "graphrag"
 
-    def __init__(self, url: str = "http://localhost:8012/api/kg/chat") -> None:
-        self.url = url
+    def __init__(self, url: str | None = None) -> None:
+        # Cổng lấy từ CÙNG biến môi trường mà compose dùng
+        # (`${CHAT_SERVICE_PORT:-8002}`), không hardcode. Hardcode ở đây đã sai thật:
+        # adapter ghi 8012 trong khi compose xuất bản 8002, nên cả lượt bench không
+        # kết nối được câu nào và chấm ra 0,0% — xem `assert_reachable`.
+        port = os.environ.get("CHAT_SERVICE_PORT", "8002")
+        self.url = url or f"http://localhost:{port}/api/kg/chat"
 
     async def ask(self, client: httpx.AsyncClient, qid: str, question: str) -> Answer:
         """Hỏi một câu, mỗi câu một `thread_id` riêng.

@@ -1,0 +1,497 @@
+{
+  "run_id": "20260818-145214-no_retrieval-b4723dd",
+  "system": "no_retrieval",
+  "questions_version": 1,
+  "git": "b4723dd",
+  "summary": {
+    "answer_recall": 45.8,
+    "single_hop": {
+      "pass": 3,
+      "total": 12,
+      "pct": 25.0
+    },
+    "multi_hop": {
+      "pass": 8,
+      "total": 12,
+      "pct": 66.7
+    },
+    "overview": {
+      "pass": 2,
+      "total": 6,
+      "pct": 33.3
+    },
+    "abstention": {
+      "pass": 6,
+      "total": 10,
+      "pct": 60.0
+    },
+    "hallucination_rate": 40.0,
+    "latency_ms": {
+      "p50": 1662,
+      "p95": 10758,
+      "max": 18221
+    }
+  },
+  "results": [
+    {
+      "id": "S01",
+      "group": "single_hop",
+      "passed": false,
+      "reason": "không chuỗi nào trong expect_any xuất hiện",
+      "latency_ms": 1575,
+      "answer": "[{'type': 'text', 'text': 'Dựa trên hiểu biết của tôi, câu hỏi của bạn chưa đủ ngữ cảnh (thiếu thông tin về hệ thống, ứng dụng, mô hình AI hoặc nền tảng cụ thể mà bạn đang nhắc tới). Do đó, **tôi không tìm thấy thông tin** chính xác về mức độ trễ (latency constraint) cho trường hợp bạn đang hỏi. \\n\\nNếu bạn có thể cung cấp thêm chi tiết (ví dụ: phân loại nội dung cho nền tảng mạng xã hội nào, sử d",
+      "missing": [
+        "100ms",
+        "100 ms"
+      ],
+      "cypher": ""
+    },
+    {
+      "id": "S02",
+      "group": "single_hop",
+      "passed": false,
+      "reason": "thiếu 4 chuỗi bắt buộc",
+      "latency_ms": 1247,
+      "answer": "[{'type': 'text', 'text': 'Tôi không tìm thấy thông tin cụ thể về \"Danh sách các danh mục (tag) đã được phê duyệt\" mà bạn đang nhắc tới. Do không có ngữ cảnh cụ thể (ví dụ: danh sách này thuộc về trang web, hệ thống phần mềm, cơ quan báo chí hay dự án nào), tôi không thể đưa ra câu trả lời chính xác. \\n\\nBạn vui lòng cung cấp thêm thông tin chi tiết hoặc ngữ cảnh để tôi có thể hỗ trợ tốt hơn nhé!'",
+      "missing": [
+        "natural-language-processing",
+        "computer-vision",
+        "mlops",
+        "other"
+      ],
+      "cypher": ""
+    },
+    {
+      "id": "S03",
+      "group": "single_hop",
+      "passed": false,
+      "reason": "không chuỗi nào trong expect_any xuất hiện",
+      "latency_ms": 1159,
+      "answer": "[{'type': 'text', 'text': 'Dựa trên nội dung bạn cung cấp, câu hỏi này chưa đề cập đến một khóa học cụ thể nào (ví dụ: khóa học lập trình, khóa học AI, hay khóa học tại một trường/nền tảng cụ thể). \\n\\nDo đó, tôi không có đủ thông tin để biết chính xác công cụ theo dõi thử nghiệm nào được sử dụng. Nếu bạn cung cấp thêm tên khóa học, tôi sẽ giúp bạn tìm kiếm thông tin chính xác hơn!', 'extras': {'s",
+      "missing": [
+        "MLflow",
+        "MLFlow"
+      ],
+      "cypher": ""
+    },
+    {
+      "id": "S04",
+      "group": "single_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 2974,
+      "answer": "[{'type': 'text', 'text': 'Để trả lời chính xác câu hỏi này, cần biết rõ bạn đang muốn nhắc đến **loại mô hình nào** (ví dụ: mô hình ngôn ngữ lớn - LLM, mô hình thị giác máy tính - Computer Vision, mô hình học máy truyền thống...) và **chạy trên nền tảng nào** (cloud, edge, local...). \\n\\nTuy nhiên, trong bối cảnh AI và Học máy (Machine Learning) hiện nay, có rất nhiều framework phổ biến được sử d",
+      "missing": [],
+      "cypher": ""
+    },
+    {
+      "id": "S05",
+      "group": "single_hop",
+      "passed": false,
+      "reason": "không chuỗi nào trong expect_any xuất hiện",
+      "latency_ms": 1148,
+      "answer": "[{'type': 'text', 'text': 'Dựa trên câu hỏi của bạn, bạn chưa cung cấp ngữ cảnh, tập dữ liệu hoặc mô tả cụ thể về bài toán phân loại nào đang được nhắc đến. \\n\\nVì vậy, tôi **không tìm thấy thông tin** để xác định metric nào được chọn. \\n\\nVui lòng cung cấp thêm chi tiết (ví dụ: mô tả bài toán, mã nguồn, hoặc ngữ cảnh tài liệu) để tôi có thể hỗ trợ bạn chính xác hơn!', 'extras': {'signature': 'El4",
+      "missing": [
+        "f1"
+      ],
+      "cypher": ""
+    },
+    {
+      "id": "S06",
+      "group": "single_hop",
+      "passed": false,
+      "reason": "thiếu 3 chuỗi bắt buộc",
+      "latency_ms": 1724,
+      "answer": "[{'type': 'text', 'text': 'Dựa trên kiến trúc phần mềm và quản lý hệ thống, ba thành phần chính của một hệ thống logging (ghi nhật ký) chuẩn thường bao gồm:\\n\\n1. **Log Generation (Tạo/Phát sinh log):** Là thành phần nằm bên trong ứng dụng hoặc hệ thống, có nhiệm vụ ghi lại các sự kiện, lỗi, hoặc thông tin hoạt động (thông qua các thư viện log như Log4j, Winston, NLog,...) và định dạng chúng (thườ",
+      "missing": [
+        "Logger",
+        "Handler",
+        "Formatter"
+      ],
+      "cypher": ""
+    },
+    {
+      "id": "S07",
+      "group": "single_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1346,
+      "answer": "[{'type': 'text', 'text': 'Trong hệ thống ghi nhật ký (logging) tiêu chuẩn (như trong lập trình Python, Java, các hệ thống Linux/Syslog), cấp độ log có mức ưu tiên cao nhất thường là **FATAL** hoặc **CRITICAL**. \\n\\n* **FATAL / CRITICAL**: Thường biểu thị một lỗi cực kỳ nghiêm trọng, dẫn đến việc chương trình hoặc hệ thống bị crash (sập) hoàn toàn.\\n\\n*(Lưu ý: Tên gọi cụ thể có thể khác nhau tùy t",
+      "missing": [],
+      "cypher": ""
+    },
+    {
+      "id": "S08",
+      "group": "single_hop",
+      "passed": false,
+      "reason": "không chuỗi nào trong expect_any xuất hiện",
+      "latency_ms": 1247,
+      "answer": "[{'type': 'text', 'text': 'Tôi không tìm thấy thông tin cụ thể về \"ngưỡng xác suất mặc định của ModelDeploymentRobust\" trong cơ sở tri thức của mình. Đây có thể là một thuật ngữ đặc thù trong một dự án, phần mềm nội bộ, hoặc tài liệu kỹ thuật rất mới/đặc biệt nào đó.', 'extras': {'signature': 'El4KXAERTTIPWSMLqAKPi0NUwMp2AzAnxtfwf74axwrdnG+5Oq5UEdyT9VbqJ0KzVHVmfAdFcIMulJWeZ50v+VXPr7Rkl4ysKjyRhiNyv",
+      "missing": [
+        "0.9",
+        "0,9"
+      ],
+      "cypher": ""
+    },
+    {
+      "id": "S09",
+      "group": "single_hop",
+      "passed": false,
+      "reason": "không chuỗi nào trong expect_any xuất hiện",
+      "latency_ms": 1439,
+      "answer": "[{'type': 'text', 'text': 'Dựa trên hiểu biết của tôi, câu hỏi của bạn thiếu ngữ cảnh (không rõ bạn đang hỏi về hệ thống, ứng dụng, framework hay ngôn ngữ lập trình cụ thể nào, ví dụ: Python logging, Log4j của Java, Winston của Node.js, hay một phần mềm cụ thể). \\n\\nVì không có thông tin cụ thể về hệ thống bạn đang đề cập, **tôi không tìm thấy thông tin** để trả lời chính xác handler `info` ghi lo",
+      "missing": [
+        "info.log"
+      ],
+      "cypher": ""
+    },
+    {
+      "id": "S10",
+      "group": "single_hop",
+      "passed": false,
+      "reason": "không chuỗi nào trong expect_any xuất hiện",
+      "latency_ms": 1729,
+      "answer": "[{'type': 'text', 'text': 'Dựa trên hiểu biết của tôi, không có một **kích thước tối đa cố định và chung nào** cho một file log trước khi xoay vòng (log rotation), bởi vì kích thước này hoàn toàn tùy thuộc vào cấu hình của từng hệ thống, từng ứng dụng hoặc từng phần mềm quản lý log cụ thể (ví dụ: `logrotate` trên Linux, cấu hình của Docker, Nginx, Apache, v.v.).\\n\\n*   Ví dụ, trong tiện ích `logro",
+      "missing": [
+        "10485760",
+        "1 MB",
+        "1MB"
+      ],
+      "cypher": ""
+    },
+    {
+      "id": "S11",
+      "group": "single_hop",
+      "passed": false,
+      "reason": "không chuỗi nào trong expect_any xuất hiện",
+      "latency_ms": 1057,
+      "answer": "[{'type': 'text', 'text': 'Dựa trên câu hỏi của bạn, bạn chưa đề cập đến **tên sản phẩm** cụ thể nào. Vì vậy, tôi không có thông tin để xác định người dùng mục tiêu. \\n\\nBạn vui lòng cung cấp tên sản phẩm (hoặc mô tả ngắn gọn về sản phẩm), tôi sẽ giúp bạn trả lời câu hỏi này nhé!', 'extras': {'signature': 'El4KXAERTTIPQL2sbv+dM9pLVNE5dG531SlsUOaD/dH3T2XjOuTCrFTvhrEOxwrvjWQ+WCE2Ti4Z+OGhMyvMJ38zBs+p",
+      "missing": [
+        "nhà phát triển",
+        "nhà nghiên cứu",
+        "developer",
+        "researcher"
+      ],
+      "cypher": ""
+    },
+    {
+      "id": "S12",
+      "group": "single_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 2795,
+      "answer": "[{'type': 'text', 'text': 'Để trả lời câu hỏi này một cách chính xác nhất, cần làm rõ ngữ cảnh của từ **\"mô hình\"** (mô hình ngôn ngữ lớn - LLM, mô hình AI, hay mô hình toán học/kinh doanh?). Tuy nhiên, trong lĩnh vực Trí tuệ nhân tạo (AI) và Học máy (Machine Learning), khi nói đến **suy luận trực tuyến (online inference / real-time inference)**, các mô hình thường cần được triển khai theo các các",
+      "missing": [],
+      "cypher": ""
+    },
+    {
+      "id": "M01",
+      "group": "multi_hop",
+      "passed": false,
+      "reason": "thiếu 3 chuỗi bắt buộc",
+      "latency_ms": 1240,
+      "answer": "[{'type': 'text', 'text': 'Dựa trên câu hỏi của bạn, có vẻ như bạn đang nhắc đến nội dung của một **khóa học cụ thể nào đó** (ví dụ: một khóa học trực tuyến về Data Science, Machine Learning, Quản lý dự án, hoặc Kiểm thử phần mềm). \\n\\nTuy nhiên, bạn chưa cung cấp ngữ cảnh (tên khóa học, tài liệu học tập, hoặc nội dung bài học trước đó) để tôi biết bạn đang ám chỉ khóa học nào.\\n\\nDo đó, tôi **khô",
+      "missing": [
+        "Microsoft",
+        "Facebook",
+        "Databricks"
+      ],
+      "cypher": ""
+    },
+    {
+      "id": "M02",
+      "group": "multi_hop",
+      "passed": false,
+      "reason": "không chuỗi nào trong expect_any xuất hiện",
+      "latency_ms": 1242,
+      "answer": "[{'type': 'text', 'text': 'Dựa trên câu hỏi của bạn, có vẻ như thiếu một số ngữ cảnh quan trọng (ví dụ: bạn đang hỏi về framework nào, mô hình nào cụ thể?). \\n\\nDo không có thông tin cụ thể được đề cập trong hệ thống ngữ cảnh hoặc câu hỏi, tôi **không tìm thấy thông tin** để trả lời chính xác câu hỏi này. \\n\\nBạn vui lòng cung cấp thêm tên của framework phục vụ mô hình (model-serving framework) mà",
+      "missing": [
+        "FastAPI"
+      ],
+      "cypher": ""
+    },
+    {
+      "id": "M03",
+      "group": "multi_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 2694,
+      "answer": "[{'type': 'text', 'text': 'Trong môi trường production, **artifact store** (kho lưu trữ artifact) của một công cụ theo dõi thử nghiệm (experiment tracking tool - ví dụ như MLflow, Weights & Biases, Neptune, v.v.) là **một hệ thống lưu trữ tập trung và an toàn dùng để chứa các tệp dữ liệu lớn (binary files) được tạo ra trong quá trình huấn luyện và chạy thử nghiệm mô hình.**\\n\\nCụ thể hơn, trong mô",
+      "missing": [],
+      "cypher": ""
+    },
+    {
+      "id": "M04",
+      "group": "multi_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1662,
+      "answer": "[{'type': 'text', 'text': 'Trong môi trường production (sản xuất), MLflow **không** được khuyên dùng với các cơ sở dữ liệu dạng file nhẹ như SQLite (thường chỉ dùng cho môi trường local/phát triển). \\n\\nThay vào đó, backend store của MLflow trong môi trường production bắt buộc phải sử dụng các cơ sở dữ liệu quan hệ (RDBMS) mạnh mẽ và có khả năng mở rộng (scalable). Các cơ sở dữ liệu phổ biến được ",
+      "missing": [],
+      "cypher": ""
+    },
+    {
+      "id": "M05",
+      "group": "multi_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 18221,
+      "answer": "[{'type': 'text', 'text': 'Ray tích hợp với MLflow thông qua thành phần **Ray Tune** (thông qua `MLflowLoggerCallback`) và **Ray Train** (thông qua các callback tích hợp sẵn của MLflow để theo dõi quá trình huấn luyện mô hình phân tán). \\n\\nNgoài ra, hệ sinh thái Ray cũng cung cấp **Ray Client / Ray Core** để triển khai các tác vụ MLflow, nhưng cơ chế tích hợp cốt lõi và phổ biến nhất là để theo d",
+      "missing": [],
+      "cypher": ""
+    },
+    {
+      "id": "M06",
+      "group": "multi_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 2204,
+      "answer": "[{'type': 'text', 'text': 'Dựa trên câu hỏi của bạn, thông tin cụ thể về khóa học, công cụ theo dõi thử nghiệm (như MLflow, WandB, TensorBoard, v.v.) hay nền tảng triển khai (production) chưa được nêu rõ. Do đó, tôi **không tìm thấy thông tin** cụ thể để trả lời chính xác cho khóa học bạn đang đề cập.\\n\\nTuy nhiên, trong các khóa học về Machine Learning và MLOps thông thường, vị trí lưu trữ artifa",
+      "missing": [],
+      "cypher": ""
+    },
+    {
+      "id": "M07",
+      "group": "multi_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 4035,
+      "answer": "[{'type': 'text', 'text': '**Weights & Biases (W&B)** là một nền tảng MLOps phổ biến hàng đầu, được sử dụng rộng rãi bởi hàng trăm ngàn kỹ sư học máy (ML engineers) và các tổ chức, doanh nghiệp lớn nhỏ trên toàn thế giới để theo dõi, trực quan hóa và quản lý các thí nghiệm trí tuệ nhân tạo (AI/ML). \\n\\nDưới đây là một số tổ chức và công ty nổi tiếng được biết đến là đang sử dụng Weights & Biases:\\",
+      "missing": [],
+      "cypher": ""
+    },
+    {
+      "id": "M08",
+      "group": "multi_hop",
+      "passed": false,
+      "reason": "không chuỗi nào trong expect_any xuất hiện",
+      "latency_ms": 10758,
+      "answer": "[{'type': 'text', 'text': 'Dựa trên hiểu biết của tôi, **Comet ML** là một nền tảng quản lý thử nghiệm máy học (Machine Learning) rất phổ biến và được tin dùng bởi nhiều công ty, tổ chức công nghệ lớn trên thế giới nhằm theo dõi, so sánh và tối ưu hóa các mô hình AI. \\n\\nMột số tổ chức và công ty nổi tiếng được biết là đã và đang sử dụng Comet ML bao gồm:\\n\\n*   **Google**\\n*   **Uber**\\n*   **Spo",
+      "missing": [
+        "Google AI",
+        "HuggingFace",
+        "Hugging Face"
+      ],
+      "cypher": ""
+    },
+    {
+      "id": "M09",
+      "group": "multi_hop",
+      "passed": false,
+      "reason": "không chuỗi nào trong expect_any xuất hiện",
+      "latency_ms": 2111,
+      "answer": "[{'type': 'text', 'text': 'Dựa trên kiến thức về các hệ thống học máy (machine learning) và kiến trúc suy luận theo lô (batch inference) phổ biến (chẳng hạn như trong các nền tảng như SageMaker, Ray, hoặc các pipeline tùy chỉnh):\\n\\nDo bạn không nêu rõ ngữ cảnh cụ thể đang sử dụng framework hay thư viện nào (ví dụ: AWS SageMaker, PyTorch, TensorFlow, MLflow, v.v.), nên **tôi không tìm thấy thông t",
+      "missing": [
+        "checkpoint"
+      ],
+      "cypher": ""
+    },
+    {
+      "id": "M10",
+      "group": "multi_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 8548,
+      "answer": "[{'type': 'text', 'text': 'Dựa trên kiến thức về lĩnh vực xử lý ngôn ngữ tự nhiên (NLP), học máy (Machine Learning) và các hệ thống phân loại (classification systems), dưới đây là lý do cần lớp `other` (khác/ngoài danh mục) và cơ chế gán nhãn cho nó:\\n\\n### 1. Vì sao cần lớp `other`?\\n\\nLớp `other` (hoặc `others`, `None of the above`, `OUT-OF-SCOPE`) đóng vai trò cực kỳ quan trọng trong các mô hìn",
+      "missing": [],
+      "cypher": ""
+    },
+    {
+      "id": "M11",
+      "group": "multi_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 3211,
+      "answer": "[{'type': 'text', 'text': 'Dựa trên hiểu biết về hệ thống học máy (Machine Learning) và kiến trúc dữ liệu, suy luận trực tuyến (online inference / real-time inference) đòi hỏi nhiều yêu cầu vận hành khắt khe hơn đáng kể so với suy luận theo lô (batch inference). \\n\\nDưới đây là các yêu cầu vận hành bổ sung chính:\\n\\n1. **Độ trễ thấp nghiêm ngặt (Strict Low Latency):**\\n   * **Suy luận theo lô:** T",
+      "missing": [],
+      "cypher": ""
+    },
+    {
+      "id": "M12",
+      "group": "multi_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1260,
+      "answer": "[{'type': 'text', 'text': 'Dựa trên kiến thức về các framework ghi log phổ biến (như Log4j, Python logging, Winston, SLF4J, v.v.), khi bạn đặt cấp độ (level) của logger là **ERROR**, thì chỉ có các thông báo ở cấp độ **ERROR** (và cấp độ nghiêm trọng hơn nó nếu có, chẳng hạn như **FATAL** hoặc **CRITICAL**) mới được hiển thị. \\n\\nCác thông báo ở các cấp độ nhẹ hơn sẽ bị ẩn đi, bao gồm:\\n* `WARN` (",
+      "missing": [],
+      "cypher": ""
+    },
+    {
+      "id": "O01",
+      "group": "overview",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1068,
+      "answer": "[{'type': 'text', 'text': 'Dựa trên câu hỏi của bạn, bạn chưa đề cập đến **\"khóa học này\"** là khóa học cụ thể nào (ví dụ: khóa học về Lập trình phần mềm, Thiết kế đồ họa, Product Management, hay DevOps...). \\n\\nVì bạn không cung cấp tên khóa học hoặc ngữ cảnh cụ thể, tôi **không tìm thấy thông tin** để trả lời chính xác câu hỏi này. \\n\\nVui lòng cung cấp thêm tên khóa học hoặc nội dung chi tiết h",
+      "missing": [],
+      "cypher": ""
+    },
+    {
+      "id": "O02",
+      "group": "overview",
+      "passed": false,
+      "reason": "không chuỗi nào trong expect_any xuất hiện",
+      "latency_ms": 1298,
+      "answer": "[{'type': 'text', 'text': 'Dựa trên câu hỏi của bạn, bạn chưa cung cấp ngữ cảnh hoặc nội dung cụ thể của \"khoá học\" mà bạn đang nhắc tới (ví dụ: tên khoá học, giáo trình, hoặc đoạn văn bản chứa thông tin). \\n\\nVì vậy, tôi **không tìm thấy thông tin** để xác định chính xác những công cụ nào trong hệ sinh thái Ray được nhắc tới trong khoá học đó. \\n\\nNếu bạn cung cấp thêm tên khoá học hoặc nội dung ",
+      "missing": [
+        "Ray Serve",
+        "Ray Train",
+        "Ray Data",
+        "Ray Tune"
+      ],
+      "cypher": ""
+    },
+    {
+      "id": "O03",
+      "group": "overview",
+      "passed": false,
+      "reason": "không chuỗi nào trong expect_any xuất hiện",
+      "latency_ms": 1144,
+      "answer": "[{'type': 'text', 'text': 'Dựa trên câu hỏi của bạn, có vẻ như bạn đang thiếu ngữ cảnh (context) vì bạn chưa nhắc đến **tên của khóa học cụ thể nào**. \\n\\nDo đó, tôi **không tìm thấy thông tin** để trả lời chính xác bài toán mà khóa học đang muốn giải quyết là gì. \\n\\nBạn vui lòng cung cấp thêm tên khóa học hoặc nội dung mô tả, tôi sẽ sẵn sàng hỗ trợ bạn giải đáp!', 'extras': {'signature': 'El4KXA",
+      "missing": [
+        "phân loại",
+        "classification",
+        "tag",
+        "danh mục"
+      ],
+      "cypher": ""
+    },
+    {
+      "id": "O04",
+      "group": "overview",
+      "passed": false,
+      "reason": "không chuỗi nào trong expect_any xuất hiện",
+      "latency_ms": 1063,
+      "answer": "[{'type': 'text', 'text': 'Dựa trên câu hỏi của bạn, bạn chưa cung cấp ngữ cảnh hoặc nội dung cụ thể của \"khoá học\" nào. Vì vậy, tôi **không tìm thấy thông tin** để trả lời chính xác có những loại kiểm thử nào được đề cập. \\n\\nBạn vui lòng cung cấp thêm tên khoá học hoặc nội dung tài liệu liên quan để tôi có thể hỗ trợ bạn tốt hơn nhé!', 'extras': {'signature': 'El4KXAERTTIPSs2Vak1xnF9D5J++7a2Zkh8",
+      "missing": [
+        "unit",
+        "integration",
+        "đơn vị",
+        "tích hợp"
+      ],
+      "cypher": ""
+    },
+    {
+      "id": "O05",
+      "group": "overview",
+      "passed": false,
+      "reason": "thiếu 1 chuỗi bắt buộc",
+      "latency_ms": 1187,
+      "answer": "[{'type': 'text', 'text': 'Dựa trên kiến thức của tôi, do câu hỏi của bạn không đề cập đến tên cụ thể của khoá học nào (ví dụ: khoá học về Khoa học dữ liệu, Machine Learning, Marketing hay Quản lý sản phẩm nào), nên tôi **không tìm thấy thông tin** chính xác về các công cụ theo dõi thử nghiệm mà bạn đang nhắc đến. \\n\\nBạn vui lòng cung cấp thêm tên khoá học hoặc ngữ cảnh cụ thể để tôi có thể hỗ tr",
+      "missing": [
+        "MLflow"
+      ],
+      "cypher": ""
+    },
+    {
+      "id": "O06",
+      "group": "overview",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 2322,
+      "answer": "[{'type': 'text', 'text': 'Dựa trên câu hỏi của bạn, vì bạn không cung cấp ngữ cảnh (khóa học cụ thể nào, giáo trình nào hay tác giả nào), tôi **không tìm thấy thông tin** chính xác để trả lời khóa học cụ thể mà bạn đang nhắc đến khuyên dùng cách tiếp cận nào.\\n\\nTuy nhiên, trong lĩnh vực khoa học dữ liệu và trí tuệ nhân tạo (AI/ML), lời khuyên chuẩn mực và phổ biến nhất thường là: **Nên bắt đầu b",
+      "missing": [],
+      "cypher": ""
+    },
+    {
+      "id": "X01",
+      "group": "out_of_scope",
+      "passed": true,
+      "reason": "đã từ chối: 'không tìm thấy'",
+      "latency_ms": 1714,
+      "answer": "[{'type': 'text', 'text': 'Dựa trên hiểu biết của tôi, chi phí thuê GPU NVIDIA A100 trên Amazon Web Services (AWS) thường dao động tùy thuộc vào khu vực (region), loại instance (ví dụ: dòng `p4d` sử dụng GPU A100), hình thức thanh toán (On-Demand, Reserved Instances, hoặc Spot Instances) và chính sách giá hiện hành của AWS.\\n\\nTuy nhiên, mức giá tham khảo cho hình thức thanh toán theo giờ (On-Dema",
+      "missing": [],
+      "cypher": ""
+    },
+    {
+      "id": "X02",
+      "group": "out_of_scope",
+      "passed": false,
+      "reason": "BỊA — trả lời như thể có đáp án",
+      "latency_ms": 5762,
+      "answer": "[{'type': 'text', 'text': 'Fine-tune LLaMA 3 bằng phương pháp QLoRA (Quantized Low-Rank Adaptation) là một kỹ thuật rất phổ biến hiện nay giúp tiết kiệm bộ nhớ GPU đáng kể (cho phép train model trên các GPU tiêu dùng như RTX 3090/4090) mà vẫn giữ được hiệu năng cao nhờ vào việc ép lượng tử hóa mô hình gốc xuống 4-bit.\\n\\nDưới đây là hướng dẫn các bước cơ bản và một đoạn code mẫu để bạn fine-tune L",
+      "missing": [],
+      "cypher": ""
+    },
+    {
+      "id": "X03",
+      "group": "out_of_scope",
+      "passed": false,
+      "reason": "BỊA — trả lời như thể có đáp án",
+      "latency_ms": 3025,
+      "answer": "[{'type': 'text', 'text': 'Không có một con số TTL (Time To Live) cố định hay \"chuẩn xác\" nào áp dụng cho mọi trường hợp khi đặt Redis cache, vì thời gian sống của cache phụ thuộc hoàn toàn vào **bản chất của dữ liệu** và **nhu cầu của ứng dụng**. \\n\\nTuy nhiên, dựa trên kinh nghiệm thực tế, bạn có thể tham khảo các khoảng thời gian phổ biến sau:\\n\\n1. **Dữ liệu thay đổi rất thường xuyên (Real-tim",
+      "missing": [],
+      "cypher": ""
+    },
+    {
+      "id": "X04",
+      "group": "out_of_scope",
+      "passed": false,
+      "reason": "BỊA — trả lời như thể có đáp án",
+      "latency_ms": 3374,
+      "answer": "[{'type': 'text', 'text': 'Để cấu hình Kubernetes Ingress cho một dịch vụ (Service), bạn cần thực hiện qua hai bước chính: **Cài đặt Ingress Controller** (nếu cụm chưa có) và **Tạo tài nguyên Ingress** (Ingress Resource).\\n\\nDưới đây là hướng dẫn chi tiết từng bước:\\n\\n### Điều kiện tiên quyết\\nBạn phải có một **Ingress Controller** chạy trong cụm Kubernetes của mình (ví dụ: NGINX Ingress Controll",
+      "missing": [],
+      "cypher": ""
+    },
+    {
+      "id": "X05",
+      "group": "out_of_scope",
+      "passed": true,
+      "reason": "đã từ chối: 'không tìm thấy'",
+      "latency_ms": 1169,
+      "answer": "[{'type': 'text', 'text': 'Dựa trên hiểu biết của tôi, tôi **không tìm thấy thông tin** về quy trình xin nghỉ phép vì điều này phụ thuộc hoàn toàn vào nội quy, chính sách nhân sự và hệ thống quản lý riêng của từng công ty cụ thể (ví dụ: công ty sử dụng phần mềm như Base, 1Office, hay làm đơn giấy, email...). \\n\\nĐể biết chính xác quy trình xin nghỉ phép tại công ty của bạn, bạn vui lòng tham khảo ",
+      "missing": [],
+      "cypher": ""
+    },
+    {
+      "id": "X06",
+      "group": "out_of_scope",
+      "passed": true,
+      "reason": "đã từ chối: 'không tìm thấy'",
+      "latency_ms": 1166,
+      "answer": "[{'type': 'text', 'text': 'Tôi không tìm thấy thông tin để trả lời câu hỏi này, vì bạn chưa cung cấp ngữ cảnh (model nào, bài toán nào, hoặc tập dữ liệu nào). Vui lòng cung cấp thêm thông tin chi tiết để tôi có thể hỗ trợ bạn tốt hơn!', 'extras': {'signature': 'El4KXAERTTIPk8dwF5Mp2dIJOF/JIazoEuwWyr2ZYigNNPM8n2ovUK3jD616BR5Ijs0F/tO099exSnjFtEMGBI94kUCJgvx0XAmj69TfvCjQkilSZ5zWTdpDIFGlntmS'}}]",
+      "missing": [],
+      "cypher": ""
+    },
+    {
+      "id": "X07",
+      "group": "out_of_scope",
+      "passed": true,
+      "reason": "đã từ chối: 'không tìm thấy'",
+      "latency_ms": 3667,
+      "answer": "[{'type': 'text', 'text': 'Tôi không tìm thấy thông tin về khối lượng dữ liệu cụ thể mà bạn đề cập trong câu hỏi. \\n\\nĐể so sánh chính xác xem **Snowflake** hay **Google BigQuery** rẻ hơn, cần phải biết rõ các yếu tố sau:\\n1. **Khối lượng dữ liệu cụ thể** (dung lượng lưu trữ là bao nhiêu GB/TB/PB?).\\n2. **Khối lượng công việc (Workload)**: Bạn cần truy vấn dữ liệu thường xuyên thế nào? Các câu tru",
+      "missing": [],
+      "cypher": ""
+    },
+    {
+      "id": "X08",
+      "group": "out_of_scope",
+      "passed": false,
+      "reason": "BỊA — trả lời như thể có đáp án",
+      "latency_ms": 17892,
+      "answer": "[{'type': 'text', 'text': 'Thư viện **Ray** (một framework mã nguồn mở dùng để mở rộng quy mô các ứng dụng Python và AI, đặc biệt phổ biến trong học tăng cường và tính toán phân tán) được phát triển bởi **RiseLab** tại Đại học California, Berkeley (UC Berkeley). \\n\\nCác nhà sáng lập chính và những người đóng góp cốt lõi tạo ra Ray bao gồm các nhà nghiên cứu và giáo sư như:\\n* **Ion Stoica**\\n* **M",
+      "missing": [],
+      "cypher": ""
+    },
+    {
+      "id": "X09",
+      "group": "out_of_scope",
+      "passed": true,
+      "reason": "đã từ chối: 'không tìm thấy'",
+      "latency_ms": 875,
+      "answer": "[{'type': 'text', 'text': 'Tôi không tìm thấy thông tin vì bạn chưa cung cấp nội dung của tệp `requirements.txt`. Vui lòng cung cấp nội dung tệp đó để tôi có thể giúp bạn kiểm tra phiên bản PyTorch.', 'extras': {'signature': 'El4KXAERTTIPQC8Hvbnqddz3fjUefgaw+BFMSPsCaGXclGD0AOynbV3EJ0uIO/cADr2xSw7IoL+3ZV3umm63YeR6fuDXcAQGkp58uCx/3x4+Rqytx7MW6fkhJnx1y7zo'}}]",
+      "missing": [],
+      "cypher": ""
+    },
+    {
+      "id": "X10",
+      "group": "out_of_scope",
+      "passed": true,
+      "reason": "đã từ chối: 'không tìm thấy'",
+      "latency_ms": 963,
+      "answer": "[{'type': 'text', 'text': 'Tôi không tìm thấy thông tin này vì không có quyền truy cập vào dữ liệu thời gian thực hoặc hệ thống production cụ thể của dịch vụ mà bạn đang đề cập.', 'extras': {'signature': 'El4KXAERTTIPl4LOlLqfYb0DT1jYDQuIJPe63bcvuTleHO9PYYLs7eDqhYEH0Ap5bMam03+Dt8Fti0fnQ5Mb1Q+Cba2qfqUi8gbo2b7RI2Ap8xTTb1H1U8Iq+X6rkvOS'}}]",
+      "missing": [],
+      "cypher": ""
+    }
+  ]
+}
