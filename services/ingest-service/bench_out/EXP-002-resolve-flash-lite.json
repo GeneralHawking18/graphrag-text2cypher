@@ -1,0 +1,134 @@
+{
+  "exp": "EXP-002-entity-id-exact-match",
+  "nguồn": "bench_out/EXP-002-extract-flash-lite.json",
+  "corpus_fingerprint": "dac3af119225bca7",
+  "model": "google_genai:gemini-3.5-flash-lite",
+  "chunking": {
+    "size": 6000,
+    "min_size": 1500,
+    "overlap": 200
+  },
+  "chunks": 115,
+  "failed_chunks": 0,
+  "edges_extracted": 492,
+  "unique_raw_ids": 527,
+  "unique_canonical_keys": 510,
+  "dropped_edges_exact": 0,
+  "dropped_edges_exact_pct": 0.0,
+  "dropped_edges_canonical": 0,
+  "dropped_edges_canonical_pct": 0.0,
+  "recoverable_by_canonical": 0,
+  "recoverable_by_canonical_pct": 0.0,
+  "canonical_groups": 17,
+  "merged_by_canonical": 17,
+  "blocked_code_identifier": 0,
+  "plural_candidates": 7,
+  "relation_types": 14,
+  "off_vocab_relations": 0,
+  "chi_tiết": {
+    "nhóm_gộp": {
+      "dbt": [
+        "Dbt",
+        "dbt"
+      ],
+      "flake8": [
+        "Flake8",
+        "flake8"
+      ],
+      "gpt35turbo0613": [
+        "GPT-3.5-Turbo-0613",
+        "Gpt-3.5-Turbo-0613"
+      ],
+      "gpt4": [
+        "GPT 4",
+        "GPT-4"
+      ],
+      "hyperopt": [
+        "HyperOpt",
+        "Hyperopt"
+      ],
+      "isort": [
+        "Isort",
+        "isort"
+      ],
+      "labeledprojectssql": [
+        "Labeled Projects Sql",
+        "Labeled_Projects.Sql"
+      ],
+      "modeldeployment": [
+        "Model Deployment",
+        "ModelDeployment"
+      ],
+      "monitoringml": [
+        "Monitoring-Ml",
+        "Monitoring-ml"
+      ],
+      "numpy": [
+        "NumPy",
+        "Numpy"
+      ],
+      "precommitconfigyaml": [
+        ".pre-commit-config.yaml",
+        "Pre-commit-config.yaml"
+      ],
+      "precommithooks": [
+        "Pre-Commit Hooks",
+        "Pre-commit Hooks"
+      ],
+      "pytest": [
+        "PyTest",
+        "Pytest"
+      ],
+      "schemayml": [
+        "Schema Yml",
+        "Schema.Yml"
+      ],
+      "scibert": [
+        "SciBert",
+        "Scibert"
+      ],
+      "snowflake": [
+        "SnowFlake",
+        "Snowflake"
+      ],
+      "tfidf": [
+        "TF-IDF",
+        "TfIdf"
+      ]
+    },
+    "nhóm_bị_chặn": {},
+    "ứng_viên_số_nhiều": [
+      [
+        "anyscalejob",
+        "anyscalejobs"
+      ],
+      [
+        "anyscaleservice",
+        "anyscaleservices"
+      ],
+      [
+        "datalake",
+        "datalakes"
+      ],
+      [
+        "featurestore",
+        "featurestores"
+      ],
+      [
+        "llm",
+        "llms"
+      ],
+      [
+        "slicingfunction",
+        "slicingfunctions"
+      ],
+      [
+        "transformer",
+        "transformers"
+      ]
+    ],
+    "cạnh_cứu_được": [],
+    "đầu_mút_bịa_nhiều_nhất": [],
+    "quan_hệ_ngoài_từ_vựng": {}
+  }
+}

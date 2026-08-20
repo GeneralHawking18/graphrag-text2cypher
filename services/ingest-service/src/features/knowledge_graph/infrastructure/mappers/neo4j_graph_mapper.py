@@ -8,17 +8,47 @@ from typing import Any, Dict, List, Tuple
 from src.features.knowledge_graph.domain.entities.graph_entity import KnowledgeGraphEntity
 from src.features.knowledge_graph.domain.exceptions import InvalidGraphLabelError
 
-_NODE_MERGE = """
-MERGE (n:`{label}` {{id: $id}})
-SET n += $properties
+# Mọi thực thể mang thêm label chung `Entity`, và `id` là DANH TÍNH duy nhất.
+#
+# Câu MERGE trước đây là `MERGE (n:`{label}` {id: $id})`, tức danh tính là CẶP
+# (label, id). Nhưng `_EDGE_MERGE` lại MATCH theo `id` một mình. Sự bất đối xứng
+# đó là một lỗi dữ liệu thật: tài liệu nguồn tả TensorFlow ở hai chunk, một lần
+# như "Technology" một lần như "Framework", nên graph có HAI node "TensorFlow",
+# và mỗi cạnh trỏ tới nó bị nhân đôi vì MATCH khớp cả hai.
+#
+# Sửa bằng cách chọn một khoá duy nhất: `id`. Label trở thành thứ CỘNG THÊM qua
+# `SET n:`{label}``, nên một thực thể được tả nhiều cách sẽ mang nhiều label trên
+# CÙNG một node — biểu diễn đúng của Neo4j, và trung thực hơn việc chọn bừa một
+# label thắng theo kiểu ghi-sau-đè-ghi-trước.
+#
+# `source_files` được GỘP chứ không ghi đè: cùng một thực thể xuất hiện trong nhiều
+# tài liệu, nên xuất xứ là một danh sách. `CASE` làm hai việc — bỏ qua khi nguồn
+# không xác định (tránh `[null]`), và không thêm lại phần tử đã có (nạp lại cùng
+# một file không nhân đôi danh sách).
+_SOURCE_FILES_MERGE = """
+SET {var}.source_files = CASE
+    WHEN $source_file IS NULL THEN {var}.source_files
+    WHEN $source_file IN coalesce({var}.source_files, []) THEN {var}.source_files
+    ELSE coalesce({var}.source_files, []) + $source_file
+END
 """
 
+_NODE_MERGE = """
+MERGE (n:Entity {{id: $id}})
+SET n += $properties
+""" + _SOURCE_FILES_MERGE.format(var="n") + """
+SET n:`{label}`
+"""
+
+# `:Entity` ở hai đầu mút không chỉ để nhất quán: nó có ràng buộc UNIQUE (xem
+# `Neo4jGraphRepository._connect`) nên Neo4j có index cho nó, còn MATCH không label
+# buộc quét toàn bộ node.
 _EDGE_MERGE = """
-MATCH (source {{id: $source_id}})
-MATCH (target {{id: $target_id}})
+MATCH (source:Entity {{id: $source_id}})
+MATCH (target:Entity {{id: $target_id}})
 MERGE (source)-[r:`{relation}`]->(target)
 SET r += $properties
-"""
+""" + _SOURCE_FILES_MERGE.format(var="r")
 
 # Label và relation type KHÔNG thể truyền qua tham số Cypher — Neo4j chỉ nhận
 # tham số cho giá trị, không cho định danh. Chúng buộc phải nội suy vào chuỗi.
@@ -72,7 +102,11 @@ class Neo4jGraphMapper:
         return [
             (
                 _NODE_MERGE.format(label=Neo4jGraphMapper.sanitize_label(node.type)),
-                {"id": node.id, "properties": node.properties},
+                {
+                    "id": node.id,
+                    "properties": node.properties,
+                    "source_file": node.source_file,
+                },
             )
             for node in graph.nodes
         ]
@@ -97,6 +131,7 @@ class Neo4jGraphMapper:
                     "source_id": edge.source_id,
                     "target_id": edge.target_id,
                     "properties": edge.properties,
+                    "source_file": edge.source_file,
                 },
             )
             for edge in graph.edges

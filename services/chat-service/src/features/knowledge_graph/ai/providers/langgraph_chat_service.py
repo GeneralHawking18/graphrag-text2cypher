@@ -5,6 +5,7 @@ from typing import AsyncIterator, List
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage
 from langgraph.checkpoint.mongodb import MongoDBSaver
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 
 from src.core.config import settings
 from src.core.logging import logger
@@ -17,6 +18,7 @@ from src.features.knowledge_graph.domain.entities.chat_event import (
     TokenEvent,
 )
 from src.features.knowledge_graph.domain.entities.chat_message import ChatMessage
+from src.features.knowledge_graph.domain.entities.cypher_query import CypherQuery
 from src.features.knowledge_graph.domain.exceptions import GraphQueryError
 from src.features.knowledge_graph.domain.interfaces.graph_question_answerer import (
     IGraphQuestionAnswerer,
@@ -27,6 +29,31 @@ from src.features.knowledge_graph.domain.interfaces.graph_schema_provider import
 from src.features.knowledge_graph.domain.interfaces.read_only_graph_query import (
     IReadOnlyGraphQuery,
 )
+
+# `cypher_query` trong `ChatGraphState` là `CypherQuery` — value object tự validate lúc
+# khởi tạo (xem `CypherQuery.__post_init__`), không phải `str`. Vì đây không phải một
+# trong các kiểu "an toàn" mà `JsonPlusSerializer` biết sẵn (`langchain_core.messages.*`,
+# dict/list/str/số, các kiểu nội bộ của `langgraph`, ...), mặc định permissive của nó
+# (`allowed_msgpack_modules=True`) vẫn cho phép giải mã `CypherQuery` từ checkpoint
+# nhưng in cảnh báo mỗi lần: "Deserializing unregistered type ... CypherQuery ... This
+# will be blocked in a future version." Quan sát thật trên log server khi chạy hội thoại
+# đa lượt qua Mongo. Bản `langgraph` tương lai sẽ CHẶN hẳn kiểu chưa khai báo này, lúc đó
+# hội thoại đa lượt vỡ vì không đọc lại được `cypher_query` từ checkpoint cũ.
+#
+# Khai `CypherQuery` vào allowlist tường minh thay vì bật `LANGGRAPH_STRICT_MSGPACK=true`:
+# bật cờ đó chuyển sang chế độ chỉ-cho-phép-`SAFE_MSGPACK_TYPES`, tức phải tự liệt kê lại
+# toàn bộ kiểu langchain/langgraph mà state đang dùng (`HumanMessage`, `AIMessage`, ...) —
+# rủi ro liệt kê thiếu, hội thoại đa lượt vỡ ngay khi thiếu một kiểu. Trong khi đó, mọi
+# kiểu nằm trong `SAFE_MSGPACK_TYPES` (đọc `langgraph.checkpoint.serde._msgpack`) LUÔN được
+# cho qua trước khi allowlist tường minh được xét (`_check_allowed` trong `jsonplus.py`),
+# nên chỉ cần khai thêm đúng một kiểu tự định nghĩa — `CypherQuery` — là đủ, không phải
+# liệt kê lại các kiểu đã an toàn sẵn.
+#
+# TUYỆT ĐỐI không đổi `cypher_query` sang `str` để né cảnh báo: kiểu `CypherQuery` là nơi
+# duy nhất đảm bảo không có câu lệnh ghi nào lọt xuống DB (validate ngay lúc khởi tạo, kể
+# cả khi đọc lại từ checkpoint — `EXT_CONSTRUCTOR_KW_ARGS` của `ormsgpack` tái tạo đối
+# tượng bằng `CypherQuery(**kwargs)`, tức chạy lại `__post_init__`).
+_CHECKPOINT_SERDE = JsonPlusSerializer(allowed_msgpack_modules=(CypherQuery,))
 
 
 class LangGraphChatService(IGraphQuestionAnswerer):
@@ -57,7 +84,9 @@ class LangGraphChatService(IGraphQuestionAnswerer):
         self._llm = llm
         self._schema_provider = schema_provider
         self._read_only_service = read_only_service
-        self._checkpointer_cm = MongoDBSaver.from_conn_string(settings.MONGODB_URI)
+        self._checkpointer_cm = MongoDBSaver.from_conn_string(
+            settings.MONGODB_URI, serde=_CHECKPOINT_SERDE
+        )
         self._checkpointer = None
         self._agent = None
         # Chỉ cần cho lần khởi tạo đầu tiên: bảo vệ đoạn có `await` (mở checkpointer trong

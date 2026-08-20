@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>GraphRAG — bản trực quan</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600&family=Lora:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --paper: #F0F1EC;
+            --card: #FAFAF7;
+            --ink: #171C22;
+            --ink-soft: #5A646E;
+            --ink-faint: #8A929A;
+            --rule: #D6D8D1;
+            --jade: #2E6F5E;
+            --jade-bg: #E4EFEA;
+            --indigo: #3B4B8C;
+            --indigo-bg: #E7E9F4;
+            --rust: #8C3A32;
+            --rust-bg: #F5E7E5;
+            --gold: #7A5C1E;
+            --gold-bg: #F2EBD9;
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        html {
+            scroll-behavior: smooth
+        }
+
+        @media (prefers-reduced-motion:reduce) {
+            html {
+                scroll-behavior: auto
+            }
+
+            * {
+                animation: none !important;
+                transition: none !important
+            }
+        }
+
+        body {
+            margin: 0;
+            background: var(--paper);
+            color: var(--ink);
+            font-family: "Be Vietnam Pro", system-ui, sans-serif;
+            font-weight: 300;
+            font-size: 16.5px;
+            line-height: 1.75;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .wrap {
+            max-width: themax;
+            max-width: 790px;
+            margin: 0 auto;
+            padding: 0 24px 120px
+        }
+
+        /* ---------- masthead ---------- */
+        header.mast {
+            padding: 72px 0 40px;
+            border-bottom: 1px solid var(--rule)
+        }
+
+        .eyebrow {
+            font-family: "IBM Plex Mono", monospace;
+            font-size: 12px;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+            color: var(--ink-faint);
+            margin: 0 0 18px
+        }
+
+        h1 {
+            font-family: "Lora", serif;
+            font-weight: 500;
+            font-size: clamp(30px, 5.6vw, 44px);
+            line-height: 1.18;
+            letter-spacing: -.015em;
+            margin: 0 0 18px
+        }
+
+        .dek {
+            font-family: "Lora", serif;
+            font-size: 18px;
+            line-height: 1.65;
+            color: var(--ink-soft);
+            margin: 0;
+            max-width: 62ch
+        }
+
+        /* ---------- global gloss toggle ---------- */
+        .tools {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: var(--paper);
+            border-bottom: 1px solid var(--rule);
+            margin-bottom: 8px
+        }
+
+        .tools-in {
+            max-width: 790px;
+            margin: 0 auto;
+            padding: 10px 24px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap
+        }
+
+        .tools-label {
+            font-family: "IBM Plex Mono", monospace;
+            font-size: 11.5px;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            color: var(--ink-faint)
+        }
+
+        button.sw {
+            font-family: "Be Vietnam Pro", sans-serif;
+            font-size: 14px;
+            font-weight: 400;
+            border: 1px solid var(--rule);
+            background: var(--card);
+            color: var(--ink);
+            padding: 6px 14px;
+            border-radius: 2px;
+            cursor: pointer;
+            transition: .15s
+        }
+
+        button.sw:hover {
+            border-color: var(--jade);
+            color: var(--jade)
+        }
+
+        button.sw[aria-pressed="true"] {
+            background: var(--jade);
+            border-color: var(--jade);
+            color: #fff
+        }
+
+        button.sw:focus-visible,
+        a:focus-visible,
+        .term:focus-visible {
+            outline: 2px solid var(--indigo);
+            outline-offset: 2px
+        }
+
+        /* ---------- the signature: term chips ---------- */
+        .term {
+            font-family: "IBM Plex Mono", monospace;
+            font-size: .88em;
+            font-weight: 500;
+            color: var(--indigo);
+            border-bottom: 1px dotted var(--indigo);
+            cursor: pointer;
+            background: none;
+            border-top: 0;
+            border-left: 0;
+            border-right: 0;
+            padding: 0;
+            white-space: nowrap;
+        }
+
+        .term::after {
+            content: " ↔ " attr(data-vi);
+            font-family: "Lora", serif;
+            font-style: italic;
+            font-weight: 400;
+            font-size: 1.02em;
+            color: var(--jade);
+            border-bottom: 0;
+            white-space: normal;
+            display: none;
+        }
+
+        .term.open::after,
+        body.glossed .term::after {
+            display: inline
+        }
+
+        /* ---------- structure ---------- */
+        section {
+            padding-top: 56px
+        }
+
+        .num {
+            font-family: "IBM Plex Mono", monospace;
+            font-size: 12px;
+            letter-spacing: .12em;
+            color: var(--ink-faint);
+            display: block;
+            margin-bottom: 8px
+        }
+
+        h2 {
+            font-family: "Lora", serif;
+            font-weight: 500;
+            font-size: 27px;
+            line-height: 1.3;
+            letter-spacing: -.01em;
+            margin: 0 0 6px
+        }
+
+        h3 {
+            font-family: "Be Vietnam Pro", sans-serif;
+            font-weight: 600;
+            font-size: 16px;
+            letter-spacing: .005em;
+            margin: 34px 0 10px
+        }
+
+        p {
+            margin: 0 0 16px;
+            max-width: 66ch
+        }
+
+        .lede {
+            font-family: "Lora", serif;
+            font-size: 17.5px;
+            color: var(--ink-soft);
+            margin: 0 0 26px;
+            max-width: 62ch
+        }
+
+        code {
+            font-family: "IBM Plex Mono", monospace;
+            font-size: .86em;
+            background: var(--gold-bg);
+            color: var(--gold);
+            padding: 1px 5px;
+            border-radius: 2px
+        }
+
+        strong {
+            font-weight: 600
+        }
+
+        hr {
+            border: 0;
+            border-top: 1px solid var(--rule);
+            margin: 56px 0 0
+        }
+
+        /* ---------- cards / callouts ---------- */
+        .card {
+            background: var(--card);
+            border: 1px solid var(--rule);
+            border-radius: 3px;
+            padding: 22px 24px;
+            margin: 24px 0
+        }
+
+        .card p:last-child {
+            margin-bottom: 0
+        }
+
+        .flag {
+            border-left: 3px solid var(--rust);
+            background: var(--rust-bg);
+            border-radius: 0;
+            padding: 18px 22px;
+            margin: 24px 0
+        }
+
+        .flag .ft {
+            font-family: "IBM Plex Mono", monospace;
+            font-size: 11.5px;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            color: var(--rust);
+            display: block;
+            margin-bottom: 8px
+        }
+
+        .flag p:last-child {
+            margin-bottom: 0
+        }
+
+        .note {
+            border-left: 3px solid var(--jade);
+            background: var(--jade-bg);
+            padding: 18px 22px;
+            margin: 24px 0
+        }
+
+        .note .ft {
+            font-family: "IBM Plex Mono", monospace;
+            font-size: 11.5px;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            color: var(--jade);
+            display: block;
+            margin-bottom: 8px
+        }
+
+        .note p:last-child {
+            margin-bottom: 0
+        }
+
+        /* ---------- tables ---------- */
+        .tw {
+            overflow-x: auto;
+            margin: 24px 0
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            font-size: 15px;
+            min-width: 460px
+        }
+
+        th {
+            font-family: "IBM Plex Mono", monospace;
+            font-size: 11.5px;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            color: var(--ink-faint);
+            font-weight: 400;
+            text-align: left;
+            padding: 0 14px 9px 0;
+            border-bottom: 1px solid var(--rule);
+            vertical-align: bottom
+        }
+
+        td {
+            padding: 12px 14px 12px 0;
+            border-bottom: 1px solid var(--rule);
+            vertical-align: top;
+            line-height: 1.6
+        }
+
+        tr:last-child td {
+            border-bottom: 0
+        }
+
+        .yes {
+            color: var(--jade);
+            font-weight: 500
+        }
+
+        .no {
+            color: var(--rust);
+            font-weight: 500
+        }
+
+        /* ---------- figures ---------- */
+        figure {
+            margin: 30px 0;
+            padding: 0
+        }
+
+        figure svg {
+            display: block;
+            width: 100%;
+            height: auto
+        }
+
+        pre {
+            background: #1B2028;
+            color: #E4E6E1;
+            border-radius: 3px;
+            padding: 18px 20px;
+            overflow-x: auto;
+            margin: 22px 0;
+            font-family: "IBM Plex Mono", monospace;
+            font-size: 13.5px;
+            line-height: 1.7;
+            font-weight: 400
+        }
+
+        pre code {
+            background: none;
+            color: inherit;
+            padding: 0;
+            font-size: inherit
+        }
+
+        pre .k {
+            color: #8FBFA8
+        }
+
+        pre .c {
+            color: #7E8791;
+            font-style: italic
+        }
+
+        pre .s {
+            color: #D9B872
+        }
+
+        figcaption {
+            font-family: "IBM Plex Mono", monospace;
+            font-size: 12px;
+            line-height: 1.6;
+            color: var(--ink-faint);
+            margin-top: 12px;
+            padding-left: 2px
+        }
+
+        /* ---------- pipeline steps ---------- */
+        .steps {
+            margin: 26px 0;
+            border-top: 1px solid var(--rule)
+        }
+
+        .step {
+            display: grid;
+            grid-template-columns: 38px 1fr;
+            gap: 16px;
+            padding: 18px 0;
+            border-bottom: 1px solid var(--rule);
+            align-items: start
+        }
+
+        .step .sn {
+            font-family: "IBM Plex Mono", monospace;
+            font-size: 13px;
+            color: var(--ink-faint);
+            padding-top: 2px
+        }
+
+        .step .st {
+            font-weight: 500;
+            margin: 0 0 4px
+        }
+
+        .step .sd {
+            margin: 0;
+            font-size: 15px;
+            color: var(--ink-soft);
+            line-height: 1.65
+        }
+
+        .step.hot .sn {
+            color: var(--rust);
+            font-weight: 500
+        }
+
+        .step.hot .st {
+            color: var(--rust)
+        }
+
+        /* ---------- glossary ---------- */
+        .gl {
+            border-top: 1px solid var(--rule);
+            margin-top: 24px
+        }
+
+        .gi {
+            display: grid;
+            grid-template-columns: 190px 1fr;
+            gap: 20px;
+            padding: 15px 0;
+            border-bottom: 1px solid var(--rule);
+            align-items: baseline
+        }
+
+        .gi dt {
+            font-family: "IBM Plex Mono", monospace;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--indigo)
+        }
+
+        .gi dd {
+            margin: 0;
+            font-size: 15.5px;
+            line-height: 1.65
+        }
+
+        .gi dd b {
+            font-family: "Lora", serif;
+            font-style: italic;
+            font-weight: 400;
+            color: var(--jade)
+        }
+
+        @media(max-width:600px) {
+            .gi {
+                grid-template-columns: 1fr;
+                gap: 4px
+            }
+
+            .wrap {
+                padding: 0 18px 90px
+            }
+
+            .tools-in {
+                padding: 10px 18px
+            }
+
+            body {
+                font-size: 16px
+            }
+        }
+
+        footer {
+            margin-top: 72px;
+            padding-top: 26px;
+            border-top: 1px solid var(--rule);
+            font-size: 14px;
+            color: var(--ink-faint);
+            max-width: 66ch
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="tools">
+        <div class="tools-in">
+            <span class="tools-label">Thuật ngữ</span>
+            <button class="sw" id="gtoggle" aria-pressed="false">Hiện tất cả nghĩa tiếng Việt</button>
+            <span class="tools-label" style="color:var(--ink-faint)">hoặc bấm từng từ gạch chân</span>
+        </div>
+    </div>
+
+    <div class="wrap">
+
+        <header class="mast">
+            <p class="eyebrow">Tài liệu nội bộ · bản trực quan</p>
+            <h1>Xây knowledge graph cho hệ hỏi đáp tài liệu</h1>
+            <p class="dek">Mọi thuật ngữ tiếng Anh trong tài liệu này đều bấm được để hiện nghĩa. Bấm nút phía trên để
+                mở hết cùng lúc.</p>
+        </header>
+
+        <!-- ============ 1 ============ -->
+        <section id="s1">
+            <span class="num">01 — Vấn đề</span>
+            <h2>Vì sao tìm kiếm hiện tại đôi khi chịu thua</h2>
+            <p class="lede">Hệ thống của bạn tìm đoạn văn <em>giống</em> câu hỏi. Nó bất lực khi câu trả lời nằm ở đoạn
+                văn <em>không giống</em> câu hỏi chút nào.</p>
+
+            <p>Giả sử kho tài liệu có ba đoạn rời rạc:</p>
+
+            <figure>
+                <svg viewBox="0 0 700 300" role="img"
+                    aria-label="Ba đoạn tài liệu rời rạc, chỉ đoạn A khớp với câu hỏi">
+                    <rect x="0" y="0" width="700" height="300" fill="none" />
+                    <rect x="10" y="14" width="680" height="44" rx="3" fill="#E7E9F4" stroke="#3B4B8C"
+                        stroke-width="1" />
+                    <text x="28" y="42" font-family="Lora, serif" font-size="16" fill="#3B4B8C">Câu hỏi: “Ai duyệt cuối
+                        cùng khoản chi của phòng Kỹ thuật?”</text>
+
+                    <rect x="10" y="90" width="440" height="52" rx="3" fill="#FAFAF7" stroke="#2E6F5E"
+                        stroke-width="1.5" />
+                    <text x="28" y="112" font-family="Be Vietnam Pro, sans-serif" font-size="14" fill="#171C22">Đoạn A —
+                        “Nguyễn Văn Bình, Trưởng phòng Kỹ thuật”</text>
+                    <text x="28" y="132" font-family="IBM Plex Mono, monospace" font-size="12" fill="#2E6F5E">khớp từ
+                        khoá “phòng Kỹ thuật”</text>
+                    <text x="470" y="122" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#2E6F5E">✓ tìm
+                        thấy</text>
+
+                    <rect x="10" y="156" width="440" height="52" rx="3" fill="#FAFAF7" stroke="#D6D8D1"
+                        stroke-width="1" />
+                    <text x="28" y="178" font-family="Be Vietnam Pro, sans-serif" font-size="14" fill="#5A646E">Đoạn B —
+                        “Phòng Kỹ thuật trực thuộc Khối Vận hành”</text>
+                    <text x="28" y="198" font-family="IBM Plex Mono, monospace" font-size="12" fill="#8A929A">khớp
+                        yếu</text>
+                    <text x="470" y="188" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#8A929A">~ mờ
+                        nhạt</text>
+
+                    <rect x="10" y="222" width="440" height="52" rx="3" fill="#F5E7E5" stroke="#8C3A32"
+                        stroke-width="1.5" />
+                    <text x="28" y="244" font-family="Be Vietnam Pro, sans-serif" font-size="14" fill="#171C22">Đoạn C —
+                        “Khối Vận hành trình GĐ Tài chính duyệt”</text>
+                    <text x="28" y="264" font-family="IBM Plex Mono, monospace" font-size="12" fill="#8C3A32">không có
+                        chữ nào khớp câu hỏi</text>
+                    <text x="470" y="254" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#8C3A32">✕ bỏ
+                        sót</text>
+                </svg>
+                <figcaption>Đoạn C mới là câu trả lời — nhưng nó không chứa từ nào giống câu hỏi.</figcaption>
+            </figure>
+
+            <p>Đoạn C là đáp án. Nhưng nó không nhắc tới “phòng Kỹ thuật”, cũng không nhắc “anh Bình”. Với phép đo độ
+                giống nhau thuần tuý, nó vô hình.</p>
+
+            <p>Knowledge graph giải quyết đúng chuyện này: thay vì đo độ giống, nó dựng sẵn <em>đường đi</em> giữa các
+                thực thể, rồi men theo đường đó.</p>
+
+            <figure>
+                <svg viewBox="0 0 700 190" role="img"
+                    aria-label="Chuỗi ba bước nhảy từ Nguyễn Văn Bình tới Giám đốc Tài chính">
+                    <defs>
+                        <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+                            orient="auto">
+                            <path d="M1 1L9 5L1 9" fill="none" stroke="#3B4B8C" stroke-width="1.6"
+                                stroke-linecap="round" />
+                        </marker>
+                    </defs>
+
+                    <rect x="6" y="60" width="140" height="46" rx="3" fill="#E7E9F4" stroke="#3B4B8C" />
+                    <text x="76" y="88" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-size="13.5"
+                        fill="#171C22">Nguyễn Văn Bình</text>
+
+                    <line x1="152" y1="83" x2="196" y2="83" stroke="#3B4B8C" stroke-width="1.4" marker-end="url(#a1)" />
+                    <text x="174" y="70" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5"
+                        fill="#5A646E">trưởng phòng</text>
+
+                    <rect x="202" y="60" width="130" height="46" rx="3" fill="#E7E9F4" stroke="#3B4B8C" />
+                    <text x="267" y="88" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-size="13.5"
+                        fill="#171C22">Phòng Kỹ thuật</text>
+
+                    <line x1="338" y1="83" x2="382" y2="83" stroke="#3B4B8C" stroke-width="1.4" marker-end="url(#a1)" />
+                    <text x="360" y="70" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5"
+                        fill="#5A646E">thuộc</text>
+
+                    <rect x="388" y="60" width="132" height="46" rx="3" fill="#E7E9F4" stroke="#3B4B8C" />
+                    <text x="454" y="88" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-size="13.5"
+                        fill="#171C22">Khối Vận hành</text>
+
+                    <line x1="526" y1="83" x2="562" y2="83" stroke="#3B4B8C" stroke-width="1.4" marker-end="url(#a1)" />
+                    <text x="544" y="70" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5"
+                        fill="#5A646E">trình</text>
+
+                    <rect x="568" y="60" width="126" height="46" rx="3" fill="#E4EFEA" stroke="#2E6F5E"
+                        stroke-width="1.5" />
+                    <text x="631" y="82" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-size="13.5"
+                        fill="#171C22">GĐ Tài chính</text>
+                    <text x="631" y="98" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5"
+                        fill="#2E6F5E">đáp án</text>
+
+                    <text x="350" y="150" text-anchor="middle" font-family="Lora, serif" font-style="italic"
+                        font-size="14.5" fill="#5A646E">Ba bước nhảy — thứ mà phép đo độ giống không làm được</text>
+                </svg>
+                <figcaption>Loại câu hỏi phải nối nhiều mắt xích gọi là <span class="term" tabindex="0"
+                        data-vi="nhiều bước nhảy">multi-hop</span>.</figcaption>
+            </figure>
+        </section>
+
+        <hr>
+
+        <!-- ============ 2 ============ -->
+        <section id="s2">
+            <span class="num">02 — Quyết định</span>
+            <h2>Nhưng đừng vội làm</h2>
+            <p class="lede">Đây là phần các bài giới thiệu hay bỏ qua: graph thường <em>thua</em> cách làm hiện tại của
+                bạn.</p>
+
+            <p>Ba nghiên cứu độc lập trong 2025–2026 đều đi tới cùng một chỗ. Bộ bài kiểm tra <span class="term"
+                    tabindex="0" data-vi="bộ đề chuẩn để so sánh">benchmark</span> chuyên đánh giá GraphRAG, công bố tại
+                hội nghị ICLR 2026, kết luận thẳng rằng GraphRAG thường kém hơn cách làm thông thường ở nhiều tác vụ
+                thực tế. Nghiên cứu của Đại học Michigan State phối hợp Meta đo được:</p>
+
+            <div class="tw">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Loại câu hỏi</th>
+                            <th>Cách hiện tại</th>
+                            <th>Có graph</th>
+                            <th>Ai thắng</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Một bước — “quy trình nghỉ phép?”</td>
+                            <td class="yes">64.8</td>
+                            <td>63.0</td>
+                            <td class="yes">Cách hiện tại</td>
+                        </tr>
+                        <tr>
+                            <td>Nhiều bước — “ai duyệt cuối?”</td>
+                            <td>67.0</td>
+                            <td class="yes">70.3</td>
+                            <td class="yes">Graph</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="flag">
+                <span class="ft">Việc phải làm trước tiên</span>
+                <p>Lấy 30–50 câu hỏi thật mà người dùng nội bộ đã hỏi. Phân loại: bao nhiêu câu là một bước, bao nhiêu
+                    là nhiều bước. <strong>Nếu dưới 20% là loại nhiều bước, dừng lại ở đây</strong> — công sức bỏ vào
+                    graph nên chuyển sang cải thiện tìm kiếm hiện có.</p>
+            </div>
+
+            <p>Con số đáng suy nghĩ hơn: theo tổng hợp ngành năm 2026, dưới 15% doanh nghiệp đưa được dự án knowledge
+                graph vượt qua giai đoạn thử nghiệm. Một khảo sát 2025 ghi nhận 67% dự án bị bỏ dở, nguyên nhân hay gặp
+                nhất là thiếu người có kinh nghiệm về graph.</p>
+        </section>
+
+        <hr>
+
+        <!-- ============ 3 ============ -->
+        <section id="s3">
+            <span class="num">03 — Dây chuyền</span>
+            <h2>Tám bước, từ file PDF tới graph</h2>
+            <p class="lede">Bước 5 tô đỏ vì đó là chỗ quyết định graph dùng được hay không — và cũng là chỗ đa số dự án
+                chết.</p>
+
+            <div class="steps">
+                <div class="step"><span class="sn">01</span>
+                    <div>
+                        <p class="st">Bóc tách tài liệu</p>
+                        <p class="sd">PDF/Word → văn bản sạch, <strong>giữ nguyên</strong> tiêu đề, bảng, số trang. Mất
+                            cấu trúc là mất khả năng trích dẫn về sau. Docling bạn đang dùng làm tốt việc này.</p>
+                    </div>
+                </div>
+
+                <div class="step"><span class="sn">02</span>
+                    <div>
+                        <p class="st">Cắt thành mẩu — nhưng cắt khác lúc trước</p>
+                        <p class="sd">Đo được: mẩu 600 từ cho AI rút ra <strong>gần gấp đôi</strong> số thực thể so với
+                            mẩu 2400 từ. Mẩu càng dài AI càng lười, chỉ nhặt cái nổi bật. Dùng 800 từ riêng cho việc
+                            này, tách khỏi kích thước mẩu bạn đang dùng để tìm kiếm.</p>
+                    </div>
+                </div>
+
+                <div class="step"><span class="sn">03</span>
+                    <div>
+                        <p class="st">Nhờ AI rút ra bộ ba</p>
+                        <p class="sd">Bắt AI trả về đúng khuôn định sẵn, đừng để nó viết tự do. Đặt độ sáng tạo về 0.
+                            Hỏi lại một lần “còn sót gì không” — kỹ thuật này gọi là <span class="term" tabindex="0"
+                                data-vi="mót lại, như mót lúa sau gặt">gleaning</span>, rẻ mà hiệu quả.</p>
+                    </div>
+                </div>
+
+                <div class="step"><span class="sn">04</span>
+                    <div>
+                        <p class="st">Giải đại từ</p>
+                        <p class="sd">“Chị Lan phụ trách Khối Vận hành. <em>Bà</em> đã ký quyết định 45.” — nếu không xử
+                            lý, AI tạo ra một thực thể tên “Bà” tách rời khỏi chị Lan. Cách rẻ nhất: thêm một câu vào
+                            lời nhắc ở bước 3, không cần thêm công cụ nào.</p>
+                    </div>
+                </div>
+
+                <div class="step hot"><span class="sn">05</span>
+                    <div>
+                        <p class="st">Gộp trùng — bước khó nhất</p>
+                        <p class="sd">“Cty CP ABC”, “ABC JSC”, “ABC” phải hiểu là một. Không gộp thì mỗi nút chỉ giữ một
+                            phần thông tin và graph vô dụng. Xem mục 05 bên dưới.</p>
+                    </div>
+                </div>
+
+                <div class="step"><span class="sn">06</span>
+                    <div>
+                        <p class="st">Thống nhất tên quan hệ</p>
+                        <p class="sd">AI sẽ đặt tên mỗi lần một kiểu: “làm việc tại”, “công tác ở”, “là nhân viên của”.
+                            Gom nhóm, chọn một tên đại diện, rồi khoá danh sách lại.</p>
+                    </div>
+                </div>
+
+                <div class="step"><span class="sn">07</span>
+                    <div>
+                        <p class="st">Gắn xuất xứ</p>
+                        <p class="sd">Mỗi nút và mỗi quan hệ mang theo “giấy khai sinh”: lấy từ tài liệu nào, trang mấy,
+                            AI nào rút, tự tin bao nhiêu. Đây là điều kiện để trả lời kèm trích dẫn — xem mục 04.</p>
+                    </div>
+                </div>
+
+                <div class="step"><span class="sn">08</span>
+                    <div>
+                        <p class="st">Nhóm cụm và tóm tắt <em>— tạm bỏ qua</em></p>
+                        <p class="sd">Đây là chỗ Microsoft GraphRAG tốn tiền: nó nhờ AI viết tóm tắt cho từng thực thể,
+                            từng quan hệ, từng cụm <em>trước khi</em> bạn hỏi được câu đầu tiên. Chỉ bật khi đo được
+                            người dùng hay hỏi câu tổng quan.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <hr>
+
+        <!-- ============ 4 ============ -->
+        <section id="s4">
+            <span class="num">04 — Hai kho dữ liệu</span>
+            <h2><span class="term" tabindex="0" data-vi="con trỏ chỉ về nguồn gốc">provenance pointer</span> là gì</h2>
+            <p class="lede">Đây là thuật ngữ bạn hỏi. Tách đôi ra thì rất đơn giản: <em>provenance</em> là xuất xứ,
+                <em>pointer</em> là con trỏ.</p>
+
+            <p>Một trường dữ liệu không chứa nội dung gì cả, nó chỉ ghi <strong>“cái này sinh ra từ đâu”</strong>. Nhìn
+                vào sơ đồ sẽ rõ ngay — hai ô vàng chứa cùng một giá trị:</p>
+
+            <figure>
+                <svg viewBox="0 0 700 430" role="img"
+                    aria-label="Sơ đồ hai kho: graph store và Qdrant, nối nhau bằng chunk_id">
+                    <defs>
+                        <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+                            orient="auto">
+                            <path d="M1 1L9 5L1 9" fill="none" stroke="#5A646E" stroke-width="1.6"
+                                stroke-linecap="round" />
+                        </marker>
+                        <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8"
+                            orient="auto">
+                            <path d="M1 1L9 5L1 9" fill="none" stroke="#7A5C1E" stroke-width="1.8"
+                                stroke-linecap="round" />
+                        </marker>
+                    </defs>
+
+                    <rect x="150" y="10" width="400" height="56" rx="3" fill="#FAFAF7" stroke="#5A646E"
+                        stroke-width="1" />
+                    <text x="350" y="32" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5"
+                        fill="#7A5C1E">chunk_0412 · Quy chế tài chính, trang 12</text>
+                    <text x="350" y="52" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-size="13"
+                        fill="#171C22">“Phòng Kỹ thuật trực thuộc Khối Vận hành”</text>
+
+                    <line x1="270" y1="66" x2="210" y2="118" stroke="#5A646E" stroke-width="1.2"
+                        marker-end="url(#a2)" />
+                    <text x="20" y="100" font-family="IBM Plex Mono, monospace" font-size="11.5" fill="#5A646E">rút thực
+                        thể + quan hệ</text>
+                    <line x1="430" y1="66" x2="500" y2="118" stroke="#5A646E" stroke-width="1.2"
+                        marker-end="url(#a2)" />
+                    <text x="520" y="100" font-family="IBM Plex Mono, monospace" font-size="11.5" fill="#5A646E">lưu
+                        vector + nguyên văn</text>
+
+                    <rect x="6" y="124" width="320" height="272" rx="6" fill="none" stroke="#D6D8D1" stroke-width="1"
+                        stroke-dasharray="4 4" />
+                    <text x="26" y="150" font-family="IBM Plex Mono, monospace" font-size="11.5" fill="#8A929A">KHO
+                        GRAPH — Kuzu / Neo4j</text>
+
+                    <rect x="40" y="164" width="250" height="44" rx="3" fill="#E7E9F4" stroke="#3B4B8C" />
+                    <text x="165" y="192" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-size="14"
+                        fill="#171C22">Phòng Kỹ thuật</text>
+                    <line x1="165" y1="208" x2="165" y2="246" stroke="#3B4B8C" stroke-width="1.4"
+                        marker-end="url(#a1)" />
+                    <text x="178" y="231" font-family="IBM Plex Mono, monospace" font-size="11.5"
+                        fill="#3B4B8C">PART_OF</text>
+                    <rect x="40" y="250" width="250" height="44" rx="3" fill="#E7E9F4" stroke="#3B4B8C" />
+                    <text x="165" y="278" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-size="14"
+                        fill="#171C22">Khối Vận hành</text>
+
+                    <rect x="40" y="326" width="250" height="42" rx="3" fill="#F2EBD9" stroke="#7A5C1E"
+                        stroke-width="1.6" />
+                    <text x="165" y="352" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13"
+                        fill="#7A5C1E">chunk_id: chunk_0412</text>
+
+                    <rect x="374" y="124" width="320" height="272" rx="6" fill="none" stroke="#D6D8D1" stroke-width="1"
+                        stroke-dasharray="4 4" />
+                    <text x="394" y="150" font-family="IBM Plex Mono, monospace" font-size="11.5" fill="#8A929A">KHO
+                        VECTOR — Qdrant</text>
+
+                    <rect x="408" y="164" width="250" height="52" rx="3" fill="#E4EFEA" stroke="#2E6F5E" />
+                    <text x="533" y="186" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-size="14"
+                        fill="#171C22">nguyên văn đoạn</text>
+                    <text x="533" y="204" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11.5"
+                        fill="#2E6F5E">toàn bộ chữ của chunk</text>
+
+                    <rect x="408" y="244" width="250" height="52" rx="3" fill="#E4EFEA" stroke="#2E6F5E" />
+                    <text x="533" y="266" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-size="14"
+                        fill="#171C22">vector</text>
+                    <text x="533" y="284" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11.5"
+                        fill="#2E6F5E">dãy số biểu diễn nghĩa</text>
+
+                    <rect x="408" y="326" width="250" height="42" rx="3" fill="#F2EBD9" stroke="#7A5C1E"
+                        stroke-width="1.6" />
+                    <text x="533" y="352" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13"
+                        fill="#7A5C1E">id: chunk_0412</text>
+
+                    <line x1="296" y1="347" x2="400" y2="347" stroke="#7A5C1E" stroke-width="1.6"
+                        marker-end="url(#a3)" />
+                    <text x="350" y="418" text-anchor="middle" font-family="Lora, serif" font-style="italic"
+                        font-size="14" fill="#5A646E">Sợi dây duy nhất nối hai kho</text>
+                </svg>
+                <figcaption>Kho graph không lưu một chữ nào của tài liệu. Nó chỉ lưu cấu trúc và con trỏ.</figcaption>
+            </figure>
+
+            <h3>Đọc sơ đồ theo hai chiều</h3>
+            <p><strong>Lúc ghi vào.</strong> Một đoạn văn đi vào hai nhánh. Nhánh trái rút ra thực thể và quan hệ; khi
+                lưu quan hệ <code>PART_OF</code>, ta ghi kèm <code>chunk_id</code> để đánh dấu quan hệ này do đoạn nào
+                sinh ra. Nhánh phải lưu nguyên văn và vector vào Qdrant với mã đúng bằng <code>chunk_0412</code>.</p>
+
+            <p><strong>Lúc đọc ra.</strong> Đi trên graph trả về một danh sách mã đoạn, không phải văn bản. Bạn cầm danh
+                sách đó sang Qdrant lấy nguyên văn về, rồi mới đưa cho AI trả lời.</p>
+
+            <div class="note">
+                <span class="ft">Vì sao phải vòng vèo</span>
+                <p><strong>Không nhân đôi dữ liệu.</strong> Chữ chỉ nằm một chỗ. Đổi cách cắt mẩu thì chỉ Qdrant phải
+                    dựng lại.</p>
+                <p><strong>Truy vết được lỗi.</strong> Khi thấy một quan hệ bịa đặt trong graph, <code>chunk_id</code>
+                    cho biết chính xác đoạn văn nào đẻ ra nó. Không có trường này, bạn có một quan hệ sai lơ lửng và
+                    không biết bắt đầu sửa từ đâu.</p>
+            </div>
+
+            <div class="flag">
+                <span class="ft">Rủi ro đi kèm</span>
+                <p>Vì đây chỉ là con trỏ chứ không phải ràng buộc thật, nếu bạn xoá dữ liệu trong Qdrant mà quên dọn
+                    quan hệ tương ứng trong graph, hệ thống sẽ trả về mã đoạn mà lấy ra rỗng. Gọi là <span class="term"
+                        tabindex="0" data-vi="con trỏ trỏ vào hư không">dangling pointer</span>. Nên đếm số này định kỳ.
+                </p>
+            </div>
+        </section>
+
+        <hr>
+
+        <!-- ============ 5 ============ -->
+        <section id="s5">
+            <span class="num">05 — Bước khó nhất</span>
+            <h2>Gộp trùng, và cái bẫy ai cũng dính</h2>
+            <p class="lede">Rút sai vài quan hệ thì bộ lọc cuối còn cứu được. Gộp trùng sai thì graph vỡ về mặt cấu
+                trúc.</p>
+
+            <p>Tên tiếng Anh là <span class="term" tabindex="0" data-vi="phân giải thực thể">entity resolution</span>.
+                Không thể so từng cặp: 100 nghìn nút là 5 tỷ phép so sánh. Nên phải lọc dần qua bốn tầng:</p>
+
+            <figure>
+                <svg viewBox="0 0 700 320" role="img" aria-label="Bốn tầng lọc trong gộp trùng thực thể">
+                    <rect x="20" y="14" width="660" height="52" rx="3" fill="#FAFAF7" stroke="#D6D8D1" />
+                    <text x="40" y="38" font-family="IBM Plex Mono, monospace" font-size="11.5" fill="#8A929A">TẦNG 1 —
+                        KHOANH VÙNG</text>
+                    <text x="40" y="57" font-family="Be Vietnam Pro, sans-serif" font-size="14" fill="#171C22">Mỗi nút
+                        chỉ lấy ~20 ứng viên gần nhất. Lọc theo loại trước: người không bao giờ gộp với tổ chức.</text>
+
+                    <rect x="70" y="82" width="560" height="52" rx="3" fill="#FAFAF7" stroke="#D6D8D1" />
+                    <text x="90" y="106" font-family="IBM Plex Mono, monospace" font-size="11.5" fill="#8A929A">TẦNG 2 —
+                        CHẤM ĐIỂM</text>
+                    <text x="90" y="125" font-family="Be Vietnam Pro, sans-serif" font-size="14" fill="#171C22">Giống
+                        mặt chữ + giống nghĩa + <tspan fill="#2E6F5E">giống hàng xóm trong graph</tspan></text>
+
+                    <rect x="120" y="150" width="460" height="52" rx="3" fill="#F5E7E5" stroke="#8C3A32"
+                        stroke-width="1.5" />
+                    <text x="140" y="174" font-family="IBM Plex Mono, monospace" font-size="11.5" fill="#8C3A32">TẦNG 3
+                        — GOM CỤM · CHỖ DÍNH BẪY</text>
+                    <text x="140" y="193" font-family="Be Vietnam Pro, sans-serif" font-size="14" fill="#171C22">Không
+                        gộp dây chuyền. Phải cắt liên kết yếu trước khi gom.</text>
+
+                    <rect x="170" y="218" width="360" height="52" rx="3" fill="#E4EFEA" stroke="#2E6F5E" />
+                    <text x="190" y="242" font-family="IBM Plex Mono, monospace" font-size="11.5" fill="#2E6F5E">TẦNG 4
+                        — PHÂN XỬ</text>
+                    <text x="190" y="261" font-family="Be Vietnam Pro, sans-serif" font-size="14" fill="#171C22">Vùng
+                        lưng chừng thì nhờ AI mạnh hơn quyết.</text>
+
+                    <text x="350" y="300" text-anchor="middle" font-family="Lora, serif" font-style="italic"
+                        font-size="14" fill="#5A646E">Càng xuống dưới càng ít cặp, càng đắt tiền mỗi cặp</text>
+                </svg>
+                <figcaption>Tầng 2 có một tín hiệu mà công cụ khử trùng thông thường không có — xem đoạn dưới.
+                </figcaption>
+            </figure>
+
+            <h3>Một ví dụ chạy xuyên suốt bốn tầng</h3>
+            <p>Giả sử sau khi rút trích từ 3000 tài liệu, graph có sáu nút này:</p>
+
+            <pre><code>"Công ty Cổ phần ABC"   (ORG)
+"Cty CP ABC"            (ORG)
+"ABC"                   (ORG)
+"Ngân hàng ABC"         (ORG)   <span class="c">← doanh nghiệp khác hoàn toàn</span>
+"Nguyễn Văn Bình"       (PERSON)
+"Nguyen Van Binh"       (PERSON)</code></pre>
+
+            <p>Sáu nút này thực ra là <strong>ba</strong> đối tượng. Việc của bốn tầng là tìm ra điều đó mà không gộp
+                nhầm hai công ty khác nhau vào một.</p>
+
+            <h3>Tầng 1 — Khoanh vùng</h3>
+            <p><strong>Vấn đề cần né.</strong> So từng cặp thì số phép so sánh tăng theo bình phương. Với 100 nghìn nút
+                bạn có 5 tỷ cặp. Nếu mỗi cặp mất một phần nghìn giây thì mất 58 ngày.</p>
+
+            <p><strong>Cách làm.</strong> Dùng chính vector nghĩa để mỗi nút chỉ lấy ra khoảng 20 hàng xóm gần nhất,
+                thay vì so với 99.999 nút còn lại. Tổng còn 2 triệu cặp — chạy trong vài phút.</p>
+
+            <pre><code>candidates = qdrant.search(
+    collection_name=<span class="s">"entity_embeddings"</span>,
+    query_vector=entity.embedding,
+    limit=<span class="k">20</span>,
+    query_filter=Filter(must=[
+        FieldCondition(key=<span class="s">"type"</span>, match=MatchValue(value=entity.type))
+    ]),
+)</code></pre>
+
+            <p><strong>Lọc theo loại trước là thứ rẻ nhất và hiệu quả nhất.</strong> Người không bao giờ là tổ chức. Một
+                dòng lọc cắt được phần lớn ứng viên vô nghĩa mà không tốn thêm gì.</p>
+
+            <p>Vì sao dùng vector nghĩa chứ không so khớp chữ? Vì so khớp chữ bỏ sót các cặp viết khác hẳn nhau —
+                “Software Engineer” và “SWE” gần như không có ký tự chung, nhưng vector nghĩa của chúng nằm sát nhau.
+                Ngược lại vector cũng không đủ một mình, xem tầng kế tiếp.</p>
+
+            <div class="note">
+                <span class="ft">Đầu ra tầng 1</span>
+                <p>Với nút <code>Cty CP ABC</code>, ta được danh sách ứng viên gồm <code>Công ty Cổ phần ABC</code>,
+                    <code>ABC</code>, <code>Ngân hàng ABC</code>. Chưa quyết định gì cả — mới chỉ là “những đứa đáng xem
+                    xét”.</p>
+            </div>
+
+            <h3>Tầng 2 — Chấm điểm</h3>
+            <p>Mỗi cặp ứng viên được chấm bằng ba tín hiệu độc lập, vì mỗi tín hiệu có một điểm mù riêng.</p>
+
+            <div class="tw">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Tín hiệu</th>
+                            <th>Đo gì</th>
+                            <th>Điểm mù</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Giống mặt chữ</td>
+                            <td>Cần sửa bao nhiêu ký tự để biến chuỗi này thành chuỗi kia</td>
+                            <td>Không thấy “SWE” = “Software Engineer”</td>
+                        </tr>
+                        <tr>
+                            <td>Giống nghĩa</td>
+                            <td>Khoảng cách giữa hai vector</td>
+                            <td>Thấy “Google” ≈ “Apple” vì cùng là công ty công nghệ</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Giống hàng xóm</strong></td>
+                            <td>Hai nút có chung bao nhiêu láng giềng trong graph</td>
+                            <td>Yếu khi nút còn mới, chưa có mấy quan hệ</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <pre><code><span class="k">def</span> score_pair(a, b, graph) -> <span class="k">float</span>:
+    s_lex = jaro_winkler(a.normalized_key, b.normalized_key)
+    s_sem = cosine(a.embedding, b.embedding)
+    s_ctx = jaccard(graph.neighbors(a.id), graph.neighbors(b.id))
+    <span class="k">return</span> <span class="k">0.35</span> * s_lex + <span class="k">0.45</span> * s_sem + <span class="k">0.20</span> * s_ctx</code></pre>
+
+            <p>Chạy trên ví dụ ở trên:</p>
+
+            <div class="tw">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Cặp</th>
+                            <th>Mặt chữ</th>
+                            <th>Nghĩa</th>
+                            <th>Hàng xóm</th>
+                            <th>Tổng</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Công ty CP ABC ↔ Cty CP ABC</td>
+                            <td>0.88</td>
+                            <td>0.97</td>
+                            <td>0.85</td>
+                            <td class="yes">0.92</td>
+                        </tr>
+                        <tr>
+                            <td>Công ty CP ABC ↔ ABC</td>
+                            <td>0.72</td>
+                            <td>0.94</td>
+                            <td>0.80</td>
+                            <td class="yes">0.84</td>
+                        </tr>
+                        <tr>
+                            <td>ABC ↔ Ngân hàng ABC</td>
+                            <td>0.70</td>
+                            <td>0.93</td>
+                            <td>0.15</td>
+                            <td class="no">0.69</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <p>Nhìn dòng cuối. Nếu chỉ dùng tín hiệu nghĩa, <code>ABC</code> và <code>Ngân hàng ABC</code> đạt 0.93 —
+                sát ngưỡng gộp, và bạn đã hỏng. Nhưng chúng gần như không có láng giềng chung: <code>ABC</code> nối tới
+                “Phòng Kỹ thuật” và “Khối Vận hành”, còn <code>Ngân hàng ABC</code> nối tới “hợp đồng tín dụng” và “lãi
+                suất”. Tín hiệu hàng xóm kéo tổng điểm xuống 0.69 và cứu bạn.</p>
+
+            <div class="note">
+                <span class="ft">Vì sao phải làm gộp trùng trên graph</span>
+                <p>Tín hiệu hàng xóm chỉ tồn tại khi bạn đã có graph. Công cụ khử trùng chạy trên bảng dữ liệu phẳng
+                    không nhìn thấy nó. Đây là lý do nên gộp trùng <em>sau khi</em> dựng graph chứ không phải trước.</p>
+            </div>
+
+            <h3>Tầng 3 — Gom cụm, và cái bẫy</h3>
+            <p>Tầng 2 cho bạn điểm của <strong>từng cặp</strong>. Nhưng quyết định gộp là quyết định về
+                <strong>nhóm</strong>. Chuyển từ cặp sang nhóm chính là chỗ dính bẫy.</p>
+
+            <figure>
+                <svg viewBox="0 0 700 300" role="img"
+                    aria-label="Bẫy gộp dây chuyền: ba nút với hai liên kết mạnh nhưng hai đầu chuỗi rất xa nhau">
+                    <rect x="16" y="30" width="180" height="48" rx="3" fill="#E7E9F4" stroke="#3B4B8C" />
+                    <text x="106" y="59" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-size="14"
+                        fill="#171C22">Công ty CP ABC</text>
+
+                    <line x1="200" y1="54" x2="246" y2="54" stroke="#3B4B8C" stroke-width="2.5" />
+                    <text x="223" y="24" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5"
+                        fill="#3B4B8C">0.92</text>
+
+                    <rect x="250" y="30" width="130" height="48" rx="3" fill="#E7E9F4" stroke="#3B4B8C" />
+                    <text x="315" y="59" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-size="14"
+                        fill="#171C22">ABC</text>
+
+                    <line x1="384" y1="54" x2="430" y2="54" stroke="#3B4B8C" stroke-width="2.5" />
+                    <text x="407" y="24" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5"
+                        fill="#3B4B8C">0.93</text>
+
+                    <rect x="434" y="30" width="180" height="48" rx="3" fill="#E7E9F4" stroke="#3B4B8C" />
+                    <text x="524" y="59" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-size="14"
+                        fill="#171C22">Ngân hàng ABC</text>
+
+                    <path d="M106 82 L106 122 L524 122 L524 82" fill="none" stroke="#8C3A32" stroke-width="1.2"
+                        stroke-dasharray="5 4" />
+                    <text x="315" y="142" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5"
+                        fill="#8C3A32">0.61 — hai đầu chuỗi thực ra rất xa nhau</text>
+
+                    <rect x="16" y="176" width="300" height="64" rx="3" fill="#F5E7E5" stroke="#8C3A32"
+                        stroke-width="1.5" />
+                    <text x="166" y="202" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-size="14.5"
+                        fill="#171C22">Gộp dây chuyền</text>
+                    <text x="166" y="224" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5"
+                        fill="#8C3A32">cả ba thành một — sai</text>
+
+                    <rect x="384" y="176" width="300" height="64" rx="3" fill="#E4EFEA" stroke="#2E6F5E"
+                        stroke-width="1.5" />
+                    <text x="534" y="202" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-size="14.5"
+                        fill="#171C22">Kiểm tra chéo trong cụm</text>
+                    <text x="534" y="224" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5"
+                        fill="#2E6F5E">hai cụm riêng — đúng</text>
+
+                    <text x="350" y="276" text-anchor="middle" font-family="Lora, serif" font-style="italic"
+                        font-size="14" fill="#5A646E">Giống nhau không có tính bắc cầu</text>
+                </svg>
+                <figcaption>Hai liên kết mạnh liền kề không có nghĩa hai đầu chuỗi giống nhau.</figcaption>
+            </figure>
+
+            <div class="flag">
+                <span class="ft">Cái bẫy — đọc kỹ</span>
+                <p>Suy luận <em>“A giống B, B giống C, vậy A giống C”</em> đúng với quan hệ <strong>bằng nhau</strong>,
+                    nhưng sai với quan hệ <strong>giống nhau</strong>. Thuật toán gom cụm liên thông chạy thẳng sẽ mắc
+                    lỗi này, vì nó gom mọi thứ nối được với nhau vào một cụm bất kể liên kết mạnh hay yếu.</p>
+                <p>Hậu quả không dừng ở ba nút. Chuỗi nối tiếp nhau sẽ nuốt dần cả ngành: <code>ABC</code> →
+                    <code>Ngân hàng ABC</code> → <code>Ngân hàng XYZ</code> → … cuối cùng bạn có một siêu nút “ngân
+                    hàng” chứa mọi tổ chức tài chính. Đây chính là lý do phép kiểm tra “nút nối với quá nhiều thứ” nằm
+                    trong bảng sức khoẻ ở mục 07.</p>
+            </div>
+
+            <p><strong>Ba cách xử lý, từ đơn giản tới chặt chẽ:</strong></p>
+
+            <div class="tw">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Cách</th>
+                            <th>Làm gì</th>
+                            <th>Đánh giá</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Cắt liên kết yếu trước</td>
+                            <td>Chỉ giữ cạnh ≥ 0.90 rồi mới gom cụm</td>
+                            <td>Rẻ nhưng thô — trong ví dụ nó cắt luôn cặp 0.84 vốn đúng ra phải gộp</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Kiểm tra chéo trong cụm</strong></td>
+                            <td>Gom cụm sơ bộ, rồi kiểm mọi cặp bên trong. Cặp yếu nhất dưới ngưỡng thì tách cụm</td>
+                            <td class="yes">Bắt đúng ví dụ trên: cụm ba nút có cặp yếu nhất 0.61 nên bị tách</td>
+                        </tr>
+                        <tr>
+                            <td>Dùng thuật toán phát hiện cụm</td>
+                            <td>Chạy Louvain trên đồ thị tương đồng thay vì gom liên thông</td>
+                            <td>Tối ưu mật độ nội cụm nên tự nhiên không tạo cụm hình chuỗi dài</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <p>Trong thực tế tôi khuyên dùng cách giữa — đủ chặt, dễ hiểu, dễ tìm lỗi, và không cần thêm thư viện đồ thị
+                nào.</p>
+
+            <h3>Tầng 4 — Phân xử</h3>
+            <p>Sau ba tầng, các cặp còn lại rơi vào ba vùng:</p>
+
+            <div class="tw">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Điểm giống</th>
+                            <th>Xử lý</th>
+                            <th>Ai quyết</th>
+                            <th>Chi phí</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>≥ 0.95</td>
+                            <td class="yes">Gộp tự động</td>
+                            <td>Máy</td>
+                            <td>Miễn phí</td>
+                        </tr>
+                        <tr>
+                            <td>0.85 – 0.95</td>
+                            <td>Đưa lên phân xử</td>
+                            <td>AI mạnh hơn, hoặc người</td>
+                            <td>Một lần gọi AI</td>
+                        </tr>
+                        <tr>
+                            <td>&lt; 0.85</td>
+                            <td class="no">Không gộp</td>
+                            <td>Máy</td>
+                            <td>Miễn phí</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <p>Vùng lưng chừng thường chỉ chiếm vài phần trăm tổng số cặp, nên bạn dùng model đắt hơn mà tổng chi phí
+                vẫn nhỏ. Điểm mấu chốt: <strong>đưa cả ngữ cảnh vào, đừng chỉ đưa hai cái tên.</strong></p>
+
+            <pre><code>Hai thực thể sau có phải cùng một đối tượng không?
+
+A: {a.canonical_name}
+   Xuất hiện trong: {a.top_evidence[:3]}
+   Quan hệ: {a.top_relations[:5]}
+
+B: {b.canonical_name}
+   Xuất hiện trong: {b.top_evidence[:3]}
+   Quan hệ: {b.top_relations[:5]}
+
+Trả lời: yes / no / unsure — kèm một câu lý do.</code></pre>
+
+            <p>Kết quả <code>unsure</code> không phải thất bại. Đẩy nó vào hàng chờ người xem lại. Một dự án chạy tốt
+                thường có vài chục cặp <code>unsure</code> mỗi tuần — hoàn toàn xử lý thủ công được.</p>
+
+            <h3>Bản ghi sau khi gộp</h3>
+
+            <pre><code>{
+  <span class="s">"canonical_id"</span>:  <span class="s">"ent_a1b2"</span>,
+  <span class="s">"canonical_name"</span>: <span class="s">"Công ty Cổ phần ABC"</span>,
+  <span class="s">"aliases"</span>:       [<span class="s">"Cty CP ABC"</span>, <span class="s">"ABC"</span>, <span class="s">"ABC JSC"</span>],
+  <span class="s">"type"</span>:          <span class="s">"ORGANIZATION"</span>,
+  <span class="s">"merged_from"</span>:   [<span class="s">"ent_x9"</span>, <span class="s">"ent_y3"</span>],
+  <span class="s">"merge_scores"</span>:  [<span class="k">0.92</span>, <span class="k">0.84</span>],
+  <span class="s">"merge_method"</span>:  [<span class="s">"auto"</span>, <span class="s">"llm_adjudicated"</span>]
+}</code></pre>
+
+            <p>Hai trường <code>merged_from</code> và <code>merge_method</code> quan trọng hơn vẻ ngoài của chúng: khi
+                phát hiện gộp sai, bạn tách ngược lại được. Không có chúng thì việc gộp là một chiều, và một lần gộp
+                nhầm là hỏng vĩnh viễn.</p>
+
+            <div class="note">
+                <span class="ft">Một điểm về vận hành</span>
+                <p>Gộp trùng phải chạy <strong>ngay lúc nạp tài liệu</strong>, không chờ gom lô. Nếu để dồn, một thực
+                    thể mới sẽ kịp tạo ra hàng chục quan hệ gắn vào nút sai, và lúc gộp bạn phải đi sửa cả các quan hệ
+                    đó. Giữ một bảng tra từ tên gọi khác sang bản chuẩn trong bộ nhớ để tra trước — chỉ khi trượt mới
+                    cần tìm kiếm vector.</p>
+            </div>
+        </section>
+
+        <hr>
+
+        <!-- ============ 6 ============ -->
+        <section id="s6">
+            <span class="num">06 — Tiếng Việt</span>
+            <h2>Ba thứ dễ hỏng mà không báo lỗi</h2>
+            <p class="lede">Cả ba đều thuộc loại chạy vẫn ra kết quả, chỉ là kết quả sai — nên rất khó phát hiện.</p>
+
+            <h3>Dấu tiếng Việt có hai cách mã hoá</h3>
+            <p>Chữ <em>ế</em> có thể được lưu theo hai kiểu khác nhau. Nhìn giống hệt nhau trên màn hình, nhưng máy coi
+                là hai chuỗi khác nhau, và mọi phép so khớp thất bại im lặng. Chuẩn hoá về một dạng trước khi làm bất cứ
+                việc gì — một dòng lệnh, nhưng bỏ quên thì hỏng cả hệ.</p>
+
+            <h3>Máy không biết đâu là ranh giới từ</h3>
+            <p>“Đại học Quốc gia” trong mắt máy là bốn từ rời, nhưng nó là một tên riêng. Phải chạy công cụ tách từ
+                trước. Điểm cần cẩn thận: một số mô hình tiếng Việt <strong>bắt buộc</strong> đầu vào đã tách từ sẵn —
+                đưa văn bản thô vào không báo lỗi, chỉ cho kết quả tệ.</p>
+
+            <h3>Ghép người giữa tài liệu Việt và tài liệu Anh</h3>
+            <p>“Nguyễn Văn Bình” và “Nguyen Van Binh” là một người. Cách xử lý: giữ bản <em>có dấu</em> làm tên chuẩn để
+                đảm bảo chính xác, đồng thời sinh thêm một bản <em>không dấu</em> làm khoá dò tìm để đảm bảo tìm được.
+                Lưu cả hai.</p>
+
+            <div class="note">
+                <span class="ft">Đừng dịch tên riêng</span>
+                <p>Giữ nhãn cả hai thứ tiếng kèm ghi chú ngôn ngữ, đừng dịch cứng sang tiếng Anh. Dịch tên riêng làm mất
+                    thông tin và không thể kiểm tra ngược.</p>
+            </div>
+        </section>
+
+        <hr>
+
+        <!-- ============ 7 ============ -->
+        <section id="s7">
+            <span class="num">07 — Đo lường</span>
+            <h2>Bốn nhóm câu hỏi trong bộ đề kiểm tra</h2>
+            <p class="lede">Nhóm thứ tư hay bị quên nhất, và nó chính là nhóm graph dễ làm hỏng nhất.</p>
+
+            <div class="tw">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nhóm</th>
+                            <th>Ví dụ</th>
+                            <th>Kỳ vọng</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Một bước</strong></td>
+                            <td>“Quy trình nghỉ phép thế nào?”</td>
+                            <td>Graph <em>không được</em> làm tệ đi</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Nhiều bước</strong></td>
+                            <td>“Ai duyệt cuối cùng?”</td>
+                            <td>Graph <em>phải</em> thắng rõ</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Tổng quan</strong></td>
+                            <td>“Rủi ro chính năm nay?”</td>
+                            <td>Chỉ cần nếu bật bước 8</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Ngoài phạm vi</strong></td>
+                            <td>Hỏi thứ không có trong kho</td>
+                            <td>Phải trả lời “không tìm thấy”</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="flag">
+                <span class="ft">Vì sao nhóm bốn quan trọng</span>
+                <p>Graph có xu hướng <strong>luôn tìm được thứ gì đó</strong> để trả lời — cứ đi vài bước là chạm được
+                    vào cái gì liên quan mơ hồ. Hệ quả: tỷ lệ bịa đặt ở câu hỏi ngoài phạm vi thường <em>tăng</em> sau
+                    khi thêm graph. Không đo nhóm này thì bạn sẽ không thấy nó.</p>
+            </div>
+
+            <h3>Vài phép kiểm tra sức khoẻ chạy định kỳ</h3>
+            <div class="tw">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Đo gì</th>
+                            <th>Ngưỡng đáng lo</th>
+                            <th>Nghĩa là</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Nút không nối với ai</td>
+                            <td class="no">&gt; 20%</td>
+                            <td>Bước rút thực thể có vấn đề</td>
+                        </tr>
+                        <tr>
+                            <td>Nút nối với quá nhiều thứ</td>
+                            <td class="no">bất thường</td>
+                            <td>Dấu hiệu gộp nhầm ở bước 5</td>
+                        </tr>
+                        <tr>
+                            <td>Tỷ lệ nút trùng nhau</td>
+                            <td class="no">&gt; 10%</td>
+                            <td>Ngưỡng gộp đang quá chặt</td>
+                        </tr>
+                        <tr>
+                            <td>Số bộ ba mỗi mẩu</td>
+                            <td class="no">&lt; 2</td>
+                            <td>Mẩu quá dài hoặc lời nhắc yếu</td>
+                        </tr>
+                        <tr>
+                            <td>Con trỏ trỏ vào hư không</td>
+                            <td class="no">&gt; 0</td>
+                            <td>Hai kho đã lệch nhau</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <hr>
+
+        <!-- ============ 8 ============ -->
+        <section id="s8">
+            <span class="num">08 — Tra cứu</span>
+            <h2>Bảng thuật ngữ đầy đủ</h2>
+            <p class="lede">Xếp theo thứ tự bạn sẽ gặp khi đọc tài liệu kỹ thuật, không xếp theo bảng chữ cái.</p>
+
+            <dl class="gl">
+                <div class="gi">
+                    <dt>knowledge graph</dt>
+                    <dd><b>sơ đồ tri thức</b> — mạng lưới các thực thể và quan hệ giữa chúng, rút ra từ tài liệu</dd>
+                </div>
+                <div class="gi">
+                    <dt>entity / node</dt>
+                    <dd><b>thực thể / nút</b> — một người, tổ chức, địa điểm, khái niệm trong sơ đồ</dd>
+                </div>
+                <div class="gi">
+                    <dt>relation / edge</dt>
+                    <dd><b>quan hệ / cạnh</b> — đường nối giữa hai thực thể</dd>
+                </div>
+                <div class="gi">
+                    <dt>triple</dt>
+                    <dd><b>bộ ba</b> — thực thể A, quan hệ, thực thể B</dd>
+                </div>
+                <div class="gi">
+                    <dt>chunk</dt>
+                    <dd><b>mẩu văn bản</b> — một đoạn đã cắt nhỏ từ tài liệu</dd>
+                </div>
+                <div class="gi">
+                    <dt>chunking</dt>
+                    <dd><b>việc cắt mẩu</b> — chia tài liệu dài thành nhiều đoạn ngắn</dd>
+                </div>
+                <div class="gi">
+                    <dt>embedding</dt>
+                    <dd><b>vector nghĩa</b> — biến văn bản thành dãy số để máy đo được hai đoạn có gần nghĩa nhau không
+                    </dd>
+                </div>
+                <div class="gi">
+                    <dt>multi-hop</dt>
+                    <dd><b>nhiều bước nhảy</b> — câu hỏi phải nối nhiều mắt xích mới trả lời được</dd>
+                </div>
+                <div class="gi">
+                    <dt>extraction</dt>
+                    <dd><b>rút trích</b> — nhờ AI đọc đoạn văn và liệt kê thực thể, quan hệ</dd>
+                </div>
+                <div class="gi">
+                    <dt>gleaning</dt>
+                    <dd><b>mót lại</b> — hỏi AI lần nữa để nhặt nốt phần bỏ sót</dd>
+                </div>
+                <div class="gi">
+                    <dt>coreference resolution</dt>
+                    <dd><b>giải đại từ</b> — xác định “bà ấy”, “đơn vị này” đang chỉ ai</dd>
+                </div>
+                <div class="gi">
+                    <dt>entity resolution</dt>
+                    <dd><b>gộp trùng thực thể</b> — nhận ra nhiều cách gọi là cùng một đối tượng</dd>
+                </div>
+                <div class="gi">
+                    <dt>deduplication</dt>
+                    <dd><b>khử trùng lặp</b> — tên gọi khác của việc trên</dd>
+                </div>
+                <div class="gi">
+                    <dt>blocking</dt>
+                    <dd><b>khoanh vùng</b> — thu hẹp ứng viên để khỏi so từng cặp một</dd>
+                </div>
+                <div class="gi">
+                    <dt>canonical</dt>
+                    <dd><b>bản chuẩn</b> — dạng được chọn làm đại diện chính thức</dd>
+                </div>
+                <div class="gi">
+                    <dt>alias</dt>
+                    <dd><b>tên gọi khác</b> — các biến thể trỏ về cùng bản chuẩn</dd>
+                </div>
+                <div class="gi">
+                    <dt>predicate</dt>
+                    <dd><b>tên quan hệ</b> — nhãn đặt cho đường nối, ví dụ “thuộc về”</dd>
+                </div>
+                <div class="gi">
+                    <dt>provenance</dt>
+                    <dd><b>xuất xứ</b> — thông tin về nguồn gốc: lấy từ tài liệu nào, trang mấy</dd>
+                </div>
+                <div class="gi">
+                    <dt>pointer</dt>
+                    <dd><b>con trỏ</b> — trường chỉ chứa địa chỉ, không chứa nội dung</dd>
+                </div>
+                <div class="gi">
+                    <dt>dangling pointer</dt>
+                    <dd><b>con trỏ hư</b> — trỏ tới thứ đã bị xoá mất</dd>
+                </div>
+                <div class="gi">
+                    <dt>graph traversal</dt>
+                    <dd><b>đi trên sơ đồ</b> — men theo các quan hệ từ nút này sang nút khác</dd>
+                </div>
+                <div class="gi">
+                    <dt>hop</dt>
+                    <dd><b>bước nhảy</b> — một lần đi qua một quan hệ</dd>
+                </div>
+                <div class="gi">
+                    <dt>fusion</dt>
+                    <dd><b>gộp kết quả</b> — trộn kết quả từ nhiều nguồn tìm kiếm lại</dd>
+                </div>
+                <div class="gi">
+                    <dt>reranker</dt>
+                    <dd><b>bộ xếp hạng lại</b> — đọc kỹ từng kết quả rồi chấm điểm, lọc bớt rác</dd>
+                </div>
+                <div class="gi">
+                    <dt>community detection</dt>
+                    <dd><b>phát hiện cụm</b> — máy tự tìm các nhóm liên kết chặt trong sơ đồ</dd>
+                </div>
+                <div class="gi">
+                    <dt>structured output</dt>
+                    <dd><b>đầu ra theo khuôn</b> — bắt AI trả lời đúng định dạng định sẵn</dd>
+                </div>
+                <div class="gi">
+                    <dt>temperature</dt>
+                    <dd><b>độ sáng tạo</b> — 0 nghĩa là máy móc và nhất quán</dd>
+                </div>
+                <div class="gi">
+                    <dt>incremental update</dt>
+                    <dd><b>cập nhật từng phần</b> — chỉ xử lý phần thay đổi, không dựng lại từ đầu</dd>
+                </div>
+                <div class="gi">
+                    <dt>idempotent</dt>
+                    <dd><b>chạy lại không hại</b> — làm hai lần cho kết quả như làm một lần</dd>
+                </div>
+                <div class="gi">
+                    <dt>benchmark</dt>
+                    <dd><b>bộ đề chuẩn</b> — tập bài kiểm tra dùng chung để so sánh các phương pháp</dd>
+                </div>
+                <div class="gi">
+                    <dt>baseline</dt>
+                    <dd><b>mốc đối chứng</b> — điểm số của hệ hiện tại, thứ mà cải tiến phải vượt qua</dd>
+                </div>
+                <div class="gi">
+                    <dt>ablation</dt>
+                    <dd><b>thử tháo bớt</b> — tắt từng thành phần để xem cái nào thực sự đóng góp</dd>
+                </div>
+            </dl>
+        </section>
+
+        <footer>
+            <p>Tài liệu này là bản rút gọn trực quan. Chi tiết triển khai, cấu hình cụ thể và mã nguồn nằm ở bản kỹ
+                thuật đi kèm. Các con số chi phí và điểm benchmark được trích từ nghiên cứu 2024–2026 — nên coi là thứ
+                tự độ lớn để tham khảo, không phải số áp dụng trực tiếp cho kho tài liệu của bạn.</p>
+        </footer>
+
+    </div>
+
+    <script>
+        document.querySelectorAll('.term').forEach(function (t) {
+            t.setAttribute('role', 'button');
+            t.setAttribute('aria-label', t.textContent + ' — ' + t.dataset.vi);
+            function flip() { t.classList.toggle('open'); }
+            t.addEventListener('click', flip);
+            t.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); }
+            });
+        });
+        var btn = document.getElementById('gtoggle');
+        btn.addEventListener('click', function () {
+            var on = document.body.classList.toggle('glossed');
+            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+            btn.textContent = on ? 'Ẩn nghĩa tiếng Việt' : 'Hiện tất cả nghĩa tiếng Việt';
+        });
+    </script>
+</body>
+
+</html>

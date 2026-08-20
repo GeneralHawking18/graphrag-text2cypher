@@ -71,12 +71,25 @@ services:
       - GOOGLE_API_KEY=${GOOGLE_API_KEY}
       # Must keep the `google_genai:` prefix - without it init_chat_model
       # guesses Vertex AI and GeminiGraphExtractor raises during DI resolution.
-      - "LLM_MODEL=${LLM_MODEL:-google_genai:gemini-3.5-flash-lite}"
+      #
+      # Extraction and chat need DIFFERENT models, so they get different
+      # variables. Both services read `LLM_MODEL` internally; compose is where
+      # the two are told apart. Measured on the same 13-triple reference doc:
+      # extraction needs the stronger model (3.6-flash reaches pair recall 1.00,
+      # flash-lite 0.77-0.92), and the free-tier quota is per-model, so the two
+      # services do not compete for the same bucket.
+      - "LLM_MODEL=${INGEST_LLM_MODEL:-google_genai:gemini-3.6-flash}"
     volumes:
       # So the documented smoke-test path (/app/data/mlops_sample.txt)
       # actually resolves inside the container. Read-only: ingestion only
       # reads source documents, never writes them.
       - ./data:/app/data:ro
+      # A real corpus that lives outside this repo. Mounted instead of copied so
+      # there is one copy on disk and no risk of the two drifting. Override
+      # CORPUS_PATH to point at a different document set; the default keeps
+      # `docker compose up` working on a machine that does not have that folder
+      # by falling back to the repo's own ./data.
+      - ${CORPUS_PATH:-./data}:/app/corpus:ro
     depends_on:
       neo4j:
         condition: service_healthy
@@ -102,7 +115,9 @@ services:
       - NEO4J_PASSWORD=${NEO4J_PASSWORD:?NEO4J_PASSWORD chưa được đặt trong .env}
       - MONGODB_URI=mongodb://mongodb:27017
       - GOOGLE_API_KEY=${GOOGLE_API_KEY}
-      - "LLM_MODEL=${LLM_MODEL:-google_genai:gemini-3.5-flash-lite}"
+      # Chat sinh ít token (một câu Cypher, một câu trả lời) nên model nhanh là đủ;
+      # xem ghi chú ở `ingest-service` về việc vì sao hai service dùng hai model.
+      - "LLM_MODEL=${CHAT_LLM_MODEL:-google_genai:gemini-3.5-flash-lite}"
     depends_on:
       neo4j:
         condition: service_healthy

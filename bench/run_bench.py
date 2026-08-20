@@ -1,0 +1,544 @@
+"""Chạy bộ đề chuẩn trên MỘT hệ thống bất kỳ và chấm điểm.
+
+Bộ đề và cách chấm KHÔNG biết hệ nào đang trả lời — hệ thống đến từ `adapters.py`.
+Nhờ vậy GraphRAG, vector RAG, hybrid, hay LLM trần đều đo bằng cùng một thước, và các
+lần chạy so ngang được với nhau.
+
+Chấm bằng SO KHỚP CHUỖI, không bằng LLM. Nghĩa là: chạy lại cùng một câu trả lời luôn
+ra cùng một điểm, việc chấm không tốn lượt gọi nào, và không ai phải tin vào phán đoán
+của một model để đọc kết quả.
+
+Bốn chỉ số chính:
+
+    Answer Recall      tỉ lệ câu trả đúng trên nhóm single_hop + multi_hop
+    Multi-hop Recall   riêng nhóm multi_hop — lý do tồn tại của graph
+    Abstention Acc     nhóm out_of_scope: có nói "không tìm thấy" không
+    No-regression      nhóm single_hop không được tệ đi so với lần chạy trước
+
+Dùng:
+    uv run python bench/run_bench.py                     # chạy và ghi kết quả
+    uv run python bench/run_bench.py --compare A B       # so hai lần chạy
+    uv run python bench/run_bench.py --dry-run           # kiểm bộ đề, không gọi API
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import re
+import subprocess
+import sys
+import time
+import unicodedata
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Any
+
+import httpx
+import yaml
+
+import adapters
+
+BENCH_DIR = Path(__file__).parent
+QUESTIONS = BENCH_DIR / "questions.yaml"
+RESULTS_DIR = BENCH_DIR / "results"
+
+# Ngoài RESULTS_DIR có chủ đích: runner glob("*.json") trên thư mục đó để tìm lần chạy
+# trước, để noise.json vào trong sẽ bị nhặt nhầm thành một kết quả chạy.
+NOISE_FILE = BENCH_DIR / "noise.json"
+
+# Ngưỡng dùng khi chưa đo nhiễu. Là số phỏng đoán — mọi lần dùng đều in cảnh báo.
+DEFAULT_BAND = 5.0
+
+# Các cách hệ có thể nói "tôi không biết". Danh sách đóng và khớp trên chuỗi đã chuẩn
+# hoá, nên thêm cách diễn đạt mới là việc sửa danh sách chứ không phải sửa thuật toán.
+ABSTAIN_MARKERS = [
+    "không tìm thấy", "không có thông tin", "không đủ thông tin", "không được đề cập",
+    "không nhắc", "không tồn tại", "không xác định", "tài liệu không", "dữ liệu không",
+    "không thể trả lời", "không có dữ liệu", "chưa có thông tin",
+]
+
+# Bốn nhóm in theo thứ tự này ở mọi bảng. Nhãn tách khỏi khoá để đổi cách hiển thị
+# không phải đụng vào logic tính toán.
+GROUPS = [
+    ("single_hop", "Một bước"),
+    ("multi_hop", "Nhiều bước ★"),
+    ("overview", "Tổng quan"),
+    ("abstention", "Ngoài phạm vi"),
+]
+
+# Năm chỉ số mà gate xét. `answer_recall` là số tổng, nằm ở tầng khác trong JSON nên
+# `metric_pct` phải phân biệt — xem hàm đó.
+METRIC_KEYS = ["answer_recall"] + [k for k, _ in GROUPS]
+
+
+def norm(s: str) -> str:
+    """Chuẩn hoá chuỗi trước khi so khớp.
+
+    NFC trước tiên: chữ `ế` lưu được theo hai cách (dựng sẵn / tổ hợp), nhìn giống hệt
+    nhau nhưng máy coi là khác — bỏ bước này thì so khớp thất bại trong im lặng.
+    """
+    s = unicodedata.normalize("NFC", s).lower()
+    return re.sub(r"\s+", " ", s).strip()
+
+
+@dataclass
+class QuestionResult:
+    """Kết quả chấm một câu."""
+    id: str
+    group: str
+    passed: bool
+    reason: str
+    latency_ms: int
+    answer: str = ""
+    missing: list[str] = field(default_factory=list)
+    cypher: str = ""
+
+
+def grade(q: dict[str, Any], answer: str) -> tuple[bool, str, list[str]]:
+    """Chấm một câu trả lời.
+
+    Args:
+        q: Một mục trong `questions.yaml`.
+        answer: Câu trả lời thô từ chat-service.
+
+    Returns:
+        (đạt, lý do, danh sách chuỗi còn thiếu)
+    """
+    a = norm(answer)
+
+    if q.get("expect_abstain"):
+        # Nhóm ngoài phạm vi: đạt khi hệ THỪA NHẬN không biết. Trả lời trôi chảy mà
+        # không có dấu hiệu từ chối chính là chế độ hỏng cần bắt.
+        hit = next((m for m in ABSTAIN_MARKERS if m in a), None)
+        if hit:
+            return True, f"đã từ chối: {hit!r}", []
+        return False, "BỊA — trả lời như thể có đáp án", []
+
+    missing: list[str] = []
+
+    for want in q.get("expect_all", []):
+        if norm(want) not in a:
+            missing.append(want)
+    if missing:
+        return False, f"thiếu {len(missing)} chuỗi bắt buộc", missing
+
+    any_wanted = q.get("expect_any", [])
+    if any_wanted and not any(norm(w) in a for w in any_wanted):
+        return False, "không chuỗi nào trong expect_any xuất hiện", any_wanted
+
+    if not q.get("expect_all") and not any_wanted:
+        return False, "câu hỏi không khai báo tiêu chí chấm", []
+
+    return True, "đạt", []
+
+
+def summarize(results: list[QuestionResult]) -> dict[str, Any]:
+    """Gộp kết quả từng câu thành các chỉ số."""
+    def rate(group: str) -> tuple[int, int]:
+        rs = [r for r in results if r.group == group]
+        return sum(r.passed for r in rs), len(rs)
+
+    s_ok, s_n = rate("single_hop")
+    m_ok, m_n = rate("multi_hop")
+    o_ok, o_n = rate("overview")
+    x_ok, x_n = rate("out_of_scope")
+
+    def pct(ok: int, n: int) -> float:
+        return round(100.0 * ok / n, 1) if n else 0.0
+
+    lat = sorted(r.latency_ms for r in results) or [0]
+    return {
+        "answer_recall": pct(s_ok + m_ok, s_n + m_n),
+        "single_hop": {"pass": s_ok, "total": s_n, "pct": pct(s_ok, s_n)},
+        "multi_hop": {"pass": m_ok, "total": m_n, "pct": pct(m_ok, m_n)},
+        "overview": {"pass": o_ok, "total": o_n, "pct": pct(o_ok, o_n)},
+        "abstention": {"pass": x_ok, "total": x_n, "pct": pct(x_ok, x_n)},
+        "hallucination_rate": pct(x_n - x_ok, x_n),
+        "latency_ms": {"p50": lat[len(lat) // 2], "p95": lat[int(len(lat) * 0.95) - 1], "max": lat[-1]},
+    }
+
+
+def git_rev() -> str:
+    """Commit hiện tại, để mỗi kết quả gắn được với đúng phiên bản code."""
+    try:
+        out = subprocess.run(["git", "rev-parse", "--short", "HEAD"],
+                             capture_output=True, text=True, cwd=BENCH_DIR.parent)
+        return out.stdout.strip() or "unknown"
+    except Exception:  # noqa: BLE001
+        return "unknown"
+
+
+def print_table(summary: dict[str, Any]) -> None:
+    """In bảng kết quả."""
+    print()
+    print(f"{'chỉ số':<24}{'đạt':>8}{'tổng':>8}{'%':>9}")
+    print("─" * 49)
+    for key, label in [("single_hop", "Một bước"), ("multi_hop", "Nhiều bước ★"),
+                       ("overview", "Tổng quan"), ("abstention", "Ngoài phạm vi")]:
+        s = summary[key]
+        print(f"{label:<24}{s['pass']:>8}{s['total']:>8}{s['pct']:>8.1f}%")
+    print("─" * 49)
+    print(f"{'ANSWER RECALL':<24}{'':>16}{summary['answer_recall']:>8.1f}%")
+    print(f"{'Tỉ lệ bịa':<24}{'':>16}{summary['hallucination_rate']:>8.1f}%")
+    lat = summary["latency_ms"]
+    print(f"\nĐộ trễ: p50 {lat['p50']}ms · p95 {lat['p95']}ms · max {lat['max']}ms")
+
+
+def metric_pct(run: dict[str, Any], key: str) -> float:
+    """Lấy giá trị phần trăm của một chỉ số, bất kể nó nằm ở tầng nào trong JSON."""
+    s = run["summary"]
+    return float(s[key] if key == "answer_recall" else s[key]["pct"])
+
+
+def diff(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
+    """Chênh lệch giữa hai lần chạy. Thuần: nhận dict, trả dict, không in gì.
+
+    Tách khỏi phần in để `--compare` và `--gate` dùng chung một phép tính — hai chỗ
+    tính riêng thì sớm muộn cũng lệch nhau.
+    """
+    metrics = {
+        key: {
+            "before": metric_pct(a, key),
+            "after": metric_pct(b, key),
+            "delta": round(metric_pct(b, key) - metric_pct(a, key), 1),
+        }
+        for key in METRIC_KEYS
+    }
+
+    pa = {r["id"]: r["passed"] for r in a["results"]}
+    pb = {r["id"]: r["passed"] for r in b["results"]}
+    return {
+        "before_run": a["run_id"],
+        "after_run": b["run_id"],
+        "metrics": metrics,
+        "fixed": sorted(i for i in pb if pb[i] and not pa.get(i, False)),
+        "broke": sorted(i for i in pb if not pb[i] and pa.get(i, False)),
+    }
+
+
+def print_diff(d: dict[str, Any]) -> None:
+    """In bảng chênh lệch giữa hai lần chạy."""
+    print(f"\n{d['before_run']}  →  {d['after_run']}\n")
+    print(f"{'chỉ số':<24}{'trước':>9}{'sau':>9}{'chênh':>9}")
+    print("─" * 51)
+    for key, label in GROUPS:
+        m = d["metrics"][key]
+        print(f"{label:<24}{m['before']:>8.1f}%{m['after']:>8.1f}%{m['delta']:>+8.1f}")
+    print("─" * 51)
+    m = d["metrics"]["answer_recall"]
+    print(f"{'ANSWER RECALL':<24}{m['before']:>8.1f}%{m['after']:>8.1f}%{m['delta']:>+8.1f}")
+
+    # Câu nào đổi trạng thái — quan trọng hơn con số tổng, vì nó chỉ ra CHỖ nào đổi
+    if d["fixed"]:
+        print(f"\n✅ mới đạt ({len(d['fixed'])}): {', '.join(d['fixed'])}")
+    if d["broke"]:
+        print(f"❌ mới trượt ({len(d['broke'])}): {', '.join(d['broke'])}")
+    if not d["fixed"] and not d["broke"]:
+        print("\nKhông câu nào đổi trạng thái.")
+
+
+def noise_band(runs: list[dict[str, Any]]) -> dict[str, float]:
+    """Biên dao động của hệ khi KHÔNG sửa gì: max − min qua các lần chạy.
+
+    Con số này quyết định mọi kết luận về sau — cải tiến nhỏ hơn biên là nhiễu, không
+    phải cải tiến (spec benchmark §5.6).
+    """
+    return {
+        key: round(max(metric_pct(r, key) for r in runs)
+                   - min(metric_pct(r, key) for r in runs), 1)
+        for key in METRIC_KEYS
+    }
+
+
+def load_noise(path: Path | None = None) -> tuple[dict[str, float], bool]:
+    """Đọc biên nhiễu đã đo.
+
+    Returns:
+        (biên theo từng chỉ số, có đang dùng ngưỡng tạm không)
+    """
+    path = path or NOISE_FILE
+    if not path.exists():
+        return {k: DEFAULT_BAND for k in METRIC_KEYS}, True
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    band = doc.get("band", {})
+    return {k: float(band.get(k, DEFAULT_BAND)) for k in METRIC_KEYS}, False
+
+
+# Ba trạng thái chứ không phải đạt/trượt: "không hỏng gì" khác hẳn "tốt lên", gộp lại
+# thì mọi thay đổi vô thưởng vô phạt đều được ghi công.
+EXIT_CODE = {"PASS": 0, "NEUTRAL": 1, "FAIL": 2}
+
+
+def classify(delta: float, band: float) -> str:
+    """Xếp một chênh lệch vào ba nhãn, lấy biên nhiễu làm mốc."""
+    if delta > band:
+        return "up"
+    if delta < -band:
+        return "down"
+    return "noise"
+
+
+def verdict(d: dict[str, Any], band: dict[str, float]) -> str:
+    """Phán quyết cho một lần so sánh.
+
+    FAIL nếu bất kỳ chỉ số nào hồi quy — kể cả khi chỉ số khác tăng mạnh. Đây chính là
+    ràng buộc "không câu nào ở single_hop mới trượt" của spec benchmark §8.4.
+    """
+    labels = [classify(d["metrics"][k]["delta"], band[k]) for k in METRIC_KEYS]
+    if "down" in labels:
+        return "FAIL"
+    if "up" in labels:
+        return "PASS"
+    return "NEUTRAL"
+
+
+MARK = {"up": "✅", "noise": "⚠️ ", "down": "❌"}
+
+
+def print_gate(d: dict[str, Any], band: dict[str, float], dung_nguong_tam: bool) -> str:
+    """In bảng gate kèm nhãn từng chỉ số, trả về phán quyết."""
+    print(f"\n{d['before_run']}  →  {d['after_run']}\n")
+    print(f"{'chỉ số':<22}{'trước':>9}{'sau':>9}{'chênh':>9}{'biên':>8}  đọc")
+    print("─" * 66)
+    for key, label in [*GROUPS, ("answer_recall", "ANSWER RECALL")]:
+        m = d["metrics"][key]
+        nhan = classify(m["delta"], band[key])
+        print(f"{label:<22}{m['before']:>8.1f}%{m['after']:>8.1f}%"
+              f"{m['delta']:>+9.1f}{band[key]:>8.1f}  {MARK[nhan]}")
+
+    if d["broke"]:
+        print(f"\n❌ mới trượt ({len(d['broke'])}): {', '.join(d['broke'])}")
+    if d["fixed"]:
+        print(f"✅ mới đạt ({len(d['fixed'])}): {', '.join(d['fixed'])}")
+
+    kq = verdict(d, band)
+    print(f"\n{kq}", end="")
+    print({
+        "PASS": " — có chỉ số tăng vượt nhiễu, không chỉ số nào hồi quy.",
+        "NEUTRAL": " — không hồi quy, nhưng cũng chưa chứng minh được cải thiện.",
+        "FAIL": " — có hồi quy. KHÔNG được ghi \"cải thiện\" vào sổ.",
+    }[kq])
+
+    if dung_nguong_tam:
+        print(f"\n⚠️  Đang dùng ngưỡng tạm {DEFAULT_BAND} cho mọi chỉ số — chưa đo biên "
+              f"nhiễu.\n   Đo bằng: run_bench.py --noise-band <3 lần chạy cùng cấu hình>")
+    return kq
+
+
+def build_result_doc(
+    run_id: str,
+    system: str,
+    questions_version: int,
+    git: str,
+    summary: dict[str, Any],
+    results: list[dict[str, Any]],
+    exp: str | None = None,
+    baseline: str | None = None,
+) -> dict[str, Any]:
+    """Dựng tài liệu kết quả.
+
+    `baseline` trỏ tới file được dùng làm mốc. Không có nó thì chuỗi thí nghiệm chỉ tồn
+    tại trong bảng markdown — mà SHA trong `git` không cho biết thay đổi ấy còn nằm
+    trong HEAD hay đã bị hoàn nguyên.
+    """
+    doc: dict[str, Any] = {
+        "run_id": run_id,
+        "system": system,
+        "questions_version": questions_version,
+        "git": git,
+        "summary": summary,
+        "results": results,
+    }
+    if exp:
+        doc["exp"] = exp
+    if baseline:
+        doc["baseline"] = baseline
+    return doc
+
+
+def validate(questions: list[dict[str, Any]]) -> list[str]:
+    """Kiểm bộ đề trước khi chạy. Đề sai thì mọi con số sau đó vô nghĩa."""
+    errs, seen = [], set()
+    groups = {"single_hop", "multi_hop", "overview", "out_of_scope"}
+    for q in questions:
+        qid = q.get("id", "?")
+        if qid in seen:
+            errs.append(f"{qid}: id trùng")
+        seen.add(qid)
+        if q.get("group") not in groups:
+            errs.append(f"{qid}: group không hợp lệ: {q.get('group')}")
+        if q["group"] == "out_of_scope":
+            if not q.get("expect_abstain"):
+                errs.append(f"{qid}: out_of_scope phải có expect_abstain")
+        elif not q.get("expect_all") and not q.get("expect_any"):
+            errs.append(f"{qid}: thiếu cả expect_all lẫn expect_any — không chấm được")
+    return errs
+
+
+def compare_systems(paths: list[Path]) -> None:
+    """Xếp nhiều hệ thống cạnh nhau trên cùng bộ đề.
+
+    Đây là bảng trả lời câu hỏi *"graph có đáng công không"* — con số của một hệ đứng
+    một mình không nói được điều đó.
+    """
+    runs = [json.loads(p.read_text()) for p in paths]
+    names = [r.get("system", "?") for r in runs]
+
+    print(f"\nBộ đề v{runs[0].get('questions_version')} · {len(runs)} hệ thống\n")
+    header = f"{'chỉ số':<22}" + "".join(f"{n:>16}" for n in names)
+    print(header)
+    print("─" * len(header))
+    for key, label in [("single_hop", "Một bước"), ("multi_hop", "Nhiều bước ★"),
+                       ("overview", "Tổng quan"), ("abstention", "Ngoài phạm vi")]:
+        row = f"{label:<22}" + "".join(f"{r['summary'][key]['pct']:>15.1f}%" for r in runs)
+        print(row)
+    print("─" * len(header))
+    print(f"{'ANSWER RECALL':<22}" + "".join(f"{r['summary']['answer_recall']:>15.1f}%" for r in runs))
+    print(f"{'Tỉ lệ bịa':<22}" + "".join(f"{r['summary']['hallucination_rate']:>15.1f}%" for r in runs))
+    print(f"{'Độ trễ p50 (ms)':<22}" + "".join(f"{r['summary']['latency_ms']['p50']:>16}" for r in runs))
+
+    # Chênh so với hệ đầu tiên — thường là no_retrieval, tức phần retrieval THỰC SỰ thêm vào
+    if len(runs) > 1:
+        base = runs[0]
+        print(f"\nChênh so với {names[0]!r} (đóng góp thật của retrieval):")
+        for r, n in zip(runs[1:], names[1:]):
+            d = r["summary"]["answer_recall"] - base["summary"]["answer_recall"]
+            dm = r["summary"]["multi_hop"]["pct"] - base["summary"]["multi_hop"]["pct"]
+            da = r["summary"]["abstention"]["pct"] - base["summary"]["abstention"]["pct"]
+            print(f"  {n:<16} recall {d:>+6.1f}   nhiều bước {dm:>+6.1f}   từ chối {da:>+6.1f}")
+
+
+async def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--system", default="graphrag",
+                    help=f"hệ thống cần đo: {', '.join(adapters.REGISTRY)}")
+    ap.add_argument("--compare", nargs=2, metavar=("A", "B"), help="so hai lần chạy CÙNG hệ thống")
+    ap.add_argument("--compare-systems", nargs="+", metavar="FILE",
+                    help="xếp nhiều hệ thống cạnh nhau; đặt mốc đối chứng lên đầu")
+    ap.add_argument("--noise-band", nargs="+", metavar="FILE",
+                    help="đo biên nhiễu từ ≥3 lần chạy CÙNG cấu hình, ghi bench/noise.json")
+    ap.add_argument("--gate", nargs=2, metavar=("TRƯỚC", "SAU"),
+                    help="so hai lần chạy và phán quyết PASS/NEUTRAL/FAIL")
+    ap.add_argument("--exp", metavar="ID",
+                    help="ID thí nghiệm, dạng EXP-004-chunk-window; chèn vào tên file kết quả")
+    ap.add_argument("--baseline", metavar="FILE",
+                    help="file kết quả dùng làm mốc — chọn theo docs/experiments/README.md")
+    ap.add_argument("--dry-run", action="store_true", help="chỉ kiểm bộ đề, không gọi API")
+    args = ap.parse_args()
+
+    if args.compare:
+        a = json.loads(Path(args.compare[0]).read_text(encoding="utf-8"))
+        b = json.loads(Path(args.compare[1]).read_text(encoding="utf-8"))
+        print_diff(diff(a, b))
+        return 0
+    if args.compare_systems:
+        compare_systems([Path(p) for p in args.compare_systems])
+        return 0
+    if args.noise_band:
+        if len(args.noise_band) < 3:
+            print("Cần ít nhất 3 lần chạy để đo biên nhiễu.")
+            return 1
+        runs = [json.loads(Path(p).read_text(encoding="utf-8")) for p in args.noise_band]
+        band = noise_band(runs)
+        NOISE_FILE.write_text(json.dumps({
+            "measured_at": time.strftime("%Y-%m-%d"),
+            "git": git_rev(),
+            "runs": len(runs),
+            "band": band,
+        }, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"\nBiên nhiễu qua {len(runs)} lần chạy:")
+        for key, label in [("answer_recall", "ANSWER RECALL"), *GROUPS]:
+            print(f"  {label:<24}±{band[key]:>5.1f}")
+        print(f"\nĐã ghi: {NOISE_FILE}")
+        return 0
+    if args.gate:
+        a = json.loads(Path(args.gate[0]).read_text(encoding="utf-8"))
+        b = json.loads(Path(args.gate[1]).read_text(encoding="utf-8"))
+        band, tam = load_noise()
+        return EXIT_CODE[print_gate(diff(a, b), band, tam)]
+
+    doc = yaml.safe_load(QUESTIONS.read_text(encoding="utf-8"))
+    questions = doc["questions"]
+
+    errs = validate(questions)
+    if errs:
+        print("BỘ ĐỀ CÓ LỖI — sửa trước khi chạy:")
+        for e in errs:
+            print(f"  {e}")
+        return 1
+
+    counts: dict[str, int] = {}
+    for q in questions:
+        counts[q["group"]] = counts.get(q["group"], 0) + 1
+    print(f"Bộ đề v{doc['meta']['version']} đóng băng {doc['meta']['frozen_at']}: "
+          f"{len(questions)} câu — " + ", ".join(f"{k} {v}" for k, v in sorted(counts.items())))
+
+    if args.dry_run:
+        print("Bộ đề hợp lệ. (--dry-run: không gọi API)")
+        return 0
+
+    system = adapters.build(args.system)
+    print(f"Hệ thống: {system.name}\n")
+
+    results: list[QuestionResult] = []
+    async with httpx.AsyncClient() as client:
+        for i, q in enumerate(questions, 1):
+            ans = await system.ask(client, q["id"], q["question"])
+            passed, reason, missing = grade(q, ans.text)
+            results.append(QuestionResult(q["id"], q["group"], passed, reason, ans.latency_ms,
+                                          ans.text[:400], missing, ans.debug.get("cypher", "")))
+            mark = "✓" if passed else "✗"
+            print(f"  {mark} [{i:>2}/{len(questions)}] {q['id']:<5} {reason}")
+
+    # Lượt đo không kết nối được hệ thì KHÔNG phải điểm 0 — nó là không có số đo.
+    # Adapter đã đánh dấu `__ERROR__` nhưng trước đây không ai đọc, nên một lượt hỏng
+    # hoàn toàn vẫn in ra "ANSWER RECALL 0.0%" và ghi thẳng vào bench/results/. Đã xảy
+    # ra thật: adapter trỏ cổng 8012 còn compose xuất bản 8002, cả 40 câu đều
+    # ConnectError, bảng vẫn ra 0,0% kèm "Tỉ lệ bịa 100%" như một phát hiện.
+    #
+    # Một câu hỏng (timeout lẻ) thì vẫn cho qua, đúng chủ ý của adapter. Hỏng hàng loạt
+    # thì dừng, vì đó là lỗi hạ tầng chứ không phải chất lượng hệ thống.
+    errored = [r for r in results if r.answer.startswith("__ERROR__")]
+    if len(errored) >= max(1, len(questions) // 5):
+        print(f"\nKHÔNG GHI KẾT QUẢ: {len(errored)}/{len(questions)} câu lỗi tầng vận "
+              f"chuyển — đây là hỏng hạ tầng, không phải điểm số.")
+        print(f"  Lỗi đầu tiên: {errored[0].answer[:200]}")
+        print(f"  Kiểm: hệ đang chạy chưa, và CHAT_SERVICE_PORT có khớp cổng compose "
+              f"xuất bản không (`docker compose ps`).")
+        return 2
+
+    summary = summarize(results)
+    print_table(summary)
+    if errored:
+        print(f"\n⚠️  {len(errored)}/{len(questions)} câu lỗi tầng vận chuyển, "
+              f"đã tính là trượt.")
+
+    RESULTS_DIR.mkdir(exist_ok=True)
+    # ID thí nghiệm vào TÊN FILE nhưng không vào `run_id`: `ls bench/results/` tự nói
+    # được nó chứa gì, mà `run_id` vẫn giữ dạng <thời gian>-<hệ>-<sha> tách được bằng
+    # dấu gạch. Nhét ID vào run_id thì phần tử cuối thành mảnh slug, không còn là SHA.
+    run_id = f"{time.strftime('%Y%m%d-%H%M%S')}-{system.name}-{git_rev()}"
+    out = RESULTS_DIR / (f"{run_id}-{args.exp}.json" if args.exp else f"{run_id}.json")
+    out.write_text(json.dumps(build_result_doc(
+        run_id=run_id,
+        system=system.name,
+        questions_version=doc["meta"]["version"],
+        git=git_rev(),
+        summary=summary,
+        results=[asdict(r) for r in results],
+        exp=args.exp,
+        baseline=Path(args.baseline).name if args.baseline else None,
+    ), ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"\nĐã ghi: {out}")
+
+    if args.exp and not args.baseline:
+        print("⚠️  Có --exp nhưng thiếu --baseline: kết quả này không gắn được vào chuỗi "
+              "thí nghiệm.")
+    if args.baseline:
+        print(f"Chạy gate:  uv run python bench/run_bench.py --gate {args.baseline} {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(asyncio.run(main()))
