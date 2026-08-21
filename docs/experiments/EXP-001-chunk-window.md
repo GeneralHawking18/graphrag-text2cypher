@@ -18,5 +18,5 @@ kết quả in ra terminal rồi mất — đây chính là vấn đề mà
 kết quả dẫn tới đổi `chunk_size` trong code chính thì phải xác nhận bằng mức B trước khi
 commit.
 
-**Ghi chú:** `sweep_tmp.py` cùng thư mục là bản nháp rút gọn của cùng thí nghiệm này,
-vẫn để untracked.
+**Ghi chú:** bản nháp rút gọn `sweep_tmp.py` đã xoá (2026-08-21) — chế độ `--sweep` của
+`bench_chunk_model.py` thay thế nó hoàn toàn.
