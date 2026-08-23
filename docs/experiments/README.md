@@ -14,6 +14,7 @@ vì file mới nhất có thể thuộc một thí nghiệm vừa bị bỏ.
 | [EXP-002](EXP-002-entity-id-exact-match.md) | entity-id-exact-match | cạnh rơi im lặng vì đầu mút không khớp id chính xác | A | ❌ SAI — 0/492 cạnh rơi trên HEAD. Nhưng đo được 17 nhóm id phân mảnh (I1), là vấn đề khác | — |
 | [EXP-003](EXP-003-moc-he-thong.md) | mốc hệ thống | graph giúp trả lời tốt hơn LLM trần, rõ nhất ở câu nhiều bước | B | ❌ SAI — GraphRAG 29,2% so với 45,8%; nhiều bước −25,0. Thắng ở chỗ không bịa (0% so với 40%) | `e1c2ae1` |
 | [EXP-004](EXP-004-moc-de-v2.md) | mốc đề v2 | lặp lại EXP-003 trên đề v2 (72 câu, `cross_doc`/`trap`/dữ kiện riêng) không đổi kết luận | B | ❌ SAI — GraphRAG 15,8% so với 23,7% (Answer Recall); `cross_doc` 0/8 và nhóm P 0/6 cả ba lượt. Biên nhiễu: Answer Recall ±5,3, nhiều bước ±25,0 | `68371df` |
+| [EXP-005](EXP-005-long-context.md) | long-context | nhét cả corpus (~100k token) vào context thì recall vượt cả no_retrieval lẫn graphrag quá biên, nhóm P ≥4/6 | B | ✅ ĐÚNG — 100,0% recall (71/71 câu chấm được, 0% bịa; 1 câu duy nhất trượt là lỗi vận chuyển), nhóm P 6/6. Khoảng cách 100↔15,8 là thiệt hại thuần của khâu truy xuất | `ff351cb` |
 
 **Mức A** — bằng chứng cục bộ, đo một tầng của pipeline.
 **Mức B** — bằng chứng hệ thống, chạy `bench/` đầy đủ. Đổi mặc định trong code chính thì
