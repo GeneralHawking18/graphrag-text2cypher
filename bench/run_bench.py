@@ -71,7 +71,7 @@ GROUPS = [
 
 # Các chỉ số mà gate xét. `answer_recall` là số tổng, nằm ở tầng khác trong JSON nên
 # `metric_pct` phải phân biệt — xem hàm đó.
-METRIC_KEYS = ["answer_recall"] + [k for k, _ in GROUPS]
+METRIC_KEYS = ["answer_recall", "grounded_recall"] + [k for k, _ in GROUPS]
 
 
 def norm(s: str) -> str:
@@ -95,6 +95,8 @@ class QuestionResult:
     answer: str = ""
     missing: list[str] = field(default_factory=list)
     cypher: str = ""
+    sources: list[str] = field(default_factory=list)
+    grounded: bool | None = None
 
 
 def grade(q: dict[str, Any], answer: str) -> tuple[bool, str, list[str]]:
@@ -139,6 +141,22 @@ def grade(q: dict[str, Any], answer: str) -> tuple[bool, str, list[str]]:
     return True, "đạt", []
 
 
+def grounded_of(q: dict[str, Any], passed: bool, sources: list[str]) -> bool | None:
+    """Câu trả lời có vừa đúng vừa dẫn đúng file nguồn không.
+
+    Câu cross_doc phải dẫn ĐỦ mọi file — thiếu một file nghĩa là trả lời mà
+    không nhìn đủ dữ kiện, tức đúng nhờ may. Nhóm không có nguồn để dẫn
+    (out_of_scope, trap) trả None: không áp dụng, không tính vào mẫu số.
+
+    Returns:
+        True/False cho câu có nguồn, None cho câu không áp dụng.
+    """
+    required = q.get("sources") or ([q["source"]] if q.get("source") else [])
+    if not required or q.get("expect_abstain"):
+        return None
+    return passed and all(s in sources for s in required)
+
+
 def summarize(results: list[QuestionResult]) -> dict[str, Any]:
     """Gộp kết quả từng câu thành các chỉ số."""
     def rate(group: str) -> tuple[int, int]:
@@ -155,6 +173,14 @@ def summarize(results: list[QuestionResult]) -> dict[str, Any]:
     def pct(ok: int, n: int) -> float:
         return round(100.0 * ok / n, 1) if n else 0.0
 
+    grounded_groups = {}
+    applicable = [r for r in results if r.grounded is not None]
+    for gname in ("single_hop", "multi_hop", "overview", "cross_doc"):
+        rs = [r for r in applicable if r.group == gname]
+        grounded_groups[gname] = {"pass": sum(1 for r in rs if r.grounded),
+                                  "total": len(rs),
+                                  "pct": pct(sum(1 for r in rs if r.grounded), len(rs))}
+
     lat = sorted(r.latency_ms for r in results) or [0]
     return {
         "answer_recall": pct(s_ok + m_ok, s_n + m_n),
@@ -166,6 +192,8 @@ def summarize(results: list[QuestionResult]) -> dict[str, Any]:
         "trap": {"pass": t_ok, "total": t_n, "pct": pct(t_ok, t_n)},
         "hallucination_rate": pct(x_n - x_ok, x_n),
         "latency_ms": {"p50": lat[len(lat) // 2], "p95": lat[int(len(lat) * 0.95) - 1], "max": lat[-1]},
+        "grounded_recall": pct(sum(1 for r in applicable if r.grounded), len(applicable)),
+        "grounded": grounded_groups,
     }
 
 
@@ -192,6 +220,8 @@ def print_table(summary: dict[str, Any]) -> None:
     print("─" * 49)
     print(f"{'ANSWER RECALL':<24}{'':>16}{summary['answer_recall']:>8.1f}%")
     print(f"{'Tỉ lệ bịa':<24}{'':>16}{summary['hallucination_rate']:>8.1f}%")
+    if summary.get("grounded_recall") is not None:
+        print(f"{'CÓ NGUỒN (grounded)':<24}{'':>16}{summary['grounded_recall']:>8.1f}%")
     lat = summary["latency_ms"]
     print(f"\nĐộ trễ: p50 {lat['p50']}ms · p95 {lat['p95']}ms · max {lat['max']}ms")
 
@@ -199,7 +229,7 @@ def print_table(summary: dict[str, Any]) -> None:
 def metric_pct(run: dict[str, Any], key: str) -> float:
     """Lấy giá trị phần trăm của một chỉ số, bất kể nó nằm ở tầng nào trong JSON."""
     s = run["summary"]
-    return float(s[key] if key == "answer_recall" else s[key]["pct"])
+    return float(s[key] if key in ("answer_recall", "grounded_recall") else s[key]["pct"])
 
 
 def check_same_version(runs: list[dict[str, Any]]) -> str | None:
@@ -447,6 +477,9 @@ def compare_systems(paths: list[Path]) -> None:
     print("─" * len(header))
     print(f"{'ANSWER RECALL':<22}" + "".join(f"{r['summary']['answer_recall']:>15.1f}%" for r in runs))
     print(f"{'Tỉ lệ bịa':<22}" + "".join(f"{r['summary']['hallucination_rate']:>15.1f}%" for r in runs))
+    if "grounded_recall" in runs[0]["summary"]:
+        print(f"{'CÓ NGUỒN':<22}" + "".join(
+            f"{r['summary'].get('grounded_recall', 0.0):>15.1f}%" for r in runs))
     print(f"{'Độ trễ p50 (ms)':<22}" + "".join(f"{r['summary']['latency_ms']['p50']:>16}" for r in runs))
 
     # Chênh so với hệ đầu tiên — thường là no_retrieval, tức phần retrieval THỰC SỰ thêm vào
@@ -557,8 +590,11 @@ async def main() -> int:
         for i, q in enumerate(questions, 1):
             ans = await system.ask(client, q["id"], q["question"])
             passed, reason, missing = grade(q, ans.text)
-            results.append(QuestionResult(q["id"], q["group"], passed, reason, ans.latency_ms,
-                                          ans.text[:400], missing, ans.debug.get("cypher", "")))
+            grounded = grounded_of(q, passed, ans.sources)
+            results.append(QuestionResult(q["id"], q["group"], passed, reason,
+                                          ans.latency_ms, ans.text[:400], missing,
+                                          ans.debug.get("cypher", ""),
+                                          ans.sources, grounded))
             mark = "✓" if passed else "✗"
             print(f"  {mark} [{i:>2}/{len(questions)}] {q['id']:<5} {reason}")
 
