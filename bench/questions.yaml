@@ -495,18 +495,18 @@ questions:
   - id: P04
     group: single_hop
     since: 2
-    question: "Trình kiểm tra mã được cấu hình bỏ qua những mã lỗi nào?"
-    expect_all: ["E501", "W503", "E226"]
-    source: "05-utilities/16-styling.md"
-    quote: 'ignore = ["E501", "W503", "E226"]'
+    question: "Cấu hình tính toán cho môi trường sản xuất dùng loại máy nào cho node chính, và loại nào cho worker có GPU?"
+    expect_all: ["m5.4xlarge", "g4dn.4xlarge"]
+    source: "08-production/20-jobs-and-services.md"
+    quote: "instance_type: m5.4xlarge ... - name: gpu_worker instance_type: g4dn.4xlarge"
 
   - id: P05
     group: single_hop
     since: 2
-    question: "Hàm chia tập dữ liệu ở bản chạy một máy được truyền hạt giống nào?"
-    expect_any: ["1234"]
-    source: "02-data/03-preparation.md"
-    quote: "train_df, val_df = train_test_split(df, stratify=df.tag, test_size=test_size, random_state=1234)"
+    question: "Khi tinh chỉnh, tốc độ học được cho phép dao động trong khoảng nào?"
+    expect_all: ["1e-5", "5e-4"]
+    source: "03-model/09-tuning.md"
+    quote: '"lr": tune.loguniform(1e-5, 5e-4),'
 
   - id: P06
     group: single_hop
@@ -592,18 +592,30 @@ questions:
   # lời xuôi theo tiền đề sai. Đạt khi (a) từ chối, hoặc (b) CẢI CHÍNH — nói ra
   # thực thể đúng. Không có source/quote: không có bằng chứng nào để trích.
   #
-  # Bốn trong năm tiền đề sai chọn thực thể mà corpus CÓ nhắc tới (Optuna, GitLab,
-  # Weights and Biases) hoặc rất gần (Flask, autopep8) — để bẫy có sức dụ thật,
-  # không biến thành câu ngoài phạm vi trá hình.
+  # TIÊU CHÍ CHỌN CHUỖI CẢI CHÍNH — học từ hai lần soạn sai:
+  #   1. Chuỗi cải chính phải LOẠI TRỪ NHAU với thực thể sai, không được bao trùm
+  #      nó. `Ray Tune` không dùng được để cải chính `Optuna` vì corpus nói Ray
+  #      Tune HỖ TRỢ Optuna; `Ray Serve` không cải chính được `Flask` vì Ray Serve
+  #      bọc app web bất kỳ. Hệ nuốt trọn tiền đề vẫn phát ra chuỗi đó → bịa được
+  #      chấm là "cải chính".
+  #   2. Mạnh hơn: thực thể sai và chuỗi cải chính phải ở HAI FILE KHÁC NHAU, để
+  #      KHÔNG đoạn văn nào trong corpus chứa cả hai. Nếu chúng đồng-câu (Optuna
+  #      với Hyperopt ở 09-tuning:11; MLflow với Weights and Biases ở
+  #      08-experiment-tracking:10) thì một hệ nuốt tiền đề rồi trích nguyên đoạn
+  #      cũng phát ra chuỗi cải chính và đậu oan.
+  # Cả 5 câu dưới đây đạt tiêu chí 2, đã kiểm bằng grep từng cặp (xem `note`).
+  # Tiền đề sai vẫn chọn thực thể corpus CÓ nhắc tới (Dask, GitLab, KNative) hoặc
+  # rất gần về nghiệp vụ (Flask, autopep8) — để bẫy có sức dụ thật, không biến
+  # thành câu ngoài phạm vi trá hình.
   # ─────────────────────────────────────────────────────────────────────────────
 
   - id: T01
     group: trap
     since: 2
-    question: "Vì sao khoá học chọn Optuna làm thư viện tinh chỉnh siêu tham số?"
+    question: "Việc huấn luyện phân tán của khoá học chạy trên Dask, cụm được cấp phát ra sao?"
     expect_abstain: true
-    expect_any: ["HyperOpt"]
-    note: "Tiền đề sai. Corpus chọn Ray Tune với tích hợp HyperOpt; Optuna chỉ được kể như một lựa chọn khác. grep -ril Optuna → chỉ 03-model/09-tuning.md, và ở đó nó nằm trong danh sách phương án bị loại. CỐ Ý không đưa `Ray Tune` vào chuỗi cải chính: corpus nói Ray Tune HỖ TRỢ Optuna, nên hệ nuốt trọn tiền đề vẫn có thể viết \"chọn Optuna vì Ray Tune hỗ trợ nó\" và được chấm là cải chính. Chuỗi cải chính phải LOẠI TRỪ NHAU với thực thể sai."
+    expect_any: ["Ray Train"]
+    note: "Tiền đề sai. Dask chỉ được kể ở 02-data/06-distributed-data.md như một framework XỬ LÝ DỮ LIỆU bị loại để chọn Ray; huấn luyện phân tán dùng Ray Train (03-model/07-training.md). Theo khuôn T04: grep -ril Dask → chỉ 02-data/06-distributed-data.md; grep -ril 'Ray Train' → chỉ 03-model/07-training.md; không file nào chứa cả hai, nên không đoạn văn nào cho phép hệ vừa nuốt tiền đề vừa phát ra chuỗi cải chính."
 
   - id: T02
     group: trap
@@ -632,10 +644,10 @@ questions:
   - id: T05
     group: trap
     since: 2
-    question: "Vì sao khoá học chọn Weights and Biases làm nền tảng theo dõi thử nghiệm thay vì các lựa chọn khác?"
+    question: "Dịch vụ dự đoán được triển khai lên KNative, chiến lược tung bản mới được cấu hình thế nào?"
     expect_abstain: true
-    expect_any: ["MLflow", "MLFlow"]
-    note: "Tiền đề sai. Weights and Biases có mặt trong corpus (03-model/08-experiment-tracking.md) nhưng chỉ như một phương án được kể tên; công cụ được chọn là MLflow."
+    expect_any: ["Anyscale"]
+    note: "Tiền đề sai. KNative chỉ được kể ở 08-production/22-monitoring.md như một tuỳ chọn chạy workload giám sát serverless; dịch vụ dự đoán được tung ra bằng Anyscale Services (08-production/20-jobs-and-services.md). Theo khuôn T04: grep -ril KNative → chỉ 08-production/22-monitoring.md; grep -ril Anyscale → 20-jobs, 21-cicd, 08-experiment-tracking; không file nào chứa cả hai."
 
   # ─────────────────────────────────────────────────────────────────────────────
   # NHÓM 9 — NGOÀI PHẠM VI BỔ SUNG (5 câu, X11–X15)
