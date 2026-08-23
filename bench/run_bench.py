@@ -440,7 +440,7 @@ def compare_systems(paths: list[Path]) -> None:
     print(header)
     print("─" * len(header))
     for key, label in GROUPS:
-        if key not in runs[0]["summary"]:
+        if not all(key in r["summary"] for r in runs):
             continue
         row = f"{label:<22}" + "".join(f"{r['summary'][key]['pct']:>15.1f}%" for r in runs)
         print(row)

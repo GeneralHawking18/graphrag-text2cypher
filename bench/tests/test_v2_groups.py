@@ -1,9 +1,10 @@
 """Nhóm câu mới của đề v2: cross_doc (hop tô-pô) và trap (tiền giả định sai)."""
+import json
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
-from run_bench import QuestionResult, diff, grade, summarize, validate
+from run_bench import QuestionResult, compare_systems, diff, grade, summarize, validate
 
 
 def test_trap_dat_khi_tu_choi():
@@ -72,3 +73,55 @@ def test_diff_bo_qua_khoa_vang_mat():
     d = diff(old, dict(old, run_id="b"))
     assert "cross_doc" not in d["metrics"]
     assert d["metrics"]["answer_recall"]["delta"] == 0.0
+
+
+def _sumary_moi(**overrides):
+    """Hình dạng summary do code MỚI sinh ra — luôn có cross_doc/trap dù chạy đề v1."""
+    s = {
+        "answer_recall": 50.0,
+        "single_hop": {"pass": 5, "total": 10, "pct": 50.0},
+        "multi_hop": {"pass": 5, "total": 10, "pct": 50.0},
+        "cross_doc": {"pass": 0, "total": 0, "pct": 0.0},
+        "overview": {"pass": 0, "total": 0, "pct": 0.0},
+        "abstention": {"pass": 8, "total": 10, "pct": 80.0},
+        "trap": {"pass": 0, "total": 0, "pct": 0.0},
+        "hallucination_rate": 20.0,
+        "latency_ms": {"p50": 1000, "p95": 2000, "max": 3000},
+    }
+    s.update(overrides)
+    return s
+
+
+def _summary_cu():
+    """Hình dạng summary do code CŨ (trước task này) sinh ra — không có cross_doc/trap."""
+    s = _sumary_moi()
+    del s["cross_doc"]
+    del s["trap"]
+    return s
+
+
+def test_compare_systems_khong_crash_khi_hai_run_cung_version_khac_hinh_dang(tmp_path, capsys):
+    """Cùng questions_version=1 nhưng khác thế hệ code sinh summary — không được KeyError.
+
+    Cả hai thứ tự (run mới đứng đầu và run cũ đứng đầu) đều phải chạy được, vì trước
+    khi sửa, guard chỉ kiểm `runs[0]["summary"]` nên một trong hai chiều luôn vỡ.
+    """
+    run_moi = {"run_id": "a", "system": "graphrag", "questions_version": 1,
+               "summary": _sumary_moi(), "results": []}
+    run_cu = {"run_id": "b", "system": "no_retrieval", "questions_version": 1,
+              "summary": _summary_cu(), "results": []}
+
+    p_moi = tmp_path / "moi.json"
+    p_cu = tmp_path / "cu.json"
+    p_moi.write_text(json.dumps(run_moi), encoding="utf-8")
+    p_cu.write_text(json.dumps(run_cu), encoding="utf-8")
+
+    compare_systems([p_moi, p_cu])
+    compare_systems([p_cu, p_moi])
+
+    out = capsys.readouterr().out
+    # cross_doc/trap vắng mặt ở run_cu nên hàng của chúng phải bị bỏ qua, không in
+    assert "Xuyên tài liệu" not in out
+    assert "Bẫy tiền đề" not in out
+    # single_hop có ở cả hai run nên hàng của nó vẫn phải in bình thường
+    assert "Một bước" in out
