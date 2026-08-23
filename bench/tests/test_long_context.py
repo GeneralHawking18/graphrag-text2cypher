@@ -69,3 +69,55 @@ def test_content_text_boc_text_tu_list_block():
               {"type": "text", "text": " Trên S3."}]
     assert content_text(blocks) == "Dùng MLflow. Trên S3."
     assert content_text("chuỗi thường") == "chuỗi thường"
+
+
+class _LlmGia:
+    """LLM giả: hỏng N lần với 429 rồi mới trả lời — mô phỏng trần token-mỗi-phút."""
+
+    def __init__(self, hong_truoc: int):
+        self.hong_truoc = hong_truoc
+        self.goi = 0
+
+    async def ainvoke(self, prompt):
+        self.goi += 1
+        if self.goi <= self.hong_truoc:
+            raise RuntimeError("429 RESOURCE_EXHAUSTED: You exceeded your current quota")
+
+        class _R:
+            content = "đáp án"
+        return _R()
+
+
+def test_ainvoke_retry_thu_lai_khi_429():
+    """Mỗi lượt long_context nặng ~100k token nên 429 theo phút là chuyện thường —
+    phải chờ rồi thử lại thay vì tính câu đó là hỏng."""
+    import asyncio
+    from adapters import ainvoke_retry
+    llm = _LlmGia(hong_truoc=2)
+    r = asyncio.run(ainvoke_retry(llm, "p", cho_giay=0))
+    assert r.content == "đáp án"
+    assert llm.goi == 3
+
+
+def test_ainvoke_retry_het_luot_thi_nem_loi():
+    import asyncio
+    from adapters import ainvoke_retry
+    llm = _LlmGia(hong_truoc=99)
+    with pytest.raises(RuntimeError, match="429"):
+        asyncio.run(ainvoke_retry(llm, "p", cho_giay=0))
+
+
+def test_ainvoke_retry_loi_khac_429_thi_nem_ngay():
+    import asyncio
+    from adapters import ainvoke_retry
+
+    class _LlmHongHan:
+        goi = 0
+        async def ainvoke(self, prompt):
+            self.goi += 1
+            raise ValueError("hỏng thật")
+
+    llm = _LlmHongHan()
+    with pytest.raises(ValueError):
+        asyncio.run(ainvoke_retry(llm, "p", cho_giay=0))
+    assert llm.goi == 1

@@ -162,6 +162,27 @@ def load_corpus(root: Path) -> str:
     return "\n\n".join(parts)
 
 
+async def ainvoke_retry(llm: Any, prompt: str, lan_toi_da: int = 4, cho_giay: float = 20.0) -> Any:
+    """Gọi LLM, gặp 429 thì chờ rồi thử lại — lỗi khác ném ngay.
+
+    Mỗi lượt long_context nặng ~100k token nên trần token-mỗi-phút của gemini dính
+    thường xuyên khi hỏi 72 câu liên tiếp; 429 ở đây là "chờ một chút", không phải
+    "câu này hỏng". Chờ tăng dần: cho_giay × (1, 2, 3, ...).
+    """
+    import asyncio
+    for lan in range(lan_toi_da):
+        try:
+            return await llm.ainvoke(prompt)
+        except Exception as e:  # noqa: BLE001 — chỉ nuốt 429, xem dưới
+            chuoi = str(e)
+            if "429" not in chuoi and "RESOURCE_EXHAUSTED" not in chuoi:
+                raise
+            if lan == lan_toi_da - 1:
+                raise
+            await asyncio.sleep(cho_giay * (lan + 1))
+    raise RuntimeError("không tới được đây")
+
+
 def content_text(content: Any) -> str:
     """Bóc phần chữ từ `content` của langchain — gemini trả list block khi kèm chữ ký.
 
@@ -217,7 +238,7 @@ class LongContextAdapter:
     async def ask(self, client: httpx.AsyncClient, qid: str, question: str) -> Answer:
         t0 = time.perf_counter()
         try:
-            r = await self._llm.ainvoke(build_prompt(self._context, question))
+            r = await ainvoke_retry(self._llm, build_prompt(self._context, question))
             text = content_text(r.content)
         except Exception as e:  # noqa: BLE001
             text = f"__ERROR__ {type(e).__name__}: {e}"
