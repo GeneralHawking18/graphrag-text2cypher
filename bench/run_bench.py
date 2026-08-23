@@ -191,6 +191,25 @@ def metric_pct(run: dict[str, Any], key: str) -> float:
     return float(s[key] if key == "answer_recall" else s[key]["pct"])
 
 
+def check_same_version(runs: list[dict[str, Any]]) -> str | None:
+    """Từ chối so kết quả của hai phiên bản đề khác nhau.
+
+    v2 thêm nhóm câu mới nên mọi tỉ lệ đổi mẫu số — 45,8% trên đề v1 và 45,8%
+    trên đề v2 là hai con số khác nhau. Kết quả cũ không có trường
+    `questions_version` đọc là v1.
+
+    Returns:
+        Thông điệp lỗi nếu lệch, None nếu cùng phiên bản.
+    """
+    vers = sorted({r.get("questions_version") or 1 for r in runs})
+    if len(vers) > 1:
+        return ("Các file kết quả thuộc phiên bản đề khác nhau ("
+                + ", ".join(f"v{v}" for v in vers)
+                + ") — điểm không cùng thang, không so được. "
+                "Chạy lại các hệ trên cùng một phiên bản đề.")
+    return None
+
+
 def diff(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
     """Chênh lệch giữa hai lần chạy. Thuần: nhận dict, trả dict, không in gì.
 
@@ -430,16 +449,30 @@ async def main() -> int:
     if args.compare:
         a = json.loads(Path(args.compare[0]).read_text(encoding="utf-8"))
         b = json.loads(Path(args.compare[1]).read_text(encoding="utf-8"))
+        err = check_same_version([a, b])
+        if err:
+            print(err)
+            return 1
         print_diff(diff(a, b))
         return 0
     if args.compare_systems:
-        compare_systems([Path(p) for p in args.compare_systems])
+        paths = [Path(p) for p in args.compare_systems]
+        runs = [json.loads(p.read_text(encoding="utf-8")) for p in paths]
+        err = check_same_version(runs)
+        if err:
+            print(err)
+            return 1
+        compare_systems(paths)
         return 0
     if args.noise_band:
         if len(args.noise_band) < 3:
             print("Cần ít nhất 3 lần chạy để đo biên nhiễu.")
             return 1
         runs = [json.loads(Path(p).read_text(encoding="utf-8")) for p in args.noise_band]
+        err = check_same_version(runs)
+        if err:
+            print(err)
+            return 1
         band = noise_band(runs)
         NOISE_FILE.write_text(json.dumps({
             "measured_at": time.strftime("%Y-%m-%d"),
@@ -455,6 +488,10 @@ async def main() -> int:
     if args.gate:
         a = json.loads(Path(args.gate[0]).read_text(encoding="utf-8"))
         b = json.loads(Path(args.gate[1]).read_text(encoding="utf-8"))
+        err = check_same_version([a, b])
+        if err:
+            print(err)
+            return 1
         band, tam = load_noise()
         return EXIT_CODE[print_gate(diff(a, b), band, tam)]
 
