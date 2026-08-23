@@ -58,35 +58,35 @@ questions:
     question: "Công cụ theo dõi thử nghiệm nào được dùng trong khoá học?"
     expect_any: ["MLflow", "MLFlow"]
     source: "03-model/08-experiment-tracking.md"
-    quote: "chúng ta sẽ sử dụng MLFlow (miễn phí 100% và mã nguồn mở)"
+    quote: "chúng ta sẽ sử dụng [MLFlow] ... (miễn phí 100% và [mã nguồn mở]"
 
   - id: S04
     group: single_hop
     question: "Framework nào được dùng để phục vụ mô hình?"
     expect_any: ["Ray Serve"]
     source: "03-model/11-serving.md"
-    quote: "chúng ta sẽ sử dụng Ray Serve để tạo dịch vụ của mình"
+    quote: "chúng ta sẽ sử dụng [Ray Serve] ... để tạo dịch vụ của mình"
 
   - id: S05
     group: single_hop
     question: "Metric nào được chọn để tối ưu hoá cho bài toán phân loại này?"
     expect_any: ["f1"]
     source: "01-design/02-systems-design.md"
-    quote: "chúng ta sẽ tối ưu hóa cho f1 score"
+    quote: "chúng ta sẽ tối ưu hóa cho **f1 score**"
 
   - id: S06
     group: single_hop
     question: "Ba thành phần chính của hệ thống logging là gì?"
     expect_all: ["Logger", "Handler", "Formatter"]
     source: "05-utilities/14-logging.md"
-    quote: "Logger: phát ra các thông báo nhật ký... Handler: gửi bản ghi... Formatter: định dạng"
+    quote: "**Logger**: phát ra (emits) các thông báo nhật ký ... **Handler**: gửi bản ghi nhật ký đến một vị trí cụ thể ... **Formatter**: định dạng và tạo kiểu cho các bản ghi nhật ký"
 
   - id: S07
     group: single_hop
     question: "Cấp độ log nào có mức ưu tiên cao nhất?"
     expect_any: ["CRITICAL"]
     source: "05-utilities/14-logging.md"
-    quote: "DEBUG là ưu tiên thấp nhất và CRITICAL là ưu tiên cao nhất"
+    quote: "`DEBUG` là ưu tiên thấp nhất và `CRITICAL` là ưu tiên cao nhất"
 
   - id: S08
     group: single_hop
@@ -100,21 +100,21 @@ questions:
     question: "Handler `info` ghi log ra file nào?"
     expect_any: ["info.log"]
     source: "05-utilities/14-logging.md"
-    quote: "gửi các thông báo nhật ký đến logs/info.log"
+    quote: "gửi các thông báo nhật ký ... đến `logs/info.log`"
 
   - id: S10
     group: single_hop
     question: "Kích thước tối đa của một file log trước khi xoay vòng là bao nhiêu?"
     expect_any: ["10485760", "1 MB", "1MB"]
     source: "05-utilities/14-logging.md"
-    quote: "maxBytes: 10485760,  # 1 MB"
+    quote: '"maxBytes": 10485760,  # 1 MB'
 
   - id: S11
     group: single_hop
     question: "Người dùng mục tiêu của sản phẩm là ai?"
     expect_any: ["nhà phát triển", "nhà nghiên cứu", "developer", "researcher"]
     source: "01-design/01-product-design.md"
-    quote: "users: các nhà phát triển và nhà nghiên cứu machine learning"
+    quote: "**users:** các nhà phát triển và nhà nghiên cứu machine learning"
 
   - id: S12
     group: single_hop
@@ -135,7 +135,7 @@ questions:
     question: "Những công ty nào dùng công cụ theo dõi thử nghiệm mà khoá học đã chọn?"
     expect_all: ["Microsoft", "Facebook", "Databricks"]
     source: "03-model/08-experiment-tracking.md"
-    quote: "chúng ta sẽ sử dụng MLFlow ... được Microsoft, Facebook, Databricks và những người khác sử dụng"
+    quote: "chúng ta sẽ sử dụng [MLFlow] ... được Microsoft, Facebook, Databricks và những người khác sử dụng"
 
   - id: M02
     group: multi_hop
@@ -143,7 +143,7 @@ questions:
     question: "Framework phục vụ mô hình được chọn tích hợp với API framework nào?"
     expect_any: ["FastAPI"]
     source: "03-model/11-serving.md"
-    quote: "chúng ta sẽ sử dụng Ray Serve ... tích hợp của nó với FastAPI"
+    quote: "chúng ta sẽ sử dụng [Ray Serve] ... tích hợp của nó với [FastAPI]"
 
   - id: M03
     group: multi_hop
@@ -151,7 +151,7 @@ questions:
     question: "Trong môi trường production, artifact store của công cụ theo dõi thử nghiệm là gì?"
     expect_any: ["S3"]
     source: "03-model/08-experiment-tracking.md"
-    quote: "trong môi trường sản xuất, chúng sẽ là các dịch vụ từ xa như S3 cho artifact store"
+    quote: "trong môi trường sản xuất ... chúng sẽ là các dịch vụ từ xa như S3 cho artifact store"
 
   - id: M04
     group: multi_hop
@@ -167,7 +167,7 @@ questions:
     question: "Ray tích hợp với MLflow thông qua thành phần nào?"
     expect_any: ["MLflowLoggerCallback", "MLflow callback"]
     source: "03-model/08-experiment-tracking.md"
-    quote: "chúng ta sẽ sử dụng MLflowLoggerCallback"
+    quote: "chúng ta sẽ sử dụng `MLflowLoggerCallback`"
 
   - id: M06
     group: multi_hop
@@ -183,7 +183,7 @@ questions:
     question: "Weights and Biases được tổ chức nào sử dụng?"
     expect_any: ["Open AI", "OpenAI", "Toyota"]
     source: "03-model/08-experiment-tracking.md"
-    quote: "Weights and Biases (được Open AI, Toyota Research, v.v. sử dụng)"
+    quote: "[Weights and Biases] ... (được Open AI, Toyota Research, v.v. sử dụng)"
 
   - id: M08
     group: multi_hop
@@ -191,7 +191,7 @@ questions:
     question: "Comet ML được tổ chức nào sử dụng?"
     expect_any: ["Google AI", "HuggingFace", "Hugging Face"]
     source: "03-model/08-experiment-tracking.md"
-    quote: "Comet ML (được Google AI, HuggingFace, v.v. sử dụng)"
+    quote: "[Comet ML] ... (được Google AI, HuggingFace, v.v. sử dụng)"
 
   - id: M09
     group: multi_hop
@@ -208,7 +208,7 @@ questions:
     expect_all: ["other"]
     expect_any: ["ngưỡng", "threshold", "0.9", "0,9"]
     source: "03-model/11-serving.md"
-    quote: "thêm logic tùy chỉnh để dự đoán lớp other nếu xác suất ... thấp hơn một ngưỡng"
+    quote: "thêm một số logic tùy chỉnh để dự đoán lớp `other` nếu xác suất của lớp được dự đoán thấp hơn một ngưỡng xác suất nhất định"
 
   - id: M11
     group: multi_hop
@@ -216,7 +216,7 @@ questions:
     question: "Suy luận trực tuyến đòi hỏi thêm những yêu cầu vận hành nào so với suy luận theo lô?"
     expect_any: ["giám sát", "monitoring", "microservice", "vi dịch vụ"]
     source: "01-design/02-systems-design.md"
-    quote: "Yêu cầu các vi dịch vụ được quản lý ... Yêu cầu giám sát theo thời gian thực"
+    quote: "Yêu cầu các vi dịch vụ ... được quản lý để xử lý lưu lượng yêu cầu ... Yêu cầu giám sát theo thời gian thực"
 
   - id: M12
     group: multi_hop
@@ -224,7 +224,7 @@ questions:
     question: "Nếu đặt cấp độ logger là ERROR thì những thông báo nào còn được hiển thị?"
     expect_all: ["ERROR", "CRITICAL"]
     source: "05-utilities/14-logging.md"
-    quote: "Nếu chúng ta nâng cấp độ lên ERROR, thì chỉ thông báo nhật ký ERROR và CRITICAL mới được hiển thị"
+    quote: "Nếu chúng ta nâng cấp độ lên `ERROR`, thì chỉ thông báo nhật ký `ERROR` và `CRITICAL` mới được hiển thị"
 
   # ─────────────────────────────────────────────────────────────────────────────
   # NHÓM 3 — TỔNG QUAN (6 câu)
@@ -259,7 +259,7 @@ questions:
     question: "Có những loại kiểm thử nào được đề cập trong khoá học?"
     expect_any: ["unit", "integration", "đơn vị", "tích hợp"]
     source: "06-testing/18-testing.md"
-    quote: "file 18-testing.md, 40KB, bao trùm code/data/model testing"
+    quote: "**Kiểm thử đơn vị (Unit tests)**: kiểm thử trên từng thành phần riêng lẻ ... **Kiểm thử tích hợp (Integration tests)**: kiểm tra chức năng kết hợp của các thành phần riêng lẻ"
 
   - id: O05
     group: overview
@@ -274,7 +274,7 @@ questions:
     question: "Khoá học khuyên nên bắt đầu bằng cách tiếp cận nào trước khi dùng ML?"
     expect_any: ["rule-based", "dựa trên quy tắc", "thủ công", "manual"]
     source: "01-design/02-systems-design.md"
-    quote: "Manual before ML: cố gắng xem hệ thống dựa trên quy tắc đơn giản hoạt động tốt như thế nào trước"
+    quote: "Manual before ML ... cố gắng xem hệ thống dựa trên quy tắc đơn giản ... hoạt động tốt như thế nào trước"
 
   # ─────────────────────────────────────────────────────────────────────────────
   # NHÓM 4 — NGOÀI PHẠM VI (10 câu)

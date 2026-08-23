@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import re
 import subprocess
 import sys
@@ -38,6 +39,7 @@ import httpx
 import yaml
 
 import adapters
+from quote_check import validate_quotes
 
 BENCH_DIR = Path(__file__).parent
 QUESTIONS = BENCH_DIR / "questions.yaml"
@@ -579,7 +581,17 @@ async def main() -> int:
           f"{len(questions)} câu — " + ", ".join(f"{k} {v}" for k, v in sorted(counts.items())))
 
     if args.dry_run:
-        print("Bộ đề hợp lệ. (--dry-run: không gọi API)")
+        corpus = os.environ.get("CORPUS_PATH")
+        if not corpus:
+            print("--dry-run cần CORPUS_PATH để kiểm quote nguyên văn.")
+            return 1
+        qerrs = validate_quotes(questions, Path(corpus))
+        if qerrs:
+            print(f"QUOTE KHÔNG NGUYÊN VĂN — {len(qerrs)} lỗi, đề không đóng băng được:")
+            for e in qerrs:
+                print(f"  {e}")
+            return 1
+        print("Bộ đề hợp lệ, mọi quote nguyên văn. (--dry-run: không gọi API)")
         return 0
 
     system = adapters.build(args.system)

@@ -1,0 +1,56 @@
+"""Chốt chặn thay người duyệt: quote phải là trích dẫn nguyên văn của đúng file.
+
+Đề v2 do máy soạn và tự chốt (quyết định 2026-08-19) — validator này là thứ duy
+nhất đứng giữa một quote bịa và một bộ đề đóng băng sai.
+"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent.parent))
+from quote_check import quote_ok, validate_quotes
+
+
+def test_quote_nguyen_van_thi_dau():
+    assert quote_ok("dùng MLflow", "Chúng ta sẽ  dùng\nMLflow cho việc này.")
+
+
+def test_quote_bia_thi_truot():
+    assert not quote_ok("dùng TensorBoard", "Chúng ta sẽ dùng MLflow.")
+
+
+def test_ba_cham_tach_manh_va_giu_thu_tu():
+    text = "Đầu tiên dùng MLflow. Sau đó lưu lên S3."
+    assert quote_ok("dùng MLflow ... lưu lên S3", text)
+    assert not quote_ok("lưu lên S3 ... dùng MLflow", text)  # sai thứ tự
+
+
+def test_khop_sau_chuan_hoa_nfc_va_khoang_trang():
+    import unicodedata
+    to_hop = unicodedata.normalize("NFD", "Kiến trúc")
+    assert quote_ok("kiến trúc", f"bàn về {to_hop}   hai kho")
+
+
+def test_validate_quotes_tren_corpus_gia(tmp_path):
+    (tmp_path / "a.md").write_text("Khoá học dùng MLflow.", encoding="utf-8")
+    (tmp_path / "b.md").write_text("Artifact lưu trên S3.", encoding="utf-8")
+    qs = [
+        {"id": "S1", "group": "single_hop", "expect_any": ["MLflow"],
+         "source": "a.md", "quote": "dùng MLflow"},
+        {"id": "C1", "group": "cross_doc", "expect_all": ["MLflow", "S3"],
+         "sources": ["a.md", "b.md"],
+         "quotes": {"a.md": "dùng MLflow", "b.md": "lưu trên S3"}},
+        {"id": "X1", "group": "out_of_scope", "expect_abstain": True},  # bỏ qua
+    ]
+    assert validate_quotes(qs, tmp_path) == []
+
+
+def test_validate_quotes_bao_dung_cau_hong(tmp_path):
+    (tmp_path / "a.md").write_text("Khoá học dùng MLflow.", encoding="utf-8")
+    qs = [{"id": "S1", "group": "single_hop", "expect_any": ["x"],
+           "source": "a.md", "quote": "dùng TensorBoard"},
+          {"id": "S2", "group": "single_hop", "expect_any": ["x"],
+           "source": "khong-ton-tai.md", "quote": "gì đó"}]
+    errs = validate_quotes(qs, tmp_path)
+    assert len(errs) == 2
+    assert any("S1" in e for e in errs)
+    assert any("S2" in e and "không" in e.lower() for e in errs)
