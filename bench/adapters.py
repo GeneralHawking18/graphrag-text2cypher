@@ -162,6 +162,20 @@ def load_corpus(root: Path) -> str:
     return "\n\n".join(parts)
 
 
+def content_text(content: Any) -> str:
+    """Bóc phần chữ từ `content` của langchain — gemini trả list block khi kèm chữ ký.
+
+    Lưu nguyên repr của list vào kết quả đo là nhét rác `extras`/`signature` vào
+    câu trả lời được chấm; chỉ phần `text` của các block text mới là câu trả lời.
+    """
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return "".join(b.get("text", "") for b in content
+                       if isinstance(b, dict) and b.get("type") == "text")
+    return str(content)
+
+
 def build_prompt(context: str, question: str) -> str:
     """Prompt cho long_context: tài liệu + chỉ dẫn từ chối + câu hỏi.
 
@@ -204,7 +218,7 @@ class LongContextAdapter:
         t0 = time.perf_counter()
         try:
             r = await self._llm.ainvoke(build_prompt(self._context, question))
-            text = r.content if isinstance(r.content, str) else str(r.content)
+            text = content_text(r.content)
         except Exception as e:  # noqa: BLE001
             text = f"__ERROR__ {type(e).__name__}: {e}"
         return Answer(text, int((time.perf_counter() - t0) * 1000))

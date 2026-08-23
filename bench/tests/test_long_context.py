@@ -58,3 +58,14 @@ def test_thieu_corpus_path_thi_fail_som(monkeypatch):
     monkeypatch.delenv("CORPUS_PATH", raising=False)
     with pytest.raises(SystemExit, match="CORPUS_PATH"):
         LongContextAdapter()
+
+
+def test_content_text_boc_text_tu_list_block():
+    """Gemini trả content dạng list block khi kèm chữ ký — phải bóc đúng phần text,
+    không được lưu nguyên repr chứa rác 'extras'/'signature' vào kết quả đo."""
+    from adapters import content_text
+    blocks = [{"type": "text", "text": "Dùng MLflow."},
+              {"type": "other", "x": 1},
+              {"type": "text", "text": " Trên S3."}]
+    assert content_text(blocks) == "Dùng MLflow. Trên S3."
+    assert content_text("chuỗi thường") == "chuỗi thường"
