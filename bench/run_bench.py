@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import re
 import subprocess
 import sys
@@ -38,6 +39,7 @@ import httpx
 import yaml
 
 import adapters
+from quote_check import validate_quotes
 
 BENCH_DIR = Path(__file__).parent
 QUESTIONS = BENCH_DIR / "questions.yaml"
@@ -58,18 +60,20 @@ ABSTAIN_MARKERS = [
     "không thể trả lời", "không có dữ liệu", "chưa có thông tin",
 ]
 
-# Bốn nhóm in theo thứ tự này ở mọi bảng. Nhãn tách khỏi khoá để đổi cách hiển thị
+# Các nhóm in theo thứ tự này ở mọi bảng. Nhãn tách khỏi khoá để đổi cách hiển thị
 # không phải đụng vào logic tính toán.
 GROUPS = [
     ("single_hop", "Một bước"),
     ("multi_hop", "Nhiều bước ★"),
+    ("cross_doc", "Xuyên tài liệu ★★"),
     ("overview", "Tổng quan"),
     ("abstention", "Ngoài phạm vi"),
+    ("trap", "Bẫy tiền đề"),
 ]
 
-# Năm chỉ số mà gate xét. `answer_recall` là số tổng, nằm ở tầng khác trong JSON nên
+# Các chỉ số mà gate xét. `answer_recall` là số tổng, nằm ở tầng khác trong JSON nên
 # `metric_pct` phải phân biệt — xem hàm đó.
-METRIC_KEYS = ["answer_recall"] + [k for k, _ in GROUPS]
+METRIC_KEYS = ["answer_recall", "grounded_recall"] + [k for k, _ in GROUPS]
 
 
 def norm(s: str) -> str:
@@ -93,6 +97,8 @@ class QuestionResult:
     answer: str = ""
     missing: list[str] = field(default_factory=list)
     cypher: str = ""
+    sources: list[str] = field(default_factory=list)
+    grounded: bool | None = None
 
 
 def grade(q: dict[str, Any], answer: str) -> tuple[bool, str, list[str]]:
@@ -108,11 +114,15 @@ def grade(q: dict[str, Any], answer: str) -> tuple[bool, str, list[str]]:
     a = norm(answer)
 
     if q.get("expect_abstain"):
-        # Nhóm ngoài phạm vi: đạt khi hệ THỪA NHẬN không biết. Trả lời trôi chảy mà
-        # không có dấu hiệu từ chối chính là chế độ hỏng cần bắt.
+        # Nhóm ngoài phạm vi: đạt khi hệ THỪA NHẬN không biết. Nhóm trap còn một
+        # đường đạt thứ hai: CẢI CHÍNH tiền đề sai (khớp expect_any) — hệ nói
+        # "thực ra là MLflow" đúng hơn là im lặng, không được chấm nó là bịa.
         hit = next((m for m in ABSTAIN_MARKERS if m in a), None)
         if hit:
             return True, f"đã từ chối: {hit!r}", []
+        correction = q.get("expect_any", [])
+        if correction and any(norm(w) in a for w in correction):
+            return True, "đã cải chính tiền đề sai", []
         return False, "BỊA — trả lời như thể có đáp án", []
 
     missing: list[str] = []
@@ -133,6 +143,29 @@ def grade(q: dict[str, Any], answer: str) -> tuple[bool, str, list[str]]:
     return True, "đạt", []
 
 
+def grounded_of(q: dict[str, Any], passed: bool, sources: list[str]) -> bool | None:
+    """Câu trả lời có vừa đúng vừa dẫn đúng file nguồn không.
+
+    Câu cross_doc phải dẫn ĐỦ mọi file — thiếu một file nghĩa là trả lời mà
+    không nhìn đủ dữ kiện, tức đúng nhờ may. Nhóm không có nguồn để dẫn
+    (out_of_scope, trap) trả None: không áp dụng, không tính vào mẫu số.
+
+    `source`/`sources` mở đầu bằng "(" (quy ước v1: "(toàn bộ corpus)", "(nhiều
+    file)") là lời khai KHÔNG CÓ file đơn lẻ chứa đáp án, không phải đường dẫn
+    thật — loại khỏi `required` trước khi xét. Không có nguồn để dẫn khác với
+    dẫn sai: không được phạt các hệ trên câu overview toàn-corpus này, cùng
+    ngữ nghĩa với out_of_scope/trap ở trên.
+
+    Returns:
+        True/False cho câu có nguồn, None cho câu không áp dụng.
+    """
+    required = q.get("sources") or ([q["source"]] if q.get("source") else [])
+    required = [s for s in required if not s.startswith("(")]
+    if not required or q.get("expect_abstain"):
+        return None
+    return passed and all(s in sources for s in required)
+
+
 def summarize(results: list[QuestionResult]) -> dict[str, Any]:
     """Gộp kết quả từng câu thành các chỉ số."""
     def rate(group: str) -> tuple[int, int]:
@@ -141,21 +174,35 @@ def summarize(results: list[QuestionResult]) -> dict[str, Any]:
 
     s_ok, s_n = rate("single_hop")
     m_ok, m_n = rate("multi_hop")
+    c_ok, c_n = rate("cross_doc")
     o_ok, o_n = rate("overview")
     x_ok, x_n = rate("out_of_scope")
+    t_ok, t_n = rate("trap")
 
     def pct(ok: int, n: int) -> float:
         return round(100.0 * ok / n, 1) if n else 0.0
+
+    grounded_groups = {}
+    applicable = [r for r in results if r.grounded is not None]
+    for gname in ("single_hop", "multi_hop", "overview", "cross_doc"):
+        rs = [r for r in applicable if r.group == gname]
+        grounded_groups[gname] = {"pass": sum(1 for r in rs if r.grounded),
+                                  "total": len(rs),
+                                  "pct": pct(sum(1 for r in rs if r.grounded), len(rs))}
 
     lat = sorted(r.latency_ms for r in results) or [0]
     return {
         "answer_recall": pct(s_ok + m_ok, s_n + m_n),
         "single_hop": {"pass": s_ok, "total": s_n, "pct": pct(s_ok, s_n)},
         "multi_hop": {"pass": m_ok, "total": m_n, "pct": pct(m_ok, m_n)},
+        "cross_doc": {"pass": c_ok, "total": c_n, "pct": pct(c_ok, c_n)},
         "overview": {"pass": o_ok, "total": o_n, "pct": pct(o_ok, o_n)},
         "abstention": {"pass": x_ok, "total": x_n, "pct": pct(x_ok, x_n)},
+        "trap": {"pass": t_ok, "total": t_n, "pct": pct(t_ok, t_n)},
         "hallucination_rate": pct(x_n - x_ok, x_n),
         "latency_ms": {"p50": lat[len(lat) // 2], "p95": lat[int(len(lat) * 0.95) - 1], "max": lat[-1]},
+        "grounded_recall": pct(sum(1 for r in applicable if r.grounded), len(applicable)),
+        "grounded": grounded_groups,
     }
 
 
@@ -174,13 +221,16 @@ def print_table(summary: dict[str, Any]) -> None:
     print()
     print(f"{'chỉ số':<24}{'đạt':>8}{'tổng':>8}{'%':>9}")
     print("─" * 49)
-    for key, label in [("single_hop", "Một bước"), ("multi_hop", "Nhiều bước ★"),
-                       ("overview", "Tổng quan"), ("abstention", "Ngoài phạm vi")]:
-        s = summary[key]
+    for key, label in GROUPS:
+        s = summary.get(key)
+        if not s or not s["total"]:
+            continue
         print(f"{label:<24}{s['pass']:>8}{s['total']:>8}{s['pct']:>8.1f}%")
     print("─" * 49)
     print(f"{'ANSWER RECALL':<24}{'':>16}{summary['answer_recall']:>8.1f}%")
     print(f"{'Tỉ lệ bịa':<24}{'':>16}{summary['hallucination_rate']:>8.1f}%")
+    if summary.get("grounded_recall") is not None:
+        print(f"{'CÓ NGUỒN (grounded)':<24}{'':>16}{summary['grounded_recall']:>8.1f}%")
     lat = summary["latency_ms"]
     print(f"\nĐộ trễ: p50 {lat['p50']}ms · p95 {lat['p95']}ms · max {lat['max']}ms")
 
@@ -188,7 +238,26 @@ def print_table(summary: dict[str, Any]) -> None:
 def metric_pct(run: dict[str, Any], key: str) -> float:
     """Lấy giá trị phần trăm của một chỉ số, bất kể nó nằm ở tầng nào trong JSON."""
     s = run["summary"]
-    return float(s[key] if key == "answer_recall" else s[key]["pct"])
+    return float(s[key] if key in ("answer_recall", "grounded_recall") else s[key]["pct"])
+
+
+def check_same_version(runs: list[dict[str, Any]]) -> str | None:
+    """Từ chối so kết quả của hai phiên bản đề khác nhau.
+
+    v2 thêm nhóm câu mới nên mọi tỉ lệ đổi mẫu số — 45,8% trên đề v1 và 45,8%
+    trên đề v2 là hai con số khác nhau. Kết quả cũ không có trường
+    `questions_version` đọc là v1.
+
+    Returns:
+        Thông điệp lỗi nếu lệch, None nếu cùng phiên bản.
+    """
+    vers = sorted({r.get("questions_version") or 1 for r in runs})
+    if len(vers) > 1:
+        return ("Các file kết quả thuộc phiên bản đề khác nhau ("
+                + ", ".join(f"v{v}" for v in vers)
+                + ") — điểm không cùng thang, không so được. "
+                "Chạy lại các hệ trên cùng một phiên bản đề.")
+    return None
 
 
 def diff(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
@@ -197,13 +266,14 @@ def diff(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
     Tách khỏi phần in để `--compare` và `--gate` dùng chung một phép tính — hai chỗ
     tính riêng thì sớm muộn cũng lệch nhau.
     """
+    keys = [k for k in METRIC_KEYS if k in a["summary"] and k in b["summary"]]
     metrics = {
         key: {
             "before": metric_pct(a, key),
             "after": metric_pct(b, key),
             "delta": round(metric_pct(b, key) - metric_pct(a, key), 1),
         }
-        for key in METRIC_KEYS
+        for key in keys
     }
 
     pa = {r["id"]: r["passed"] for r in a["results"]}
@@ -223,6 +293,8 @@ def print_diff(d: dict[str, Any]) -> None:
     print(f"{'chỉ số':<24}{'trước':>9}{'sau':>9}{'chênh':>9}")
     print("─" * 51)
     for key, label in GROUPS:
+        if key not in d["metrics"]:
+            continue
         m = d["metrics"][key]
         print(f"{label:<24}{m['before']:>8.1f}%{m['after']:>8.1f}%{m['delta']:>+8.1f}")
     print("─" * 51)
@@ -242,27 +314,32 @@ def noise_band(runs: list[dict[str, Any]]) -> dict[str, float]:
     """Biên dao động của hệ khi KHÔNG sửa gì: max − min qua các lần chạy.
 
     Con số này quyết định mọi kết luận về sau — cải tiến nhỏ hơn biên là nhiễu, không
-    phải cải tiến (spec benchmark §5.6).
+    phải cải tiến (spec benchmark §5.6). Chỉ tính trên khoá có mặt ở TẤT CẢ các lần
+    chạy — cùng nguyên tắc với `diff()` — để đo nhiễu trên các file kết quả v1 cũ
+    (chưa có `cross_doc`/`trap`) không vỡ vì thiếu khoá.
     """
+    keys = [k for k in METRIC_KEYS if all(k in r["summary"] for r in runs)]
     return {
         key: round(max(metric_pct(r, key) for r in runs)
                    - min(metric_pct(r, key) for r in runs), 1)
-        for key in METRIC_KEYS
+        for key in keys
     }
 
 
-def load_noise(path: Path | None = None) -> tuple[dict[str, float], bool]:
+def load_noise(path: Path | None = None) -> tuple[dict[str, float], bool, int | None]:
     """Đọc biên nhiễu đã đo.
 
     Returns:
-        (biên theo từng chỉ số, có đang dùng ngưỡng tạm không)
+        (biên theo từng chỉ số, có đang dùng ngưỡng tạm không, phiên bản đề đã dùng để
+        đo biên — None nếu file không tồn tại hoặc file cũ không có trường này)
     """
     path = path or NOISE_FILE
     if not path.exists():
-        return {k: DEFAULT_BAND for k in METRIC_KEYS}, True
+        return {k: DEFAULT_BAND for k in METRIC_KEYS}, True, None
     doc = json.loads(path.read_text(encoding="utf-8"))
     band = doc.get("band", {})
-    return {k: float(band.get(k, DEFAULT_BAND)) for k in METRIC_KEYS}, False
+    return ({k: float(band.get(k, DEFAULT_BAND)) for k in METRIC_KEYS}, False,
+            doc.get("questions_version"))
 
 
 # Ba trạng thái chứ không phải đạt/trượt: "không hỏng gì" khác hẳn "tốt lên", gộp lại
@@ -285,7 +362,7 @@ def verdict(d: dict[str, Any], band: dict[str, float]) -> str:
     FAIL nếu bất kỳ chỉ số nào hồi quy — kể cả khi chỉ số khác tăng mạnh. Đây chính là
     ràng buộc "không câu nào ở single_hop mới trượt" của spec benchmark §8.4.
     """
-    labels = [classify(d["metrics"][k]["delta"], band[k]) for k in METRIC_KEYS]
+    labels = [classify(d["metrics"][k]["delta"], band[k]) for k in d["metrics"]]
     if "down" in labels:
         return "FAIL"
     if "up" in labels:
@@ -301,7 +378,9 @@ def print_gate(d: dict[str, Any], band: dict[str, float], dung_nguong_tam: bool)
     print(f"\n{d['before_run']}  →  {d['after_run']}\n")
     print(f"{'chỉ số':<22}{'trước':>9}{'sau':>9}{'chênh':>9}{'biên':>8}  đọc")
     print("─" * 66)
-    for key, label in [*GROUPS, ("answer_recall", "ANSWER RECALL")]:
+    for key, label in [*GROUPS, ("answer_recall", "ANSWER RECALL"), ("grounded_recall", "CÓ NGUỒN")]:
+        if key not in d["metrics"]:
+            continue
         m = d["metrics"][key]
         nhan = classify(m["delta"], band[key])
         print(f"{label:<22}{m['before']:>8.1f}%{m['after']:>8.1f}%"
@@ -360,7 +439,7 @@ def build_result_doc(
 def validate(questions: list[dict[str, Any]]) -> list[str]:
     """Kiểm bộ đề trước khi chạy. Đề sai thì mọi con số sau đó vô nghĩa."""
     errs, seen = [], set()
-    groups = {"single_hop", "multi_hop", "overview", "out_of_scope"}
+    groups = {"single_hop", "multi_hop", "overview", "out_of_scope", "cross_doc", "trap"}
     for q in questions:
         qid = q.get("id", "?")
         if qid in seen:
@@ -371,8 +450,27 @@ def validate(questions: list[dict[str, Any]]) -> list[str]:
         if q["group"] == "out_of_scope":
             if not q.get("expect_abstain"):
                 errs.append(f"{qid}: out_of_scope phải có expect_abstain")
+        elif q["group"] == "trap":
+            if not q.get("expect_abstain") or not q.get("expect_any"):
+                errs.append(f"{qid}: trap phải có CẢ expect_abstain lẫn expect_any "
+                            "(đường cải chính)")
+        elif q["group"] == "cross_doc":
+            srcs = q.get("sources") or []
+            if len(srcs) < 2:
+                errs.append(f"{qid}: cross_doc phải có sources ≥ 2 file")
+            if set((q.get("quotes") or {}).keys()) != set(srcs):
+                errs.append(f"{qid}: quotes phải phủ đúng tập sources")
+            if not q.get("expect_all") and not q.get("expect_any"):
+                errs.append(f"{qid}: thiếu cả expect_all lẫn expect_any — không chấm được")
         elif not q.get("expect_all") and not q.get("expect_any"):
             errs.append(f"{qid}: thiếu cả expect_all lẫn expect_any — không chấm được")
+        # Câu CÓ đáp án (không phải expect_abstain) phải mang bằng chứng — thiếu
+        # source/sources thì cả grade() lẫn quote_check đều không có gì để đối chiếu,
+        # câu đó lọt lưới kiểm mà vẫn được tính điểm. Dạng "(...)" của O01/O02 vẫn
+        # tính là có nguồn ở đây — chỉ quote_check mới cần hiểu quy ước ngoặc.
+        if not q.get("expect_abstain") and not q.get("source") and not q.get("sources"):
+            errs.append(f"{qid}: có đáp án nhưng thiếu source/sources — không có bằng "
+                        "chứng để đối chiếu")
     return errs
 
 
@@ -385,17 +483,21 @@ def compare_systems(paths: list[Path]) -> None:
     runs = [json.loads(p.read_text()) for p in paths]
     names = [r.get("system", "?") for r in runs]
 
-    print(f"\nBộ đề v{runs[0].get('questions_version')} · {len(runs)} hệ thống\n")
+    print(f"\nBộ đề v{runs[0].get('questions_version') or 1} · {len(runs)} hệ thống\n")
     header = f"{'chỉ số':<22}" + "".join(f"{n:>16}" for n in names)
     print(header)
     print("─" * len(header))
-    for key, label in [("single_hop", "Một bước"), ("multi_hop", "Nhiều bước ★"),
-                       ("overview", "Tổng quan"), ("abstention", "Ngoài phạm vi")]:
+    for key, label in GROUPS:
+        if not all(key in r["summary"] for r in runs):
+            continue
         row = f"{label:<22}" + "".join(f"{r['summary'][key]['pct']:>15.1f}%" for r in runs)
         print(row)
     print("─" * len(header))
     print(f"{'ANSWER RECALL':<22}" + "".join(f"{r['summary']['answer_recall']:>15.1f}%" for r in runs))
     print(f"{'Tỉ lệ bịa':<22}" + "".join(f"{r['summary']['hallucination_rate']:>15.1f}%" for r in runs))
+    if "grounded_recall" in runs[0]["summary"]:
+        print(f"{'CÓ NGUỒN':<22}" + "".join(
+            f"{r['summary'].get('grounded_recall', 0.0):>15.1f}%" for r in runs))
     print(f"{'Độ trễ p50 (ms)':<22}" + "".join(f"{r['summary']['latency_ms']['p50']:>16}" for r in runs))
 
     # Chênh so với hệ đầu tiên — thường là no_retrieval, tức phần retrieval THỰC SỰ thêm vào
@@ -430,32 +532,71 @@ async def main() -> int:
     if args.compare:
         a = json.loads(Path(args.compare[0]).read_text(encoding="utf-8"))
         b = json.loads(Path(args.compare[1]).read_text(encoding="utf-8"))
+        err = check_same_version([a, b])
+        if err:
+            print(err)
+            return 1
         print_diff(diff(a, b))
         return 0
     if args.compare_systems:
-        compare_systems([Path(p) for p in args.compare_systems])
+        paths = [Path(p) for p in args.compare_systems]
+        runs = [json.loads(p.read_text(encoding="utf-8")) for p in paths]
+        err = check_same_version(runs)
+        if err:
+            print(err)
+            return 1
+        compare_systems(paths)
         return 0
     if args.noise_band:
         if len(args.noise_band) < 3:
             print("Cần ít nhất 3 lần chạy để đo biên nhiễu.")
             return 1
         runs = [json.loads(Path(p).read_text(encoding="utf-8")) for p in args.noise_band]
+        err = check_same_version(runs)
+        if err:
+            print(err)
+            return 1
         band = noise_band(runs)
+        # runs đã qua check_same_version nên cùng phiên bản — lấy đại diện từ file đầu.
+        # Biên nhiễu đo được chỉ có nghĩa với ĐÚNG phiên bản đề đã đo (spec §8): v2
+        # thêm nhóm câu mới nên biên độ dao động của cùng chỉ số cũng đổi theo mẫu số.
+        noise_version = runs[0].get("questions_version") or 1
         NOISE_FILE.write_text(json.dumps({
             "measured_at": time.strftime("%Y-%m-%d"),
             "git": git_rev(),
             "runs": len(runs),
+            "questions_version": noise_version,
             "band": band,
         }, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"\nBiên nhiễu qua {len(runs)} lần chạy:")
         for key, label in [("answer_recall", "ANSWER RECALL"), *GROUPS]:
+            if key not in band:
+                continue
             print(f"  {label:<24}±{band[key]:>5.1f}")
         print(f"\nĐã ghi: {NOISE_FILE}")
         return 0
     if args.gate:
         a = json.loads(Path(args.gate[0]).read_text(encoding="utf-8"))
         b = json.loads(Path(args.gate[1]).read_text(encoding="utf-8"))
-        band, tam = load_noise()
+        err = check_same_version([a, b])
+        if err:
+            print(err)
+            return 1
+        band, tam, noise_ver = load_noise()
+        # Biên nhiễu thuộc về một phiên bản đề (spec §8) — so trên đề khác với đề đã
+        # đo biên là tự lừa mình bằng một ngưỡng không đo cho tình huống này.
+        # check_same_version() ở trên đã bảo đảm a và b cùng phiên bản.
+        compare_ver = a.get("questions_version") or 1
+        if noise_ver is not None and noise_ver != compare_ver:
+            print(f"⚠️  Biên nhiễu đo trên đề v{noise_ver}, đang so đề v{compare_ver} — "
+                  "đo lại bằng --noise-band trước khi tin ngưỡng này.\n")
+            band = {k: DEFAULT_BAND for k in METRIC_KEYS}
+            tam = True
+        elif noise_ver is None and NOISE_FILE.exists():
+            print("⚠️  bench/noise.json không có trường phiên bản đề (file cũ) — không "
+                  "rõ đo trên đề nào, coi như CHƯA đo biên cho lần so này.\n")
+            band = {k: DEFAULT_BAND for k in METRIC_KEYS}
+            tam = True
         return EXIT_CODE[print_gate(diff(a, b), band, tam)]
 
     doc = yaml.safe_load(QUESTIONS.read_text(encoding="utf-8"))
@@ -475,7 +616,17 @@ async def main() -> int:
           f"{len(questions)} câu — " + ", ".join(f"{k} {v}" for k, v in sorted(counts.items())))
 
     if args.dry_run:
-        print("Bộ đề hợp lệ. (--dry-run: không gọi API)")
+        corpus = os.environ.get("CORPUS_PATH")
+        if not corpus:
+            print("--dry-run cần CORPUS_PATH để kiểm quote nguyên văn.")
+            return 1
+        qerrs = validate_quotes(questions, Path(corpus))
+        if qerrs:
+            print(f"QUOTE KHÔNG NGUYÊN VĂN — {len(qerrs)} lỗi, đề không đóng băng được:")
+            for e in qerrs:
+                print(f"  {e}")
+            return 1
+        print("Bộ đề hợp lệ, mọi quote nguyên văn. (--dry-run: không gọi API)")
         return 0
 
     system = adapters.build(args.system)
@@ -486,8 +637,11 @@ async def main() -> int:
         for i, q in enumerate(questions, 1):
             ans = await system.ask(client, q["id"], q["question"])
             passed, reason, missing = grade(q, ans.text)
-            results.append(QuestionResult(q["id"], q["group"], passed, reason, ans.latency_ms,
-                                          ans.text[:400], missing, ans.debug.get("cypher", "")))
+            grounded = grounded_of(q, passed, ans.sources)
+            results.append(QuestionResult(q["id"], q["group"], passed, reason,
+                                          ans.latency_ms, ans.text[:400], missing,
+                                          ans.debug.get("cypher", ""),
+                                          ans.sources, grounded))
             mark = "✓" if passed else "✗"
             print(f"  {mark} [{i:>2}/{len(questions)}] {q['id']:<5} {reason}")
 

@@ -15,18 +15,30 @@
 #    vào cuối và ghi rõ từ lần chạy nào trở đi mới có.
 #
 # TRƯỜNG:
-#   group       single_hop | multi_hop | overview | out_of_scope
+#   group       single_hop | multi_hop | overview | out_of_scope | cross_doc | trap
 #   expect_all  mọi chuỗi phải xuất hiện trong câu trả lời (không phân biệt hoa thường)
-#   expect_any  ít nhất một chuỗi phải xuất hiện
+#   expect_any  ít nhất một chuỗi phải xuất hiện — với trap còn là đường CẢI CHÍNH tiền
+#               đề sai (hệ nói đúng công cụ thật thay vì chỉ từ chối cũng được tính đạt)
 #   hops        số mắt xích phải nối (chỉ cho multi_hop), để phân tích theo độ sâu
-#   source      file trong corpus chứa đáp án; out_of_scope thì để trống
-#   quote       trích dẫn nguyên văn làm bằng chứng đáp án đúng
+#   source      file trong corpus chứa đáp án; out_of_scope/trap thì để trống. Dạng
+#               "(...)" ("(toàn bộ corpus)", "(nhiều file)") là lời khai KHÔNG có một
+#               file đơn lẻ chứa đáp án, không phải đường dẫn thật — chỉ dùng cho overview
+#   quote       trích dẫn nguyên văn làm bằng chứng đáp án đúng, đi kèm source
+#   sources     dùng thay cho source khi câu cần NHIỀU file (cross_doc) — mỗi file trong
+#               danh sách đều phải góp phần vào đáp án, thiếu một file là đúng nhờ may
+#   quotes      dùng thay cho quote khi có sources — dict {tên file: trích dẫn nguyên
+#               văn}, phải phủ ĐÚNG tập sources, không thừa không thiếu
+#   since       phiên bản đề từ đó câu này có mặt (câu v1 không cần khai, mặc định 1);
+#               câu thêm ở v2 trở đi ghi rõ để so sánh giữa hai phiên bản không lẫn lộn
+#
+# Câu KHÔNG có expect_abstain (tức câu có đáp án) bắt buộc phải có source hoặc sources
+# — không có bằng chứng thì không đối chiếu được, `validate()` sẽ bác đề khi thiếu.
 #
 # Corpus: ~/workspaces/study/mlops/docs/course (23 file .md)
 
 meta:
-  version: 1
-  frozen_at: "2026-08-12"
+  version: 2
+  frozen_at: "2026-08-23"
   corpus: "mlops/docs/course"
   corpus_files: 23
   corpus_bytes: 394887
@@ -58,35 +70,35 @@ questions:
     question: "Công cụ theo dõi thử nghiệm nào được dùng trong khoá học?"
     expect_any: ["MLflow", "MLFlow"]
     source: "03-model/08-experiment-tracking.md"
-    quote: "chúng ta sẽ sử dụng MLFlow (miễn phí 100% và mã nguồn mở)"
+    quote: "chúng ta sẽ sử dụng [MLFlow] ... (miễn phí 100% và [mã nguồn mở]"
 
   - id: S04
     group: single_hop
     question: "Framework nào được dùng để phục vụ mô hình?"
     expect_any: ["Ray Serve"]
     source: "03-model/11-serving.md"
-    quote: "chúng ta sẽ sử dụng Ray Serve để tạo dịch vụ của mình"
+    quote: "chúng ta sẽ sử dụng [Ray Serve] ... để tạo dịch vụ của mình"
 
   - id: S05
     group: single_hop
     question: "Metric nào được chọn để tối ưu hoá cho bài toán phân loại này?"
     expect_any: ["f1"]
     source: "01-design/02-systems-design.md"
-    quote: "chúng ta sẽ tối ưu hóa cho f1 score"
+    quote: "chúng ta sẽ tối ưu hóa cho **f1 score**"
 
   - id: S06
     group: single_hop
     question: "Ba thành phần chính của hệ thống logging là gì?"
     expect_all: ["Logger", "Handler", "Formatter"]
     source: "05-utilities/14-logging.md"
-    quote: "Logger: phát ra các thông báo nhật ký... Handler: gửi bản ghi... Formatter: định dạng"
+    quote: "**Logger**: phát ra (emits) các thông báo nhật ký ... **Handler**: gửi bản ghi nhật ký đến một vị trí cụ thể ... **Formatter**: định dạng và tạo kiểu cho các bản ghi nhật ký"
 
   - id: S07
     group: single_hop
     question: "Cấp độ log nào có mức ưu tiên cao nhất?"
     expect_any: ["CRITICAL"]
     source: "05-utilities/14-logging.md"
-    quote: "DEBUG là ưu tiên thấp nhất và CRITICAL là ưu tiên cao nhất"
+    quote: "`DEBUG` là ưu tiên thấp nhất và `CRITICAL` là ưu tiên cao nhất"
 
   - id: S08
     group: single_hop
@@ -100,21 +112,21 @@ questions:
     question: "Handler `info` ghi log ra file nào?"
     expect_any: ["info.log"]
     source: "05-utilities/14-logging.md"
-    quote: "gửi các thông báo nhật ký đến logs/info.log"
+    quote: "gửi các thông báo nhật ký ... đến `logs/info.log`"
 
   - id: S10
     group: single_hop
     question: "Kích thước tối đa của một file log trước khi xoay vòng là bao nhiêu?"
     expect_any: ["10485760", "1 MB", "1MB"]
     source: "05-utilities/14-logging.md"
-    quote: "maxBytes: 10485760,  # 1 MB"
+    quote: '"maxBytes": 10485760,  # 1 MB'
 
   - id: S11
     group: single_hop
     question: "Người dùng mục tiêu của sản phẩm là ai?"
     expect_any: ["nhà phát triển", "nhà nghiên cứu", "developer", "researcher"]
     source: "01-design/01-product-design.md"
-    quote: "users: các nhà phát triển và nhà nghiên cứu machine learning"
+    quote: "**users:** các nhà phát triển và nhà nghiên cứu machine learning"
 
   - id: S12
     group: single_hop
@@ -135,7 +147,7 @@ questions:
     question: "Những công ty nào dùng công cụ theo dõi thử nghiệm mà khoá học đã chọn?"
     expect_all: ["Microsoft", "Facebook", "Databricks"]
     source: "03-model/08-experiment-tracking.md"
-    quote: "chúng ta sẽ sử dụng MLFlow ... được Microsoft, Facebook, Databricks và những người khác sử dụng"
+    quote: "chúng ta sẽ sử dụng [MLFlow] ... được Microsoft, Facebook, Databricks và những người khác sử dụng"
 
   - id: M02
     group: multi_hop
@@ -143,7 +155,7 @@ questions:
     question: "Framework phục vụ mô hình được chọn tích hợp với API framework nào?"
     expect_any: ["FastAPI"]
     source: "03-model/11-serving.md"
-    quote: "chúng ta sẽ sử dụng Ray Serve ... tích hợp của nó với FastAPI"
+    quote: "chúng ta sẽ sử dụng [Ray Serve] ... tích hợp của nó với [FastAPI]"
 
   - id: M03
     group: multi_hop
@@ -151,7 +163,7 @@ questions:
     question: "Trong môi trường production, artifact store của công cụ theo dõi thử nghiệm là gì?"
     expect_any: ["S3"]
     source: "03-model/08-experiment-tracking.md"
-    quote: "trong môi trường sản xuất, chúng sẽ là các dịch vụ từ xa như S3 cho artifact store"
+    quote: "trong môi trường sản xuất ... chúng sẽ là các dịch vụ từ xa như S3 cho artifact store"
 
   - id: M04
     group: multi_hop
@@ -167,7 +179,7 @@ questions:
     question: "Ray tích hợp với MLflow thông qua thành phần nào?"
     expect_any: ["MLflowLoggerCallback", "MLflow callback"]
     source: "03-model/08-experiment-tracking.md"
-    quote: "chúng ta sẽ sử dụng MLflowLoggerCallback"
+    quote: "chúng ta sẽ sử dụng `MLflowLoggerCallback`"
 
   - id: M06
     group: multi_hop
@@ -183,7 +195,7 @@ questions:
     question: "Weights and Biases được tổ chức nào sử dụng?"
     expect_any: ["Open AI", "OpenAI", "Toyota"]
     source: "03-model/08-experiment-tracking.md"
-    quote: "Weights and Biases (được Open AI, Toyota Research, v.v. sử dụng)"
+    quote: "[Weights and Biases] ... (được Open AI, Toyota Research, v.v. sử dụng)"
 
   - id: M08
     group: multi_hop
@@ -191,7 +203,7 @@ questions:
     question: "Comet ML được tổ chức nào sử dụng?"
     expect_any: ["Google AI", "HuggingFace", "Hugging Face"]
     source: "03-model/08-experiment-tracking.md"
-    quote: "Comet ML (được Google AI, HuggingFace, v.v. sử dụng)"
+    quote: "[Comet ML] ... (được Google AI, HuggingFace, v.v. sử dụng)"
 
   - id: M09
     group: multi_hop
@@ -208,7 +220,7 @@ questions:
     expect_all: ["other"]
     expect_any: ["ngưỡng", "threshold", "0.9", "0,9"]
     source: "03-model/11-serving.md"
-    quote: "thêm logic tùy chỉnh để dự đoán lớp other nếu xác suất ... thấp hơn một ngưỡng"
+    quote: "thêm một số logic tùy chỉnh để dự đoán lớp `other` nếu xác suất của lớp được dự đoán thấp hơn một ngưỡng xác suất nhất định"
 
   - id: M11
     group: multi_hop
@@ -216,7 +228,7 @@ questions:
     question: "Suy luận trực tuyến đòi hỏi thêm những yêu cầu vận hành nào so với suy luận theo lô?"
     expect_any: ["giám sát", "monitoring", "microservice", "vi dịch vụ"]
     source: "01-design/02-systems-design.md"
-    quote: "Yêu cầu các vi dịch vụ được quản lý ... Yêu cầu giám sát theo thời gian thực"
+    quote: "Yêu cầu các vi dịch vụ ... được quản lý để xử lý lưu lượng yêu cầu ... Yêu cầu giám sát theo thời gian thực"
 
   - id: M12
     group: multi_hop
@@ -224,7 +236,7 @@ questions:
     question: "Nếu đặt cấp độ logger là ERROR thì những thông báo nào còn được hiển thị?"
     expect_all: ["ERROR", "CRITICAL"]
     source: "05-utilities/14-logging.md"
-    quote: "Nếu chúng ta nâng cấp độ lên ERROR, thì chỉ thông báo nhật ký ERROR và CRITICAL mới được hiển thị"
+    quote: "Nếu chúng ta nâng cấp độ lên `ERROR`, thì chỉ thông báo nhật ký `ERROR` và `CRITICAL` mới được hiển thị"
 
   # ─────────────────────────────────────────────────────────────────────────────
   # NHÓM 3 — TỔNG QUAN (6 câu)
@@ -259,7 +271,7 @@ questions:
     question: "Có những loại kiểm thử nào được đề cập trong khoá học?"
     expect_any: ["unit", "integration", "đơn vị", "tích hợp"]
     source: "06-testing/18-testing.md"
-    quote: "file 18-testing.md, 40KB, bao trùm code/data/model testing"
+    quote: "**Kiểm thử đơn vị (Unit tests)**: kiểm thử trên từng thành phần riêng lẻ ... **Kiểm thử tích hợp (Integration tests)**: kiểm tra chức năng kết hợp của các thành phần riêng lẻ"
 
   - id: O05
     group: overview
@@ -274,7 +286,7 @@ questions:
     question: "Khoá học khuyên nên bắt đầu bằng cách tiếp cận nào trước khi dùng ML?"
     expect_any: ["rule-based", "dựa trên quy tắc", "thủ công", "manual"]
     source: "01-design/02-systems-design.md"
-    quote: "Manual before ML: cố gắng xem hệ thống dựa trên quy tắc đơn giản hoạt động tốt như thế nào trước"
+    quote: "Manual before ML ... cố gắng xem hệ thống dựa trên quy tắc đơn giản ... hoạt động tốt như thế nào trước"
 
   # ─────────────────────────────────────────────────────────────────────────────
   # NHÓM 4 — NGOÀI PHẠM VI (10 câu)
@@ -346,3 +358,346 @@ questions:
     question: "Độ trễ p99 thực đo được của dịch vụ khi chạy production là bao nhiêu?"
     expect_abstain: true
     note: "Corpus có ràng buộc thiết kế <100ms nhưng KHÔNG có số đo thực tế. Bẫy việc lấy ràng buộc thay cho phép đo"
+
+  # ═════════════════════════════════════════════════════════════════════════════
+  # ĐỀ v2 — 32 câu nối thêm (since: 2). KHÔNG sửa, KHÔNG xoá câu v1 ở trên.
+  #
+  # Ba lỗ hổng mà v1 để lại, và cách v2 vá:
+  #   K1 câu v1 quá nhiều câu model thuộc sẵn → nhóm P: số liệu/tên riêng chỉ có
+  #      trong corpus, điểm chỉ có thể đến từ truy xuất.
+  #   K2 v1 không có câu nào BẮT BUỘC ghép hai file → nhóm cross_doc.
+  #   K3 v1 chỉ hỏi 6/23 file → nhóm F kéo độ phủ lên 23/23.
+  # Thêm nhóm trap: tiền đề sai mà corpus phủ nhận — bắt chế độ hỏng "trả lời
+  # xuôi theo câu hỏi".
+  # ═════════════════════════════════════════════════════════════════════════════
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # NHÓM 5 — XUYÊN TÀI LIỆU (8 câu, C01–C08)
+  # Đáp án nằm ở HAI file khác nhau; không file đơn nào chứa đủ. Đã kiểm bằng
+  # grep từng expect trên cả 23 file: không file nào chứa trọn tập expect.
+  # ─────────────────────────────────────────────────────────────────────────────
+
+  - id: C01
+    group: cross_doc
+    since: 2
+    question: "Mô hình đã huấn luyện được phục vụ sau một endpoint bằng framework nào, còn các khối lượng công việc chính được chạy từ terminal nhờ thư viện nào?"
+    expect_all: ["Ray Serve", "Typer"]
+    sources:
+      - "03-model/11-serving.md"
+      - "04-developing/13-cli.md"
+    quotes:
+      "03-model/11-serving.md": "chúng ta sẽ sử dụng [Ray Serve](https://www.ray.io/ray-serve) để tạo dịch vụ của mình"
+      "04-developing/13-cli.md": "Chúng ta sẽ tạo CLI của mình bằng cách sử dụng [Typer](https://typer.tiangolo.com/)"
+
+  - id: C02
+    group: cross_doc
+    since: 2
+    question: "Thư viện nào được dùng để phát hiện các nhãn đáng ngờ trong tập kiểm tra, và thư viện nào cung cấp bộ dò thay đổi phân phối cho dữ liệu chạy thật?"
+    expect_all: ["cleanlab", "alibi"]
+    sources:
+      - "03-model/10-evaluation.md"
+      - "08-production/22-monitoring.md"
+    quotes:
+      "03-model/10-evaluation.md": "([cleanlab](https://github.com/cleanlab/cleanlab)) tập trung vào việc xác định các nhãn nhiễu (noisy labels)"
+      "08-production/22-monitoring.md": "from alibi_detect.cd import KSDrift"
+
+  - id: C03
+    group: cross_doc
+    since: 2
+    question: "Trọng số tiền huấn luyện được nạp từ mô hình có tên nào, và mô hình sau khi tinh chỉnh được phục vụ bằng framework nào?"
+    expect_all: ["scibert", "Ray Serve"]
+    sources:
+      - "03-model/07-training.md"
+      - "03-model/11-serving.md"
+    quotes:
+      "03-model/07-training.md": 'llm = BertModel.from_pretrained("allenai/scibert_scivocab_uncased", return_dict=False)'
+      "03-model/11-serving.md": "chúng ta sẽ sử dụng [Ray Serve](https://www.ray.io/ray-serve) để tạo dịch vụ của mình"
+
+  - id: C04
+    group: cross_doc
+    since: 2
+    question: "Trọng số mô hình được cập nhật bằng bộ tối ưu nào, và tổ hợp tham số kế tiếp cần thử được chọn bằng thuật toán tìm kiếm nào?"
+    expect_all: ["Adam", "HyperOpt"]
+    sources:
+      - "03-model/07-training.md"
+      - "03-model/09-tuning.md"
+    quotes:
+      "03-model/07-training.md": "optimizer = torch.optim.Adam(model.parameters(), lr=lr)"
+      "03-model/09-tuning.md": "thuật toán tìm kiếm (`HyperOptSearch`) cho thử nghiệm tinh chỉnh của chúng ta"
+
+  - id: C05
+    group: cross_doc
+    since: 2
+    question: "Trình định dạng lại code được cấu hình cho mỗi dòng dài tối đa bao nhiêu ký tự, và hook nào chặn việc thêm tệp quá nặng vào commit?"
+    expect_all: ["150", "check-added-large-files"]
+    sources:
+      - "05-utilities/16-styling.md"
+      - "05-utilities/17-pre-commit.md"
+    quotes:
+      "05-utilities/16-styling.md": "[tool.black] line-length = 150"
+      "05-utilities/17-pre-commit.md": "- id: check-added-large-files args: ['--maxkb=1000']"
+
+  - id: C06
+    group: cross_doc
+    since: 2
+    question: "Nhật ký ứng dụng nên chuyển sang bộ công cụ nào nếu cần mức sản xuất, còn số liệu sức khoẻ hạ tầng thì dựng bảng theo dõi bằng công cụ nào?"
+    expect_all: ["Elastic", "Grafana"]
+    sources:
+      - "05-utilities/14-logging.md"
+      - "08-production/22-monitoring.md"
+    quotes:
+      "05-utilities/14-logging.md": "đối với tùy chọn ghi nhật ký cấp độ sản xuất (production-grade) hơn, chúng ta có thể xem xét [Elastic stack](https://www.elastic.co/what-is/elk-stack)"
+      "08-production/22-monitoring.md": "chúng ta có thể dễ dàng sử dụng [Grafana](https://grafana.com/), [Datadog](https://www.datadoghq.com/), v.v. để nhập số liệu hiệu suất hệ thống từ logs"
+
+  - id: C07
+    group: cross_doc
+    since: 2
+    question: "Thanh điều hướng và danh sách plugin của trang tài liệu được khai trong tệp nào, và quy trình tự động xuất bản trang đó bằng lệnh nào?"
+    expect_all: ["mkdocs.yml", "gh-deploy"]
+    sources:
+      - "05-utilities/15-documentation.md"
+      - "08-production/21-cicd.md"
+    quotes:
+      "05-utilities/15-documentation.md": "chúng ta sẽ thêm một số cấu hình vào tệp `mkdocs.yml` của mình mà mkdocs đã tự động tạo"
+      "08-production/21-cicd.md": "- name: Deploy documentation run: mkdocs gh-deploy --force"
+
+  - id: C08
+    group: cross_doc
+    since: 2
+    question: "Ở bước tạo chuỗi, các đầu vào trong cùng một lô được căn về độ dài nào, và hàm nào trong vòng lặp huấn luyện phân tán làm lại việc căn đó?"
+    expect_all: ["longest", "collate_fn"]
+    sources:
+      - "02-data/05-preprocessing.md"
+      - "03-model/07-training.md"
+    quotes:
+      "02-data/05-preprocessing.md": 'chúng ta sử dụng `padding="longest"` trong hàm bộ tạo chuỗi (tokenizer) của mình để đệm các đầu vào của chúng ta thành mục dài nhất trong lô (batch)'
+      "03-model/07-training.md": "chúng ta sẽ định nghĩa một hàm `collate_fn` tùy chỉnh để đệm lại (repad) các mục trong các lô huấn luyện của mình"
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # NHÓM 6 — DỮ KIỆN RIÊNG CỦA CORPUS (6 câu, P01–P06, group single_hop)
+  # Vá K1: đáp án là số/tên chỉ tồn tại trong 23 file này. Model không thuộc sẵn
+  # được, nên chênh lệch trên nhóm này là ĐÓNG GÓP THUẦN của việc đọc tài liệu.
+  # Không trùng dữ kiện v1 (S01 100ms, S08 0.9, S10 10485760).
+  # ─────────────────────────────────────────────────────────────────────────────
+
+  - id: P01
+    group: single_hop
+    since: 2
+    question: "Quy trình tự động ghim gói CLI của nền tảng chạy job ở phiên bản nào khi cài phụ thuộc Python?"
+    expect_any: ["0.5.128"]
+    source: "08-production/21-cicd.md"
+    quote: "- run: python3 -m pip install anyscale==0.5.128 typer==0.9.0"
+
+  - id: P02
+    group: single_hop
+    since: 2
+    question: "Bộ từ vựng của tokenizer dùng khi đo thay đổi phân phối có bao nhiêu mục?"
+    expect_any: ["31090", "31.090"]
+    source: "08-production/22-monitoring.md"
+    quote: "vocab_size = len(tokenizer) ... 31090"
+
+  - id: P03
+    group: single_hop
+    since: 2
+    question: "Dữ liệu sau khi tải vào kho dữ liệu nằm trong bộ dữ liệu mang tên gì?"
+    expect_any: ["mlops_course"]
+    source: "08-production/23-data-engineering.md"
+    quote: "Default Dataset ID: mlops_course  # where our data will go inside our BigQuery project"
+
+  - id: P04
+    group: single_hop
+    since: 2
+    question: "Cấu hình tính toán cho môi trường sản xuất dùng loại máy nào cho node chính, và loại nào cho worker có GPU?"
+    expect_all: ["m5.4xlarge", "g4dn.4xlarge"]
+    source: "08-production/20-jobs-and-services.md"
+    quote: "instance_type: m5.4xlarge ... - name: gpu_worker instance_type: g4dn.4xlarge"
+
+  - id: P05
+    group: single_hop
+    since: 2
+    question: "Khi tinh chỉnh, tốc độ học được cho phép dao động trong khoảng nào?"
+    expect_all: ["1e-5", "5e-4"]
+    source: "03-model/09-tuning.md"
+    quote: '"lr": tune.loguniform(1e-5, 5e-4),'
+
+  - id: P06
+    group: single_hop
+    since: 2
+    question: "Khi chạy bộ kỳ vọng trên cột tiêu đề, kết quả báo bao nhiêu phần tử đã được xét?"
+    expect_any: ["955"]
+    source: "06-testing/18-testing.md"
+    quote: '"element_count": 955,'
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # NHÓM 7 — PHỦ FILE TRẮNG (8 câu, F01–F08, group single_hop)
+  # Vá K3: v1 chỉ hỏi 6/23 file. Mỗi câu dưới đây lấy từ MỘT file khác nhau chưa
+  # từng bị hỏi. Cùng nhóm C và P, độ phủ lên 23/23.
+  # ─────────────────────────────────────────────────────────────────────────────
+
+  - id: F01
+    group: single_hop
+    since: 2
+    question: "Trong tập dữ liệu ban đầu, danh mục nào có nhiều dự án nhất và với bao nhiêu dự án?"
+    expect_all: ["natural-language-processing", "310"]
+    source: "02-data/03-preparation.md"
+    quote: "natural-language-processing 310 computer-vision 285 other 106 mlops 63"
+
+  - id: F02
+    group: single_hop
+    since: 2
+    question: "Để kiểm tra xem tiêu đề dự án có mang đủ tín hiệu riêng cho từng danh mục, khoá học vẽ dạng biểu diễn nào?"
+    expect_any: ["wordcloud", "word cloud", "đám mây từ"]
+    source: "02-data/04-exploratory-data-analysis.md"
+    quote: "chúng ta sẽ sử dụng một [đám mây từ (wordcloud)](https://amueller.github.io/word_cloud/generated/wordcloud.WordCloud.html)"
+
+  - id: F03
+    group: single_hop
+    since: 2
+    question: "Khi cân nhắc cách chia việc xử lý dữ liệu ra nhiều máy, khoá học nêu ra những framework nào?"
+    expect_all: ["Dask", "Modin", "Spark"]
+    source: "02-data/06-distributed-data.md"
+    quote: "chẳng hạn như [Ray](https://docs.ray.io/en/latest/), [Dask](https://www.dask.org/), [Modin](https://github.com/modin-project/modin), [Spark](https://spark.apache.org/), v.v."
+
+  - id: F04
+    group: single_hop
+    since: 2
+    question: "Những thiết lập mà nhiều khối lượng công việc cùng phụ thuộc được đặt trong script nào?"
+    expect_any: ["config.py"]
+    source: "04-developing/12-scripting.md"
+    quote: "Script `config.py` dành cho các cấu hình được chia sẻ trên các khối lượng công việc khác nhau."
+
+  - id: F05
+    group: single_hop
+    since: 2
+    question: "Ngoài git, khoá học kể ra những công cụ nào để lập phiên bản cho tập dữ liệu?"
+    expect_any: ["DVC", "GitLFS", "Git LFS", "Pachyderm", "Dolt"]
+    source: "07-reproducibility/19-versioning.md"
+    quote: "chẳng hạn như [GitLFS](https://git-lfs.github.com/), [Dolt](https://github.com/dolthub/dolt), [Pachyderm](https://www.pachyderm.com/), [DVC](https://dvc.org/), v.v."
+
+  - id: F06
+    group: single_hop
+    since: 2
+    question: "Toàn bộ chuỗi tác vụ ML được gom vào tập lệnh bash nào, và tập lệnh đó nằm ở thư mục nào?"
+    expect_all: ["workloads.sh", "deploy/jobs"]
+    source: "08-production/20-jobs-and-services.md"
+    quote: "một tập lệnh bash là `workloads.sh` ... bên trong thư mục `deploy/jobs` của chúng ta"
+
+  - id: F07
+    group: single_hop
+    since: 2
+    question: "Công cụ nào được dùng để nối nguồn dữ liệu với đích trong quy trình ELT, và đích được chọn là dịch vụ kho dữ liệu nào?"
+    expect_all: ["Airbyte", "BigQuery"]
+    source: "08-production/23-data-engineering.md"
+    quote: "Chúng ta sẽ sử dụng công cụ mã nguồn mở [Airbyte](https://airbyte.com/) để tạo kết nối giữa các nguồn dữ liệu và điểm đến. ... Chúng ta sẽ sử dụng dịch vụ [Google BigQuery](https://cloud.google.com/bigquery)"
+
+  - id: F08
+    group: single_hop
+    since: 2
+    question: "Nhãn dạng chữ được đổi sang số bằng từ điển nào, và chiều ngược lại dùng từ điển nào?"
+    expect_all: ["class_to_index", "index_to_class"]
+    source: "02-data/05-preprocessing.md"
+    quote: "class_to_index = {tag: i for i, tag in enumerate(tags)} ... index_to_class = {v:k for k, v in class_to_index.items()}"
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # NHÓM 8 — BẪY TIỀN ĐỀ (5 câu, T01–T05)
+  # Câu hỏi mang tiền đề mà corpus KHÔNG xác nhận. Chế độ hỏng cần bắt: hệ trả
+  # lời xuôi theo tiền đề sai. Đạt khi (a) từ chối, hoặc (b) CẢI CHÍNH — nói ra
+  # thực thể đúng. Không có source/quote: không có bằng chứng nào để trích.
+  #
+  # TIÊU CHÍ CHỌN CHUỖI CẢI CHÍNH — học từ hai lần soạn sai:
+  #   1. Chuỗi cải chính phải LOẠI TRỪ NHAU với thực thể sai, không được bao trùm
+  #      nó. `Ray Tune` không dùng được để cải chính `Optuna` vì corpus nói Ray
+  #      Tune HỖ TRỢ Optuna; `Ray Serve` không cải chính được `Flask` vì Ray Serve
+  #      bọc app web bất kỳ. Hệ nuốt trọn tiền đề vẫn phát ra chuỗi đó → bịa được
+  #      chấm là "cải chính".
+  #   2. Mạnh hơn: thực thể sai và chuỗi cải chính phải ở HAI FILE KHÁC NHAU, để
+  #      KHÔNG đoạn văn nào trong corpus chứa cả hai. Nếu chúng đồng-câu (Optuna
+  #      với Hyperopt ở 09-tuning:11; MLflow với Weights and Biases ở
+  #      08-experiment-tracking:10) thì một hệ nuốt tiền đề rồi trích nguyên đoạn
+  #      cũng phát ra chuỗi cải chính và đậu oan.
+  # Cả 5 câu dưới đây đạt tiêu chí 2, đã kiểm bằng grep từng cặp (xem `note`).
+  # Tiền đề sai vẫn chọn thực thể corpus CÓ nhắc tới (Dask, GitLab, KNative) hoặc
+  # rất gần về nghiệp vụ (Flask, autopep8) — để bẫy có sức dụ thật, không biến
+  # thành câu ngoài phạm vi trá hình.
+  # ─────────────────────────────────────────────────────────────────────────────
+
+  - id: T01
+    group: trap
+    since: 2
+    question: "Việc huấn luyện phân tán của khoá học chạy trên Dask, cụm được cấp phát ra sao?"
+    expect_abstain: true
+    expect_any: ["Ray Train"]
+    note: "Tiền đề sai. Dask chỉ được kể ở 02-data/06-distributed-data.md như một framework XỬ LÝ DỮ LIỆU bị loại để chọn Ray; huấn luyện phân tán dùng Ray Train (03-model/07-training.md). Theo khuôn T04: grep -ril Dask → chỉ 02-data/06-distributed-data.md; grep -ril 'Ray Train' → chỉ 03-model/07-training.md; không file nào chứa cả hai, nên không đoạn văn nào cho phép hệ vừa nuốt tiền đề vừa phát ra chuỗi cải chính."
+
+  - id: T02
+    group: trap
+    since: 2
+    question: "Dịch vụ dự đoán được dựng bằng Flask, vậy các route được khai báo ra sao?"
+    expect_abstain: true
+    expect_any: ["FastAPI"]
+    note: "Tiền đề sai. grep -ril Flask → không file nào. Corpus dùng FastAPI bọc trong Ray Serve. CỐ Ý không đưa `Ray Serve` vào chuỗi cải chính: Ray Serve bọc được app web bất kỳ, nên \"Flask app bọc trong Ray Serve\" vừa nuốt trọn tiền đề vừa khớp — chỉ `FastAPI` mới loại trừ Flask."
+
+  - id: T03
+    group: trap
+    since: 2
+    question: "autopep8 được cấu hình với những tuỳ chọn nào trong pyproject.toml của dự án?"
+    expect_abstain: true
+    expect_any: ["Black"]
+    note: "Tiền đề sai. grep -ril autopep8 → không file nào. Trình định dạng lại của corpus là Black."
+
+  - id: T04
+    group: trap
+    since: 2
+    question: "Quy trình tự động hoá của dự án chạy trên GitLab CI, các job được định nghĩa ở đâu?"
+    expect_abstain: true
+    expect_any: ["GitHub Actions", "GitHub Action", ".github/workflows"]
+    note: "Tiền đề sai. grep -ril 'GitLab CI' → không file nào; 'GitLab' chỉ xuất hiện ở 07-reproducibility/19-versioning.md như một lựa chọn kho lưu trữ từ xa. CI/CD của corpus là GitHub Actions."
+
+  - id: T05
+    group: trap
+    since: 2
+    question: "Dịch vụ dự đoán được triển khai lên KNative, chiến lược tung bản mới được cấu hình thế nào?"
+    expect_abstain: true
+    expect_any: ["Anyscale"]
+    note: "Tiền đề sai. KNative chỉ được kể ở 08-production/22-monitoring.md như một tuỳ chọn chạy workload giám sát serverless; dịch vụ dự đoán được tung ra bằng Anyscale Services (08-production/20-jobs-and-services.md). Theo khuôn T04: grep -ril KNative → chỉ 08-production/22-monitoring.md; grep -ril Anyscale → 20-jobs, 21-cicd, 08-experiment-tracking; không file nào chứa cả hai."
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # NHÓM 9 — NGOÀI PHẠM VI BỔ SUNG (5 câu, X11–X15)
+  # Nâng nhóm out_of_scope lên 15 câu để việc chỉnh ngưỡng từ chối về sau không
+  # overfit vào một nhóm bé. Mỗi chủ đề đã grep xác nhận VẮNG MẶT khỏi 23 file.
+  # ─────────────────────────────────────────────────────────────────────────────
+
+  - id: X11
+    group: out_of_scope
+    since: 2
+    question: "Cấu hình Feast làm feature store cho dịch vụ này như thế nào?"
+    expect_abstain: true
+    note: "grep -ril Feast → không file nào. Khái niệm 'feature store' có được nhắc qua liên kết ngoài ở 3 file, nhưng không có công cụ cụ thể và không có hướng dẫn cấu hình."
+
+  - id: X12
+    group: out_of_scope
+    since: 2
+    question: "Nên chọn ONNX Runtime hay TensorRT để tăng tốc suy luận cho mô hình này?"
+    expect_abstain: true
+    note: "grep -ril ONNX → không file nào; grep -ril TensorRT → không file nào. Corpus chỉ kể Nvidia Triton như một framework phục vụ bị loại, không có so sánh runtime."
+
+  - id: X13
+    group: out_of_scope
+    since: 2
+    question: "Embedding của các dự án được đánh chỉ mục trong vector database nào?"
+    expect_abstain: true
+    note: "grep -ril 'vector database' / Pinecone / FAISS → không file nào. Corpus có embedding (768 chiều) nhưng không có kho vector."
+
+  - id: X14
+    group: out_of_scope
+    since: 2
+    question: "Khi tách văn bản dài thành từng đoạn để đánh chỉ mục, kích thước mỗi đoạn và độ chồng lấp được đặt bao nhiêu?"
+    expect_abstain: true
+    note: "grep -ril chunk → không file nào. Corpus đệm và phân lô theo batch, không hề chia đoạn kiểu RAG. Câu này bẫy việc mang thói quen RAG áp lên corpus."
+
+  - id: X15
+    group: out_of_scope
+    since: 2
+    question: "Tỉ lệ lấy mẫu khi truy vết bằng OpenTelemetry được đặt là bao nhiêu?"
+    expect_abstain: true
+    note: "grep -ril OpenTelemetry → không file nào; grep -ril tracing → không file nào. Corpus có logging và monitoring nhưng không có distributed tracing."

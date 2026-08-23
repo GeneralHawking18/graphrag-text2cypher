@@ -33,6 +33,12 @@ class Answer:
     text: str
     latency_ms: int
     debug: dict[str, Any] = field(default_factory=dict)
+    # File nguồn hệ đã dùng, đường dẫn tương đối gốc corpus, đúng định dạng
+    # trường `source` của questions.yaml. Hệ không có nguồn để dẫn thì để [] —
+    # cột grounded của nó bằng 0 theo cấu tạo, và với no_retrieval thì 0 là
+    # đúng nghĩa đen. chat-service hiện chưa trả nguồn nên graphrag cũng [];
+    # cột này sinh ra để chấm các hệ SẮP xây.
+    sources: list[str] = field(default_factory=list)
 
 
 class Adapter(Protocol):
