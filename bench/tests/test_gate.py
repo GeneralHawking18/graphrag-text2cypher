@@ -130,6 +130,32 @@ def test_print_gate_canh_bao_khi_chua_do_nhieu(capsys):
     assert "ngưỡng tạm" in capsys.readouterr().out
 
 
+def test_print_gate_in_dong_co_nguon_khi_khoa_co_mat(capsys):
+    """`grounded_recall` nằm trong METRIC_KEYS nên lọt vào verdict — bảng phải có
+    hàng riêng giải thích, không được FAIL/PASS câm."""
+    a = make_run(run_id="20260816-100000-graphrag-aaaaaaa")
+    b = make_run(run_id="20260816-110000-graphrag-bbbbbbb")
+    a["summary"]["grounded_recall"] = 60.0
+    b["summary"]["grounded_recall"] = 40.0
+
+    run_bench.print_gate(run_bench.diff(a, b), _band(2.0), False)
+    out = capsys.readouterr().out
+
+    assert "CÓ NGUỒN" in out
+
+
+def test_print_gate_khong_in_dong_co_nguon_khi_thieu_khoa(capsys):
+    """File kết quả cũ (v1/v2 trước Task 3) không có `grounded_recall` — bảng
+    không được bịa ra một hàng cho khoá không tồn tại."""
+    a = make_run(run_id="20260816-100000-graphrag-aaaaaaa")
+    b = make_run(run_id="20260816-110000-graphrag-bbbbbbb")
+
+    run_bench.print_gate(run_bench.diff(a, b), _band(2.0), False)
+    out = capsys.readouterr().out
+
+    assert "CÓ NGUỒN" not in out
+
+
 def _doc(**kw):
     return run_bench.build_result_doc(
         run_id="20260816-100000-graphrag-aaaaaaa", system="graphrag",

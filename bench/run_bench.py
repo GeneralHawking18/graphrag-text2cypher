@@ -367,7 +367,7 @@ def print_gate(d: dict[str, Any], band: dict[str, float], dung_nguong_tam: bool)
     print(f"\n{d['before_run']}  →  {d['after_run']}\n")
     print(f"{'chỉ số':<22}{'trước':>9}{'sau':>9}{'chênh':>9}{'biên':>8}  đọc")
     print("─" * 66)
-    for key, label in [*GROUPS, ("answer_recall", "ANSWER RECALL")]:
+    for key, label in [*GROUPS, ("answer_recall", "ANSWER RECALL"), ("grounded_recall", "CÓ NGUỒN")]:
         if key not in d["metrics"]:
             continue
         m = d["metrics"][key]
