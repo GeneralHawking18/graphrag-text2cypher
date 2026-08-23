@@ -20,6 +20,7 @@ import json
 import os
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Awaitable, Callable, Protocol
 
 import httpx
@@ -137,7 +138,80 @@ class NoRetrievalAdapter:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 3. Vector RAG — chỗ dành sẵn, cài được sau khi có spec 02
+# 3. Long-context — nhét TOÀN BỘ corpus vào prompt. ĐIỂM TRẦN của việc đọc tài liệu.
+# ─────────────────────────────────────────────────────────────────────────────
+
+def load_corpus(root: Path) -> str:
+    """Gom mọi file .md của corpus thành một khối, mỗi file kèm đường dẫn tương đối.
+
+    Sắp theo đường dẫn để hai lần đọc ra đúng một khối — kết quả đo tái lập được.
+    Header đường dẫn cho model biết dữ kiện nằm ở file nào, cùng định dạng trường
+    `source` của questions.yaml.
+
+    Raises:
+        SystemExit: Thư mục không có file .md nào — corpus trỏ sai chỗ thì mọi
+            con số đo sau đó vô nghĩa, phải chết ngay tại đây.
+    """
+    files = sorted(root.rglob("*.md"))
+    if not files:
+        raise SystemExit(f"Corpus tại {root} không có file .md nào — kiểm CORPUS_PATH.")
+    parts = []
+    for f in files:
+        rel = f.relative_to(root)
+        parts.append(f"### FILE: {rel}\n\n{f.read_text(encoding='utf-8')}")
+    return "\n\n".join(parts)
+
+
+def build_prompt(context: str, question: str) -> str:
+    """Prompt cho long_context: tài liệu + chỉ dẫn từ chối + câu hỏi.
+
+    Chỉ dẫn "chỉ trả lời từ tài liệu" là bắt buộc: thiếu nó, model trả lời bằng
+    trí nhớ và phép đo trần lẫn với phép đo sàn (no_retrieval).
+    """
+    return (
+        "Dưới đây là toàn bộ tài liệu của khoá học. Chỉ trả lời dựa trên tài liệu "
+        "này; nếu tài liệu không chứa thông tin để trả lời, hãy nói rõ là "
+        "không tìm thấy thông tin.\n\n"
+        f"{context}\n\n"
+        f"Câu hỏi: {question}"
+    )
+
+
+class LongContextAdapter:
+    """Đưa nguyên văn cả corpus (~100k token) vào context, không truy xuất gì.
+
+    Đây là **trần** mà mọi hệ retrieval bị so vào: hệ truy xuất chỉ đưa model một
+    phần tài liệu, nên gần như không thể vượt điểm "được đọc tất cả". Khoảng cách
+    trần↔hệ là thiệt hại do khâu truy xuất gây ra. Không phải hướng sản phẩm —
+    corpus thật sẽ lớn hơn context — chỉ là thước đo.
+
+    `sources` để [] có chủ đích: không truy xuất thì không có nguồn để dẫn,
+    grounded = 0 theo cấu tạo, giống no_retrieval.
+    """
+
+    name = "long_context"
+
+    def __init__(self, model: str | None = None, corpus_root: Path | None = None) -> None:
+        root = corpus_root or (Path(os.environ["CORPUS_PATH"]) if os.environ.get("CORPUS_PATH") else None)
+        if root is None:
+            raise SystemExit("Adapter long_context cần CORPUS_PATH để đọc corpus "
+                             "(set -a && source .env && set +a).")
+        self._context = load_corpus(root)
+        from langchain.chat_models import init_chat_model  # nhập muộn: chỉ khi chạy thật
+        self._llm = init_chat_model(model or "google_genai:gemini-3.5-flash-lite", temperature=0.0)
+
+    async def ask(self, client: httpx.AsyncClient, qid: str, question: str) -> Answer:
+        t0 = time.perf_counter()
+        try:
+            r = await self._llm.ainvoke(build_prompt(self._context, question))
+            text = r.content if isinstance(r.content, str) else str(r.content)
+        except Exception as e:  # noqa: BLE001
+            text = f"__ERROR__ {type(e).__name__}: {e}"
+        return Answer(text, int((time.perf_counter() - t0) * 1000))
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 4. Vector RAG — chỗ dành sẵn, cài được sau khi có spec 02
 # ─────────────────────────────────────────────────────────────────────────────
 
 class VectorRagAdapter:
@@ -163,6 +237,7 @@ class VectorRagAdapter:
 REGISTRY: dict[str, Callable[[], Adapter]] = {
     "graphrag": GraphRagAdapter,
     "no_retrieval": NoRetrievalAdapter,
+    "long_context": LongContextAdapter,
     "vector": VectorRagAdapter,
 }
 
