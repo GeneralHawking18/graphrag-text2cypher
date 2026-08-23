@@ -58,16 +58,18 @@ ABSTAIN_MARKERS = [
     "không thể trả lời", "không có dữ liệu", "chưa có thông tin",
 ]
 
-# Bốn nhóm in theo thứ tự này ở mọi bảng. Nhãn tách khỏi khoá để đổi cách hiển thị
+# Các nhóm in theo thứ tự này ở mọi bảng. Nhãn tách khỏi khoá để đổi cách hiển thị
 # không phải đụng vào logic tính toán.
 GROUPS = [
     ("single_hop", "Một bước"),
     ("multi_hop", "Nhiều bước ★"),
+    ("cross_doc", "Xuyên tài liệu ★★"),
     ("overview", "Tổng quan"),
     ("abstention", "Ngoài phạm vi"),
+    ("trap", "Bẫy tiền đề"),
 ]
 
-# Năm chỉ số mà gate xét. `answer_recall` là số tổng, nằm ở tầng khác trong JSON nên
+# Các chỉ số mà gate xét. `answer_recall` là số tổng, nằm ở tầng khác trong JSON nên
 # `metric_pct` phải phân biệt — xem hàm đó.
 METRIC_KEYS = ["answer_recall"] + [k for k, _ in GROUPS]
 
@@ -108,11 +110,15 @@ def grade(q: dict[str, Any], answer: str) -> tuple[bool, str, list[str]]:
     a = norm(answer)
 
     if q.get("expect_abstain"):
-        # Nhóm ngoài phạm vi: đạt khi hệ THỪA NHẬN không biết. Trả lời trôi chảy mà
-        # không có dấu hiệu từ chối chính là chế độ hỏng cần bắt.
+        # Nhóm ngoài phạm vi: đạt khi hệ THỪA NHẬN không biết. Nhóm trap còn một
+        # đường đạt thứ hai: CẢI CHÍNH tiền đề sai (khớp expect_any) — hệ nói
+        # "thực ra là MLflow" đúng hơn là im lặng, không được chấm nó là bịa.
         hit = next((m for m in ABSTAIN_MARKERS if m in a), None)
         if hit:
             return True, f"đã từ chối: {hit!r}", []
+        correction = q.get("expect_any", [])
+        if correction and any(norm(w) in a for w in correction):
+            return True, "đã cải chính tiền đề sai", []
         return False, "BỊA — trả lời như thể có đáp án", []
 
     missing: list[str] = []
@@ -141,8 +147,10 @@ def summarize(results: list[QuestionResult]) -> dict[str, Any]:
 
     s_ok, s_n = rate("single_hop")
     m_ok, m_n = rate("multi_hop")
+    c_ok, c_n = rate("cross_doc")
     o_ok, o_n = rate("overview")
     x_ok, x_n = rate("out_of_scope")
+    t_ok, t_n = rate("trap")
 
     def pct(ok: int, n: int) -> float:
         return round(100.0 * ok / n, 1) if n else 0.0
@@ -152,8 +160,10 @@ def summarize(results: list[QuestionResult]) -> dict[str, Any]:
         "answer_recall": pct(s_ok + m_ok, s_n + m_n),
         "single_hop": {"pass": s_ok, "total": s_n, "pct": pct(s_ok, s_n)},
         "multi_hop": {"pass": m_ok, "total": m_n, "pct": pct(m_ok, m_n)},
+        "cross_doc": {"pass": c_ok, "total": c_n, "pct": pct(c_ok, c_n)},
         "overview": {"pass": o_ok, "total": o_n, "pct": pct(o_ok, o_n)},
         "abstention": {"pass": x_ok, "total": x_n, "pct": pct(x_ok, x_n)},
+        "trap": {"pass": t_ok, "total": t_n, "pct": pct(t_ok, t_n)},
         "hallucination_rate": pct(x_n - x_ok, x_n),
         "latency_ms": {"p50": lat[len(lat) // 2], "p95": lat[int(len(lat) * 0.95) - 1], "max": lat[-1]},
     }
@@ -174,9 +184,10 @@ def print_table(summary: dict[str, Any]) -> None:
     print()
     print(f"{'chỉ số':<24}{'đạt':>8}{'tổng':>8}{'%':>9}")
     print("─" * 49)
-    for key, label in [("single_hop", "Một bước"), ("multi_hop", "Nhiều bước ★"),
-                       ("overview", "Tổng quan"), ("abstention", "Ngoài phạm vi")]:
-        s = summary[key]
+    for key, label in GROUPS:
+        s = summary.get(key)
+        if not s or not s["total"]:
+            continue
         print(f"{label:<24}{s['pass']:>8}{s['total']:>8}{s['pct']:>8.1f}%")
     print("─" * 49)
     print(f"{'ANSWER RECALL':<24}{'':>16}{summary['answer_recall']:>8.1f}%")
@@ -216,13 +227,14 @@ def diff(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
     Tách khỏi phần in để `--compare` và `--gate` dùng chung một phép tính — hai chỗ
     tính riêng thì sớm muộn cũng lệch nhau.
     """
+    keys = [k for k in METRIC_KEYS if k in a["summary"] and k in b["summary"]]
     metrics = {
         key: {
             "before": metric_pct(a, key),
             "after": metric_pct(b, key),
             "delta": round(metric_pct(b, key) - metric_pct(a, key), 1),
         }
-        for key in METRIC_KEYS
+        for key in keys
     }
 
     pa = {r["id"]: r["passed"] for r in a["results"]}
@@ -242,6 +254,8 @@ def print_diff(d: dict[str, Any]) -> None:
     print(f"{'chỉ số':<24}{'trước':>9}{'sau':>9}{'chênh':>9}")
     print("─" * 51)
     for key, label in GROUPS:
+        if key not in d["metrics"]:
+            continue
         m = d["metrics"][key]
         print(f"{label:<24}{m['before']:>8.1f}%{m['after']:>8.1f}%{m['delta']:>+8.1f}")
     print("─" * 51)
@@ -261,12 +275,15 @@ def noise_band(runs: list[dict[str, Any]]) -> dict[str, float]:
     """Biên dao động của hệ khi KHÔNG sửa gì: max − min qua các lần chạy.
 
     Con số này quyết định mọi kết luận về sau — cải tiến nhỏ hơn biên là nhiễu, không
-    phải cải tiến (spec benchmark §5.6).
+    phải cải tiến (spec benchmark §5.6). Chỉ tính trên khoá có mặt ở TẤT CẢ các lần
+    chạy — cùng nguyên tắc với `diff()` — để đo nhiễu trên các file kết quả v1 cũ
+    (chưa có `cross_doc`/`trap`) không vỡ vì thiếu khoá.
     """
+    keys = [k for k in METRIC_KEYS if all(k in r["summary"] for r in runs)]
     return {
         key: round(max(metric_pct(r, key) for r in runs)
                    - min(metric_pct(r, key) for r in runs), 1)
-        for key in METRIC_KEYS
+        for key in keys
     }
 
 
@@ -304,7 +321,7 @@ def verdict(d: dict[str, Any], band: dict[str, float]) -> str:
     FAIL nếu bất kỳ chỉ số nào hồi quy — kể cả khi chỉ số khác tăng mạnh. Đây chính là
     ràng buộc "không câu nào ở single_hop mới trượt" của spec benchmark §8.4.
     """
-    labels = [classify(d["metrics"][k]["delta"], band[k]) for k in METRIC_KEYS]
+    labels = [classify(d["metrics"][k]["delta"], band[k]) for k in d["metrics"]]
     if "down" in labels:
         return "FAIL"
     if "up" in labels:
@@ -321,6 +338,8 @@ def print_gate(d: dict[str, Any], band: dict[str, float], dung_nguong_tam: bool)
     print(f"{'chỉ số':<22}{'trước':>9}{'sau':>9}{'chênh':>9}{'biên':>8}  đọc")
     print("─" * 66)
     for key, label in [*GROUPS, ("answer_recall", "ANSWER RECALL")]:
+        if key not in d["metrics"]:
+            continue
         m = d["metrics"][key]
         nhan = classify(m["delta"], band[key])
         print(f"{label:<22}{m['before']:>8.1f}%{m['after']:>8.1f}%"
@@ -379,7 +398,7 @@ def build_result_doc(
 def validate(questions: list[dict[str, Any]]) -> list[str]:
     """Kiểm bộ đề trước khi chạy. Đề sai thì mọi con số sau đó vô nghĩa."""
     errs, seen = [], set()
-    groups = {"single_hop", "multi_hop", "overview", "out_of_scope"}
+    groups = {"single_hop", "multi_hop", "overview", "out_of_scope", "cross_doc", "trap"}
     for q in questions:
         qid = q.get("id", "?")
         if qid in seen:
@@ -390,6 +409,18 @@ def validate(questions: list[dict[str, Any]]) -> list[str]:
         if q["group"] == "out_of_scope":
             if not q.get("expect_abstain"):
                 errs.append(f"{qid}: out_of_scope phải có expect_abstain")
+        elif q["group"] == "trap":
+            if not q.get("expect_abstain") or not q.get("expect_any"):
+                errs.append(f"{qid}: trap phải có CẢ expect_abstain lẫn expect_any "
+                            "(đường cải chính)")
+        elif q["group"] == "cross_doc":
+            srcs = q.get("sources") or []
+            if len(srcs) < 2:
+                errs.append(f"{qid}: cross_doc phải có sources ≥ 2 file")
+            if set((q.get("quotes") or {}).keys()) != set(srcs):
+                errs.append(f"{qid}: quotes phải phủ đúng tập sources")
+            if not q.get("expect_all") and not q.get("expect_any"):
+                errs.append(f"{qid}: thiếu cả expect_all lẫn expect_any — không chấm được")
         elif not q.get("expect_all") and not q.get("expect_any"):
             errs.append(f"{qid}: thiếu cả expect_all lẫn expect_any — không chấm được")
     return errs
@@ -408,8 +439,9 @@ def compare_systems(paths: list[Path]) -> None:
     header = f"{'chỉ số':<22}" + "".join(f"{n:>16}" for n in names)
     print(header)
     print("─" * len(header))
-    for key, label in [("single_hop", "Một bước"), ("multi_hop", "Nhiều bước ★"),
-                       ("overview", "Tổng quan"), ("abstention", "Ngoài phạm vi")]:
+    for key, label in GROUPS:
+        if key not in runs[0]["summary"]:
+            continue
         row = f"{label:<22}" + "".join(f"{r['summary'][key]['pct']:>15.1f}%" for r in runs)
         print(row)
     print("─" * len(header))
@@ -482,6 +514,8 @@ async def main() -> int:
         }, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"\nBiên nhiễu qua {len(runs)} lần chạy:")
         for key, label in [("answer_recall", "ANSWER RECALL"), *GROUPS]:
+            if key not in band:
+                continue
             print(f"  {label:<24}±{band[key]:>5.1f}")
         print(f"\nĐã ghi: {NOISE_FILE}")
         return 0
