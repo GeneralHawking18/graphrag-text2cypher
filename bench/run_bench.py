@@ -326,18 +326,20 @@ def noise_band(runs: list[dict[str, Any]]) -> dict[str, float]:
     }
 
 
-def load_noise(path: Path | None = None) -> tuple[dict[str, float], bool]:
+def load_noise(path: Path | None = None) -> tuple[dict[str, float], bool, int | None]:
     """Đọc biên nhiễu đã đo.
 
     Returns:
-        (biên theo từng chỉ số, có đang dùng ngưỡng tạm không)
+        (biên theo từng chỉ số, có đang dùng ngưỡng tạm không, phiên bản đề đã dùng để
+        đo biên — None nếu file không tồn tại hoặc file cũ không có trường này)
     """
     path = path or NOISE_FILE
     if not path.exists():
-        return {k: DEFAULT_BAND for k in METRIC_KEYS}, True
+        return {k: DEFAULT_BAND for k in METRIC_KEYS}, True, None
     doc = json.loads(path.read_text(encoding="utf-8"))
     band = doc.get("band", {})
-    return {k: float(band.get(k, DEFAULT_BAND)) for k in METRIC_KEYS}, False
+    return ({k: float(band.get(k, DEFAULT_BAND)) for k in METRIC_KEYS}, False,
+            doc.get("questions_version"))
 
 
 # Ba trạng thái chứ không phải đạt/trượt: "không hỏng gì" khác hẳn "tốt lên", gộp lại
@@ -462,6 +464,13 @@ def validate(questions: list[dict[str, Any]]) -> list[str]:
                 errs.append(f"{qid}: thiếu cả expect_all lẫn expect_any — không chấm được")
         elif not q.get("expect_all") and not q.get("expect_any"):
             errs.append(f"{qid}: thiếu cả expect_all lẫn expect_any — không chấm được")
+        # Câu CÓ đáp án (không phải expect_abstain) phải mang bằng chứng — thiếu
+        # source/sources thì cả grade() lẫn quote_check đều không có gì để đối chiếu,
+        # câu đó lọt lưới kiểm mà vẫn được tính điểm. Dạng "(...)" của O01/O02 vẫn
+        # tính là có nguồn ở đây — chỉ quote_check mới cần hiểu quy ước ngoặc.
+        if not q.get("expect_abstain") and not q.get("source") and not q.get("sources"):
+            errs.append(f"{qid}: có đáp án nhưng thiếu source/sources — không có bằng "
+                        "chứng để đối chiếu")
     return errs
 
 
@@ -474,7 +483,7 @@ def compare_systems(paths: list[Path]) -> None:
     runs = [json.loads(p.read_text()) for p in paths]
     names = [r.get("system", "?") for r in runs]
 
-    print(f"\nBộ đề v{runs[0].get('questions_version')} · {len(runs)} hệ thống\n")
+    print(f"\nBộ đề v{runs[0].get('questions_version') or 1} · {len(runs)} hệ thống\n")
     header = f"{'chỉ số':<22}" + "".join(f"{n:>16}" for n in names)
     print(header)
     print("─" * len(header))
@@ -548,10 +557,15 @@ async def main() -> int:
             print(err)
             return 1
         band = noise_band(runs)
+        # runs đã qua check_same_version nên cùng phiên bản — lấy đại diện từ file đầu.
+        # Biên nhiễu đo được chỉ có nghĩa với ĐÚNG phiên bản đề đã đo (spec §8): v2
+        # thêm nhóm câu mới nên biên độ dao động của cùng chỉ số cũng đổi theo mẫu số.
+        noise_version = runs[0].get("questions_version") or 1
         NOISE_FILE.write_text(json.dumps({
             "measured_at": time.strftime("%Y-%m-%d"),
             "git": git_rev(),
             "runs": len(runs),
+            "questions_version": noise_version,
             "band": band,
         }, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"\nBiên nhiễu qua {len(runs)} lần chạy:")
@@ -568,7 +582,21 @@ async def main() -> int:
         if err:
             print(err)
             return 1
-        band, tam = load_noise()
+        band, tam, noise_ver = load_noise()
+        # Biên nhiễu thuộc về một phiên bản đề (spec §8) — so trên đề khác với đề đã
+        # đo biên là tự lừa mình bằng một ngưỡng không đo cho tình huống này.
+        # check_same_version() ở trên đã bảo đảm a và b cùng phiên bản.
+        compare_ver = a.get("questions_version") or 1
+        if noise_ver is not None and noise_ver != compare_ver:
+            print(f"⚠️  Biên nhiễu đo trên đề v{noise_ver}, đang so đề v{compare_ver} — "
+                  "đo lại bằng --noise-band trước khi tin ngưỡng này.\n")
+            band = {k: DEFAULT_BAND for k in METRIC_KEYS}
+            tam = True
+        elif noise_ver is None and NOISE_FILE.exists():
+            print("⚠️  bench/noise.json không có trường phiên bản đề (file cũ) — không "
+                  "rõ đo trên đề nào, coi như CHƯA đo biên cho lần so này.\n")
+            band = {k: DEFAULT_BAND for k in METRIC_KEYS}
+            tam = True
         return EXIT_CODE[print_gate(diff(a, b), band, tam)]
 
     doc = yaml.safe_load(QUESTIONS.read_text(encoding="utf-8"))

@@ -1,7 +1,8 @@
 {
   "measured_at": "2026-08-23",
-  "git": "68371df",
+  "git": "c01dab6",
   "runs": 3,
+  "questions_version": 2,
   "band": {
     "answer_recall": 5.3,
     "grounded_recall": 0.0,

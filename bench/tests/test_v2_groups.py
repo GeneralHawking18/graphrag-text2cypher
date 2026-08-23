@@ -55,6 +55,30 @@ def test_validate_bac_trap_thieu_expect_any():
     assert any("trap" in e for e in validate(qs))
 
 
+def test_validate_bac_cau_co_dap_an_ma_thieu_nguon():
+    """Câu single_hop có expect_any nhưng không source/sources — không có bằng chứng
+    để đối chiếu, phải bị bác chứ không được lọt lưới kiểm (spec §6)."""
+    qs = [{"id": "S99", "group": "single_hop", "question": "?", "expect_any": ["x"]}]
+    errs = validate(qs)
+    assert any("S99" in e and "source" in e for e in errs)
+
+
+def test_validate_khong_bac_out_of_scope_khong_nguon():
+    """out_of_scope/trap không có bằng chứng theo thiết kế — không được bác."""
+    qs = [{"id": "X01", "group": "out_of_scope", "question": "?", "expect_abstain": True},
+          {"id": "T01", "group": "trap", "question": "?",
+           "expect_abstain": True, "expect_any": ["MLflow"]}]
+    assert validate(qs) == []
+
+
+def test_validate_nhan_source_dang_ngoac_la_co_nguon():
+    """source dạng '(...)' (quy ước v1 của O01/O02) vẫn tính là có nguồn ở validate() —
+    chỉ quote_check mới cần hiểu quy ước ngoặc."""
+    qs = [{"id": "O01", "group": "overview", "question": "?", "expect_any": ["x"],
+           "source": "(toàn bộ corpus)"}]
+    assert validate(qs) == []
+
+
 def test_summarize_dem_nhom_moi():
     rs = [QuestionResult("C01", "cross_doc", True, "", 10),
           QuestionResult("C02", "cross_doc", False, "", 10),
