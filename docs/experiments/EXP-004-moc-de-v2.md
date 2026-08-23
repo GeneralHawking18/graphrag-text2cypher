@@ -203,13 +203,28 @@ nhiễu hạ tầng.
 model thật — với `abstention` gần như toàn bộ biên đo được là nhiễu hạ tầng (`X08`), với
 `overview` một phần là hạ tầng (`O06`) một phần là thật (`O01`). `multi_hop` (±25,0) chủ
 yếu là dao động thật (ba trong bốn câu đổi trạng thái không dính lỗi vận chuyển), nhưng
-không sạch tuyệt đối như `answer_recall`/`cross_doc`/`trap` — nên đọc biên này là "gần
-hết là thật, một phần nhỏ là nhiễu", không phải "hoàn toàn sạch". `cross_doc` và `trap`
-có biên = 0,0 dù `cross_doc` có 2 câu lỗi vận chuyển rải trên hai lượt khác nhau (`C05`
-lượt 1–2, `C02` lượt 3) — biên vẫn 0 vì nhóm này đã kẹt ở đáy 0/8 nên không còn chỗ để
-tụt thêm; đây là lý do biên = 0 của `cross_doc` **không nên đọc là "ổn định vì sạch nhiễu
-hoàn toàn"** mà là "ổn định vì đã chạm đáy" — một sắc thái khác của cùng kết luận là
-GraphRAG hỏng hoàn toàn ở nhóm này.
+không sạch tuyệt đối — một ô dữ liệu (`M05` lượt 1) vẫn lẫn lỗi vận chuyển, nên đọc biên
+này là "gần hết là thật, một phần nhỏ là nhiễu", không phải "hoàn toàn sạch". **Tương tự,
+`answer_recall` (±5,3) có band hẹp hơn nhiều so với `multi_hop`, nhưng cũng lẫn một phần
+nhiễu hạ tầng: `answer_recall` cộng gộp `single_hop`+`multi_hop`, và chính hai lượt đáy
+của band (15,8%/15,8%, so với đỉnh 21,1% ở lượt 3) đều có một câu lỗi vận chuyển rơi vào
+mẫu số này — `M05` ở lượt 1 (nhóm `multi_hop`) và `F03` ở lượt 2 (nhóm `single_hop`). Nếu
+hai câu lỗi đó đậu thay vì trượt-vì-lỗi, band sẽ co từ ±5,3 xuống khoảng ±2,7 — tức
+**không nên đọc `answer_recall` là "sạch tuyệt đối"**, chỉ là "sạch hơn nhiều so với
+`multi_hop`/`overview`/`abstention`".** `single_hop` (±3,8) cùng gốc: `F03` (lỗi vận
+chuyển ở lượt 2) nằm trong nhóm này, nên biên đo được cũng nên duyệt lại tương tự trước
+khi coi là hoàn toàn sạch. `cross_doc` và `trap` có biên = 0,0 dù `cross_doc` có 2 câu
+lỗi vận chuyển rải trên hai lượt khác nhau (`C05` lượt 1–2, `C02` lượt 3) — biên vẫn 0 vì
+nhóm này đã kẹt ở đáy 0/8 nên không còn chỗ để tụt thêm; đây là lý do biên = 0 của
+`cross_doc` **không nên đọc là "ổn định vì sạch nhiễu hoàn toàn"** mà là "ổn định vì đã
+chạm đáy" — một sắc thái khác của cùng kết luận là GraphRAG hỏng hoàn toàn ở nhóm này.
+`trap` là chỉ số duy nhất thực sự sạch nhiễu hạ tầng tuyệt đối (không câu `T*` nào lỗi
+vận chuyển ở cả ba lượt).
+
+Dù các band trên đều lẫn một phần nhiễu hạ tầng ở các mức độ khác nhau, **kết luận tổng
+không đổi ở bất kỳ kịch bản nào**: kể cả giả định lạc quan nhất (mọi câu lỗi vận chuyển
+đều đáng lẽ đậu), GraphRAG vẫn thua `no_retrieval` toàn diện — band co lại chỉ làm hẹp
+biên bất định, không đảo chiều kết quả.
 
 ## Lỗi hạ tầng gặp phải trong khi đo: hạn mức 500 lượt/ngày (RPD) của tầng free-tier
 
