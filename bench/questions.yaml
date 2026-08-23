@@ -15,12 +15,24 @@
 #    vào cuối và ghi rõ từ lần chạy nào trở đi mới có.
 #
 # TRƯỜNG:
-#   group       single_hop | multi_hop | overview | out_of_scope
+#   group       single_hop | multi_hop | overview | out_of_scope | cross_doc | trap
 #   expect_all  mọi chuỗi phải xuất hiện trong câu trả lời (không phân biệt hoa thường)
-#   expect_any  ít nhất một chuỗi phải xuất hiện
+#   expect_any  ít nhất một chuỗi phải xuất hiện — với trap còn là đường CẢI CHÍNH tiền
+#               đề sai (hệ nói đúng công cụ thật thay vì chỉ từ chối cũng được tính đạt)
 #   hops        số mắt xích phải nối (chỉ cho multi_hop), để phân tích theo độ sâu
-#   source      file trong corpus chứa đáp án; out_of_scope thì để trống
-#   quote       trích dẫn nguyên văn làm bằng chứng đáp án đúng
+#   source      file trong corpus chứa đáp án; out_of_scope/trap thì để trống. Dạng
+#               "(...)" ("(toàn bộ corpus)", "(nhiều file)") là lời khai KHÔNG có một
+#               file đơn lẻ chứa đáp án, không phải đường dẫn thật — chỉ dùng cho overview
+#   quote       trích dẫn nguyên văn làm bằng chứng đáp án đúng, đi kèm source
+#   sources     dùng thay cho source khi câu cần NHIỀU file (cross_doc) — mỗi file trong
+#               danh sách đều phải góp phần vào đáp án, thiếu một file là đúng nhờ may
+#   quotes      dùng thay cho quote khi có sources — dict {tên file: trích dẫn nguyên
+#               văn}, phải phủ ĐÚNG tập sources, không thừa không thiếu
+#   since       phiên bản đề từ đó câu này có mặt (câu v1 không cần khai, mặc định 1);
+#               câu thêm ở v2 trở đi ghi rõ để so sánh giữa hai phiên bản không lẫn lộn
+#
+# Câu KHÔNG có expect_abstain (tức câu có đáp án) bắt buộc phải có source hoặc sources
+# — không có bằng chứng thì không đối chiếu được, `validate()` sẽ bác đề khi thiếu.
 #
 # Corpus: ~/workspaces/study/mlops/docs/course (23 file .md)
 
