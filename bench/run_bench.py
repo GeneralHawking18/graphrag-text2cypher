@@ -150,10 +150,17 @@ def grounded_of(q: dict[str, Any], passed: bool, sources: list[str]) -> bool | N
     không nhìn đủ dữ kiện, tức đúng nhờ may. Nhóm không có nguồn để dẫn
     (out_of_scope, trap) trả None: không áp dụng, không tính vào mẫu số.
 
+    `source`/`sources` mở đầu bằng "(" (quy ước v1: "(toàn bộ corpus)", "(nhiều
+    file)") là lời khai KHÔNG CÓ file đơn lẻ chứa đáp án, không phải đường dẫn
+    thật — loại khỏi `required` trước khi xét. Không có nguồn để dẫn khác với
+    dẫn sai: không được phạt các hệ trên câu overview toàn-corpus này, cùng
+    ngữ nghĩa với out_of_scope/trap ở trên.
+
     Returns:
         True/False cho câu có nguồn, None cho câu không áp dụng.
     """
     required = q.get("sources") or ([q["source"]] if q.get("source") else [])
+    required = [s for s in required if not s.startswith("(")]
     if not required or q.get("expect_abstain"):
         return None
     return passed and all(s in sources for s in required)

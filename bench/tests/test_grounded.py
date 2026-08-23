@@ -38,6 +38,15 @@ def test_nhom_khong_co_nguon_thi_khong_ap_dung():
                         "expect_any": ["x"]}, passed=True, sources=[]) is None
 
 
+def test_source_dang_loi_khai_khong_phai_file_thi_khong_ap_dung():
+    # Quy ước v1: source mở đầu bằng "(" ("(nhiều file)", "(toàn bộ corpus)")
+    # là lời khai KHÔNG có file đơn lẻ chứa đáp án, không phải đường dẫn thật
+    # — không có nguồn để dẫn khác với dẫn sai, nên không bị phạt.
+    q = {"group": "overview", "source": "(nhiều file)", "expect_any": ["x"]}
+    assert grounded_of(q, passed=True, sources=[]) is None
+    assert grounded_of(q, passed=False, sources=[]) is None
+
+
 def test_summarize_tinh_grounded_tren_cau_ap_dung():
     rs = [
         QuestionResult("S1", "single_hop", True, "", 10, grounded=True),

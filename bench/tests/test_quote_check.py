@@ -44,6 +44,16 @@ def test_validate_quotes_tren_corpus_gia(tmp_path):
     assert validate_quotes(qs, tmp_path) == []
 
 
+def test_validate_quotes_bo_qua_source_dang_loi_khai(tmp_path):
+    # Quy ước v1: source mở đầu bằng "(" là lời khai "không có file đơn lẻ
+    # chứa đáp án" (ví dụ "(toàn bộ corpus)"), không phải đường dẫn — dù quote
+    # đi kèm chỉ là mô tả (không nguyên văn của file nào), câu này vẫn phải
+    # được BỎ QUA, không báo lỗi, vì không có bằng chứng file để kiểm.
+    qs = [{"id": "O1", "group": "overview", "expect_any": ["x"],
+           "source": "(toàn bộ corpus)", "quote": "mô tả không nguyên văn"}]
+    assert validate_quotes(qs, tmp_path) == []
+
+
 def test_validate_quotes_bao_dung_cau_hong(tmp_path):
     (tmp_path / "a.md").write_text("Khoá học dùng MLflow.", encoding="utf-8")
     qs = [{"id": "S1", "group": "single_hop", "expect_any": ["x"],

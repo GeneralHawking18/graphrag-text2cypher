@@ -68,7 +68,14 @@ def validate_quotes(questions: list[dict[str, Any]], corpus_root: Path) -> list[
                     continue
                 pairs.append((rel, quote))
         elif q.get("source"):
-            if q.get("quote"):
+            # Quy ước v1 (giữ nguyên theo N4 — không sửa `source` của đề đã đóng
+            # băng): `source` mở đầu bằng "(" — ví dụ "(toàn bộ corpus)",
+            # "(nhiều file)" — là LỜI KHAI, không phải đường dẫn: câu hỏi kiểu
+            # tổng quan không có một file đơn lẻ nào chứa trọn đáp án, nên không
+            # có bằng chứng nguyên văn để kiểm. Bỏ qua thay vì báo lỗi.
+            if q["source"].startswith("("):
+                pass
+            elif q.get("quote"):
                 pairs.append((q["source"], q["quote"]))
             else:
                 errs.append(f"{qid}: có source nhưng thiếu quote")
