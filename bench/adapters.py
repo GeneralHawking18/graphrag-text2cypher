@@ -246,27 +246,125 @@ class LongContextAdapter:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 4. Vector RAG — chỗ dành sẵn, cài được sau khi có spec 02
+# 4. Vector RAG — top-k mẩu theo độ giống, tự chứa trong bench. MỐC ĐỐI CHỨNG.
 # ─────────────────────────────────────────────────────────────────────────────
 
+def chunk_corpus(root: Path, max_tu: int = 350) -> list[tuple[str, str]]:
+    """Cắt corpus thành mẩu ~max_tu từ, không chồng lấp, mỗi mẩu thuộc đúng một file.
+
+    Cắt theo ranh giới đoạn văn (dòng trống) — gom đoạn cho tới khi vượt giới hạn
+    thì chốt mẩu. Kích thước theo vai trò "đơn vị tìm kiếm" của spec ingest-02
+    (300–400 từ): mẩu dài làm embedding loãng và prompt nhiễu.
+
+    Returns:
+        Danh sách (đường dẫn tương đối, văn bản mẩu), thứ tự ổn định theo file.
+
+    Raises:
+        SystemExit: Thư mục không có file .md nào — corpus trỏ sai chỗ.
+    """
+    files = sorted(root.rglob("*.md"))
+    if not files:
+        raise SystemExit(f"Corpus tại {root} không có file .md nào — kiểm CORPUS_PATH.")
+    chunks: list[tuple[str, str]] = []
+    for f in files:
+        rel = str(f.relative_to(root))
+        gom: list[str] = []
+        so_tu = 0
+        for doan in f.read_text(encoding="utf-8").split("\n\n"):
+            if not doan.strip():
+                continue
+            # Đoạn đơn lẻ quá khổ (code block, bảng dài) tự cắt theo từ — không thì
+            # một đoạn 800 từ thành nguyên một mẩu, embedding loãng đúng cái spec
+            # ingest-02 cảnh báo.
+            tu = doan.split()
+            manh = ([doan] if len(tu) <= max_tu else
+                    [" ".join(tu[i:i + max_tu]) for i in range(0, len(tu), max_tu)])
+            for phan in manh:
+                gom.append(phan)
+                so_tu += len(phan.split())
+                if so_tu >= max_tu:
+                    chunks.append((rel, "\n\n".join(gom)))
+                    gom, so_tu = [], 0
+        if gom:
+            chunks.append((rel, "\n\n".join(gom)))
+    return chunks
+
+
+def top_k(qvec: list[float], vecs: list[list[float]], k: int) -> list[int]:
+    """Chỉ số k vector giống qvec nhất, theo cosine giảm dần."""
+    import numpy as np
+    m = np.asarray(vecs, dtype=float)
+    q = np.asarray(qvec, dtype=float)
+    sim = (m @ q) / (np.linalg.norm(m, axis=1) * np.linalg.norm(q) + 1e-12)
+    return [int(i) for i in np.argsort(-sim)[:k]]
+
+
+def build_rag_prompt(manh: list[tuple[str, str]], question: str) -> str:
+    """Prompt cho vector RAG: các trích đoạn kèm file nguồn + chỉ dẫn từ chối + câu hỏi."""
+    khoi = "\n\n".join(f"### FILE: {rel}\n\n{text}" for rel, text in manh)
+    return (
+        "Dưới đây là các trích đoạn liên quan từ tài liệu khoá học. Chỉ trả lời dựa "
+        "trên các trích đoạn này; nếu chúng không chứa thông tin để trả lời, hãy nói "
+        "rõ là không tìm thấy thông tin.\n\n"
+        f"{khoi}\n\n"
+        f"Câu hỏi: {question}"
+    )
+
+
 class VectorRagAdapter:
-    """RAG vector thuần: top-k chunk theo độ giống, không dùng graph.
+    """RAG vector thuần: top-k mẩu theo độ giống, không dùng graph.
 
-    Tài liệu Microsoft GraphRAG gọi đây là *basic search* và dùng nó làm mốc đối chứng.
-    Nghiên cứu MSU/Meta đo được nó **thắng** graph ở câu một bước (64,8 vs 63,0) — nên
-    thiếu mốc này thì không biết graph đang lãi hay lỗ.
+    Tài liệu Microsoft GraphRAG gọi đây là *basic search* và dùng nó làm mốc đối
+    chứng. Bản này TỰ CHỨA trong bench (embed corpus trong bộ nhớ, không cần
+    Qdrant) — nó đo KIẾN TRÚC vector-thuần với tới đâu so với trần long-context,
+    trước khi bỏ công xây kho vector thật theo spec ingest-02.
 
-    Chưa cài được: repo chưa có kho vector. Sẽ cài sau khi
-    `2026-08-12-ingest-02-hai-kho-design.md` chạy xong, dùng chính collection `chunks`.
+    Khác no_retrieval/long_context, adapter này TRẢ NGUỒN: `sources` là các file
+    của mẩu được lấy — cột grounded lần đầu đo được trên hệ thật.
     """
 
     name = "vector"
 
+    def __init__(self, model: str | None = None, corpus_root: Path | None = None,
+                 k: int = 5, embedder: Any | None = None, llm: Any | None = None) -> None:
+        root = corpus_root or (Path(os.environ["CORPUS_PATH"]) if os.environ.get("CORPUS_PATH") else None)
+        if root is None:
+            raise SystemExit("Adapter vector cần CORPUS_PATH để đọc corpus "
+                             "(set -a && source .env && set +a).")
+        self._chunks = chunk_corpus(root)
+        self._k = k
+        if embedder is None:
+            from langchain_google_genai import GoogleGenerativeAIEmbeddings  # nhập muộn
+            embedder = GoogleGenerativeAIEmbeddings(model="models/gemini-embedding-001")
+        self._embedder = embedder
+        if llm is None:
+            from langchain.chat_models import init_chat_model  # nhập muộn
+            llm = init_chat_model(model or "google_genai:gemini-3.5-flash-lite", temperature=0.0)
+        self._llm = llm
+        self._vecs: list[list[float]] | None = None  # embed lười: lần ask đầu tiên
+
+    async def _bao_dam_chi_muc(self) -> None:
+        """Embed toàn bộ mẩu một lần, theo lô — embedding tính vào hạn mức request."""
+        if self._vecs is None:
+            import asyncio
+            self._vecs = await asyncio.to_thread(
+                self._embedder.embed_documents, [t for _, t in self._chunks])
+
     async def ask(self, client: httpx.AsyncClient, qid: str, question: str) -> Answer:
-        raise NotImplementedError(
-            "Adapter `vector` cần kho vector từ spec 02 (bench/README.md). "
-            "Chạy `--system graphrag` hoặc `--system no_retrieval` cho tới lúc đó."
-        )
+        import asyncio
+        t0 = time.perf_counter()
+        try:
+            await self._bao_dam_chi_muc()
+            qvec = await asyncio.to_thread(self._embedder.embed_query, question)
+            chon = [self._chunks[i] for i in top_k(qvec, self._vecs, self._k)]
+            r = await ainvoke_retry(self._llm, build_rag_prompt(chon, question))
+            text = content_text(r.content)
+        except Exception as e:  # noqa: BLE001
+            return Answer(f"__ERROR__ {type(e).__name__}: {e}",
+                          int((time.perf_counter() - t0) * 1000))
+        # dict.fromkeys: khử trùng lặp mà giữ thứ tự độ giống
+        sources = list(dict.fromkeys(rel for rel, _ in chon))
+        return Answer(text, int((time.perf_counter() - t0) * 1000), {}, sources)
 
 
 REGISTRY: dict[str, Callable[[], Adapter]] = {
