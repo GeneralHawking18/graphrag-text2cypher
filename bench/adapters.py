@@ -162,17 +162,22 @@ def load_corpus(root: Path) -> str:
     return "\n\n".join(parts)
 
 
-async def ainvoke_retry(llm: Any, prompt: str, lan_toi_da: int = 4, cho_giay: float = 20.0) -> Any:
-    """Gọi LLM, gặp 429 thì chờ rồi thử lại — lỗi khác ném ngay.
+async def ainvoke_retry(llm: Any, prompt: str, lan_toi_da: int = 4, cho_giay: float = 20.0,
+                        timeout_giay: float = 120.0) -> Any:
+    """Gọi LLM có trần thời gian; gặp 429 thì chờ rồi thử lại — lỗi khác ném ngay.
 
     Mỗi lượt long_context nặng ~100k token nên trần token-mỗi-phút của gemini dính
     thường xuyên khi hỏi 72 câu liên tiếp; 429 ở đây là "chờ một chút", không phải
     "câu này hỏng". Chờ tăng dần: cho_giay × (1, 2, 3, ...).
+
+    `timeout_giay` là bắt buộc phải có: client google có thể chờ vô hạn — một lượt
+    EXP-006 đã treo 6h38m với 1,2s CPU vì đúng một request không bao giờ trả lời.
+    Quá hạn ném TimeoutError (không retry — treo không phải 429).
     """
     import asyncio
     for lan in range(lan_toi_da):
         try:
-            return await llm.ainvoke(prompt)
+            return await asyncio.wait_for(llm.ainvoke(prompt), timeout=timeout_giay)
         except Exception as e:  # noqa: BLE001 — chỉ nuốt 429, xem dưới
             chuoi = str(e)
             if "429" not in chuoi and "RESOURCE_EXHAUSTED" not in chuoi:
@@ -375,16 +380,20 @@ class VectorRagAdapter:
         """Embed toàn bộ mẩu một lần, theo lô — embedding tính vào hạn mức request."""
         if self._vecs is None:
             import asyncio
-            self._vecs = await asyncio.to_thread(
-                embed_lo, self._embedder, [t for _, t in self._chunks])
+            # wait_for vì client google có thể chờ vô hạn (bài học lượt treo 6h38m);
+            # thread nền không hủy được nhưng lượt đo thoát ra được với lỗi rõ ràng.
+            self._vecs = await asyncio.wait_for(
+                asyncio.to_thread(embed_lo, self._embedder, [t for _, t in self._chunks]),
+                timeout=900.0)
 
     async def ask(self, client: httpx.AsyncClient, qid: str, question: str) -> Answer:
         import asyncio
         t0 = time.perf_counter()
         try:
             await self._bao_dam_chi_muc()
-            qvec = await asyncio.to_thread(
-                _retry_429, lambda: self._embedder.embed_query(question))
+            qvec = await asyncio.wait_for(
+                asyncio.to_thread(_retry_429, lambda: self._embedder.embed_query(question)),
+                timeout=180.0)
             chon = [self._chunks[i] for i in top_k(qvec, self._vecs, self._k)]
             r = await ainvoke_retry(self._llm, build_rag_prompt(chon, question))
             text = content_text(r.content)

@@ -121,3 +121,17 @@ def test_ainvoke_retry_loi_khac_429_thi_nem_ngay():
     with pytest.raises(ValueError):
         asyncio.run(ainvoke_retry(llm, "p", cho_giay=0))
     assert llm.goi == 1
+
+
+def test_ainvoke_retry_cat_request_treo_bang_timeout():
+    """Lượt EXP-006 treo 6h38m với 1,2s CPU — request mạng không có trần thời gian.
+    ainvoke_retry phải cắt request quá hạn thay vì chờ vô hạn."""
+    import asyncio
+    from adapters import ainvoke_retry
+
+    class _LlmTreo:
+        async def ainvoke(self, prompt):
+            await asyncio.sleep(3600)
+
+    with pytest.raises(TimeoutError):
+        asyncio.run(ainvoke_retry(_LlmTreo(), "p", cho_giay=0, timeout_giay=0.05))
