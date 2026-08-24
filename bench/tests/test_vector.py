@@ -87,3 +87,39 @@ def test_adapter_thieu_corpus_path_thi_fail_som(monkeypatch):
     monkeypatch.delenv("CORPUS_PATH", raising=False)
     with pytest.raises(SystemExit, match="CORPUS_PATH"):
         VectorRagAdapter()
+
+
+class _EmbedderHong429:
+    """Embedder giả: 429 ở N lần gọi đầu — mô phỏng trần request-mỗi-phút."""
+
+    def __init__(self, hong_truoc: int):
+        self.hong_truoc = hong_truoc
+        self.goi = 0
+
+    def embed_documents(self, texts):
+        self.goi += 1
+        if self.goi <= self.hong_truoc:
+            raise RuntimeError("429 RESOURCE_EXHAUSTED: quota")
+        return [[float(len(t)), 0.0] for t in texts]
+
+
+def test_embed_lo_chia_lo_va_thu_lai_khi_429():
+    """145 mẩu gửi dồn một lượt đã dính 429 thật — phải chia lô và chờ-thử-lại."""
+    from adapters import embed_lo
+    e = _EmbedderHong429(hong_truoc=1)
+    vecs = embed_lo(e, ["a", "bb", "ccc", "dddd", "eeeee"], kich_lo=2, cho_giay=0)
+    # Đủ vector, đúng thứ tự, dù lô đầu phải thử lại
+    assert [v[0] for v in vecs] == [1.0, 2.0, 3.0, 4.0, 5.0]
+    # 3 lô (2+2+1) + 1 lần hỏng = 4 lần gọi
+    assert e.goi == 4
+
+
+def test_embed_lo_loi_khac_429_thi_nem_ngay():
+    from adapters import embed_lo
+
+    class _HongHan:
+        def embed_documents(self, texts):
+            raise ValueError("hỏng thật")
+
+    with pytest.raises(ValueError):
+        embed_lo(_HongHan(), ["a"], kich_lo=2, cho_giay=0)

@@ -290,6 +290,34 @@ def chunk_corpus(root: Path, max_tu: int = 350) -> list[tuple[str, str]]:
     return chunks
 
 
+def _retry_429(fn: Callable[[], Any], lan_toi_da: int = 4, cho_giay: float = 20.0) -> Any:
+    """Bản sync của `ainvoke_retry`: 429 thì chờ tăng dần rồi thử lại, lỗi khác ném ngay."""
+    for lan in range(lan_toi_da):
+        try:
+            return fn()
+        except Exception as e:  # noqa: BLE001 — chỉ nuốt 429
+            chuoi = str(e)
+            if "429" not in chuoi and "RESOURCE_EXHAUSTED" not in chuoi:
+                raise
+            if lan == lan_toi_da - 1:
+                raise
+            time.sleep(cho_giay * (lan + 1))
+    raise RuntimeError("không tới được đây")
+
+
+def embed_lo(embedder: Any, texts: list[str], kich_lo: int = 20, cho_giay: float = 20.0) -> list[list[float]]:
+    """Embed theo lô nhỏ, chờ-thử-lại khi 429.
+
+    Gửi 145 mẩu dồn một lượt đã dính trần request-mỗi-phút thật (thử khói EXP-006);
+    lô nhỏ + retry biến 429 thành "chờ một chút" thay vì hỏng cả chỉ mục.
+    """
+    vecs: list[list[float]] = []
+    for i in range(0, len(texts), kich_lo):
+        lo = texts[i:i + kich_lo]
+        vecs.extend(_retry_429(lambda lo=lo: embedder.embed_documents(lo), cho_giay=cho_giay))
+    return vecs
+
+
 def top_k(qvec: list[float], vecs: list[list[float]], k: int) -> list[int]:
     """Chỉ số k vector giống qvec nhất, theo cosine giảm dần."""
     import numpy as np
@@ -348,14 +376,15 @@ class VectorRagAdapter:
         if self._vecs is None:
             import asyncio
             self._vecs = await asyncio.to_thread(
-                self._embedder.embed_documents, [t for _, t in self._chunks])
+                embed_lo, self._embedder, [t for _, t in self._chunks])
 
     async def ask(self, client: httpx.AsyncClient, qid: str, question: str) -> Answer:
         import asyncio
         t0 = time.perf_counter()
         try:
             await self._bao_dam_chi_muc()
-            qvec = await asyncio.to_thread(self._embedder.embed_query, question)
+            qvec = await asyncio.to_thread(
+                _retry_429, lambda: self._embedder.embed_query(question))
             chon = [self._chunks[i] for i in top_k(qvec, self._vecs, self._k)]
             r = await ainvoke_retry(self._llm, build_rag_prompt(chon, question))
             text = content_text(r.content)
