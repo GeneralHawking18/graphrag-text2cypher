@@ -359,7 +359,9 @@ class VectorRagAdapter:
     name = "vector"
 
     def __init__(self, model: str | None = None, corpus_root: Path | None = None,
-                 k: int = 5, embedder: Any | None = None, llm: Any | None = None) -> None:
+                 k: int = 10, embedder: Any | None = None, llm: Any | None = None) -> None:
+        # k=10 thay vì 5: EXP-007 mức A đo được top-5 chỉ phủ 90,4% chuỗi đáp án
+        # (cross_doc 62,5%), còn top-10 phủ 100% — câu cần sâu nhất ở hạng 9.
         root = corpus_root or (Path(os.environ["CORPUS_PATH"]) if os.environ.get("CORPUS_PATH") else None)
         if root is None:
             raise SystemExit("Adapter vector cần CORPUS_PATH để đọc corpus "
