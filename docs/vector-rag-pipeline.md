@@ -170,17 +170,35 @@ cơ chế này cho tỉ lệ bịa 0% và từ chối đúng 15/15 câu ngoài p
 }
 ```
 
-Benchmark chấm cột `grounded` bằng cách đối chiếu với nguồn mà ĐỀ khai. Với câu này
-(dạng cross_doc), đề khai:
+Benchmark chấm cột `grounded` bằng cách đối chiếu danh sách này với nguồn mà ĐỀ khai.
+Luật chấm: `grounded = đúng nội dung VÀ mọi file đề khai đều có mặt trong sources hệ
+trả`.
+
+Lưu ý: câu hỏi chạy xuyên suốt tài liệu này là câu MINH HOẠ pipeline, không nằm trong
+bộ đề — nên không có "đề khai" để chấm nó. Minh hoạ luật chấm bằng câu C01 THẬT của
+đề v2:
 
 ```yaml
-sources:
-  - 01-design/01-product-design.md        # vế "metric được chọn"
-  - 03-model/08-experiment-tracking.md    # vế "công cụ log"
+- id: C01
+  question: "Mô hình đã huấn luyện được phục vụ sau một endpoint bằng framework nào,
+             còn các khối lượng công việc chính được chạy từ terminal nhờ thư viện nào?"
+  expect_all: ["Ray Serve", "Typer"]
+  sources:
+    - "03-model/11-serving.md"     # vế framework phục vụ
+    - "04-developing/13-cli.md"    # vế thư viện CLI
 ```
 
-Luật chấm: `grounded = đúng nội dung VÀ mọi file đề khai đều có mặt trong sources hệ
-trả`. EXP-006 đo được grounded 88,0% — hệ đầu tiên của repo có cột này khác 0.
+Hai kịch bản chấm:
+
+| Hệ trả `sources` | Nội dung | Grounded |
+|---|---|---|
+| `["03-model/11-serving.md", "04-developing/13-cli.md", …]` | đúng | ✅ đủ cả hai file đề khai |
+| `["03-model/11-serving.md", "05-utilities/14-logging.md", …]` | đúng | ❌ thiếu `13-cli.md` — đúng mà không chứng minh được đã đọc đủ chỗ |
+
+Kịch bản hai chính là lý do grounded (88,0%) thấp hơn answer_recall (92,1%) trong
+EXP-006: vài câu model trả lời đúng nhờ mẩu từ một file KHÁC cũng chứa dữ kiện — đúng
+nội dung, nhưng không dẫn đúng file đề khai. EXP-006 là hệ đầu tiên của repo có cột
+này khác 0 (mọi hệ trước trả `sources: []`).
 
 ---
 
