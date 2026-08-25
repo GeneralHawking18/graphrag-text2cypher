@@ -16,6 +16,7 @@ vì file mới nhất có thể thuộc một thí nghiệm vừa bị bỏ.
 | [EXP-004](EXP-004-moc-de-v2.md) | mốc đề v2 | lặp lại EXP-003 trên đề v2 (72 câu, `cross_doc`/`trap`/dữ kiện riêng) không đổi kết luận | B | ❌ SAI — GraphRAG 15,8% so với 23,7% (Answer Recall); `cross_doc` 0/8 và nhóm P 0/6 cả ba lượt. Biên nhiễu: Answer Recall ±5,3, nhiều bước ±25,0 | `68371df` |
 | [EXP-005](EXP-005-long-context.md) | long-context | nhét cả corpus (~100k token) vào context thì recall vượt cả no_retrieval lẫn graphrag quá biên, nhóm P ≥4/6 | B | ✅ ĐÚNG — 100,0% recall (71/71 câu chấm được, 0% bịa; 1 câu duy nhất trượt là lỗi vận chuyển), nhóm P 6/6. Khoảng cách 100↔15,8 là thiệt hại thuần của khâu truy xuất | `ff351cb` |
 | [EXP-006](EXP-006-vector-baseline.md) | vector-baseline | vector top-5 tự chứa đạt ≥70% recall, vượt graphrag quá biên, grounded lần đầu > 0 | B | ✅ ĐÚNG — 92,1% recall (92% của trần), grounded 88,0%, bịa 0%. Thiếu trần dồn vào cross_doc 62,5% — chỗ đứng còn lại của graph | `0a32cdc` |
+| [EXP-007](EXP-007-k-sweep.md) | k-sweep | 6 câu trượt EXP-006 do mẩu cần nằm ngoài top-5; k=10 phủ đủ ≥4/6 và kéo cross_doc lên không hồi quy | A → B | ✅ ĐÚNG (riêng P02 hoá ra lỗi chấm "31,090", không phải truy xuất) — mức A: top-10 phủ 100% fact+file; mức B gate PASS: recall 100,0%, cross_doc 100,0%, grounded 100,0%, bịa 0%. **Đề v2 bão hòa** — thí nghiệm retrieval sau cần đề khó hơn | `8b0285a` |
 
 **Mức A** — bằng chứng cục bộ, đo một tầng của pipeline.
 **Mức B** — bằng chứng hệ thống, chạy `bench/` đầy đủ. Đổi mặc định trong code chính thì
