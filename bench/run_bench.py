@@ -474,6 +474,15 @@ def validate(questions: list[dict[str, Any]]) -> list[str]:
     return errs
 
 
+def loc_retired(questions: list[dict[str, Any]], version: int) -> list[dict[str, Any]]:
+    """Bỏ câu đã nghỉ hưu (`retired` ≤ phiên bản đề hiện hành).
+
+    Câu retired giữ nguyên trong file để đọc lại lịch sử — ví dụ câu out_of_scope
+    của v2 mà kho nhiễu v3 lại chứa đáp án, chấm tiếp là chấm sai ngữ nghĩa.
+    """
+    return [q for q in questions if q.get("retired") is None or q["retired"] > version]
+
+
 def compare_systems(paths: list[Path]) -> None:
     """Xếp nhiều hệ thống cạnh nhau trên cùng bộ đề.
 
@@ -600,7 +609,7 @@ async def main() -> int:
         return EXIT_CODE[print_gate(diff(a, b), band, tam)]
 
     doc = yaml.safe_load(QUESTIONS.read_text(encoding="utf-8"))
-    questions = doc["questions"]
+    questions = loc_retired(doc["questions"], doc["meta"]["version"])
 
     errs = validate(questions)
     if errs:
