@@ -43,7 +43,7 @@
 
 meta:
   version: 3
-  frozen_at: "2026-08-23"   # ngày v2; Task 6 đổi thành ngày đóng băng v3 thật
+  frozen_at: "2026-08-26"
   corpus: "bench/corpus_v3 (lắp bằng build_corpus_v3.py, hash trong corpus_v3.manifest.json)"
   corpus_files: 142
   corpus_bytes: 1833131
