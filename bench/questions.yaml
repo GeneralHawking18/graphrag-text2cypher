@@ -810,7 +810,13 @@ questions:
     group: single_hop
     since: 3
     question: "Hai tệp nào được loại khỏi phép đo mức độ bao phủ của bộ kiểm thử?"
+    # Hai tên tệp KHÔNG đủ để chấm: chúng đồng-xuất-hiện trong khối lệnh bash ở
+    # 08-production/20-jobs-and-services.md:6-14 (`python madewithml/evaluate.py ...` và
+    # `python madewithml/serve.py ...`), một đích truy hồi rất hợp lý cho câu hỏi về
+    # kiểm thử — hệ dump khối đó phát ra cả hai chuỗi mà chưa trả lời gì. `expect_any`
+    # là chuỗi NEO chỉ có ở đúng khối cấu hình coverage; grade() ép cả hai khối.
     expect_all: ["madewithml/evaluate.py", "madewithml/serve.py"]
+    expect_any: ["omit=", "tool.coverage.run"]
     source: "06-testing/18-testing.md"
     quote: 'omit=["madewithml/evaluate.py", "madewithml/serve.py"]'
 
