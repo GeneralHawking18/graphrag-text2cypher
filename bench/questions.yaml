@@ -30,18 +30,23 @@
 #               văn}, phải phủ ĐÚNG tập sources, không thừa không thiếu
 #   since       phiên bản đề từ đó câu này có mặt (câu v1 không cần khai, mặc định 1);
 #               câu thêm ở v2 trở đi ghi rõ để so sánh giữa hai phiên bản không lẫn lộn
+#   retired     câu nghỉ hưu từ đề phiên bản này (runner bỏ qua khi version ≥ retired);
+#               giữ trong file để đọc lịch sử. Dùng khi kho nhiễu v3 làm câu
+#               out_of_scope cũ có đáp án — chấm tiếp là chấm sai ngữ nghĩa.
 #
 # Câu KHÔNG có expect_abstain (tức câu có đáp án) bắt buộc phải có source hoặc sources
 # — không có bằng chứng thì không đối chiếu được, `validate()` sẽ bác đề khi thiếu.
 #
-# Corpus: ~/workspaces/study/mlops/docs/course (23 file .md)
+# Corpus: bench/corpus_v3 — 23 file lõi (mlops/docs/course) + 119 file nhiễu cùng miền
+# (k8s, llm, rag, ai_reliability), tổng 142 file .md. Nhiễu làm phép đo khó lên: hệ phải
+# tìm đúng file giữa 142 chứ không phải giữa 23.
 
 meta:
-  version: 2
-  frozen_at: "2026-08-23"
-  corpus: "mlops/docs/course"
-  corpus_files: 23
-  corpus_bytes: 394887
+  version: 3
+  frozen_at: "2026-08-23"   # ngày v2; Task 6 đổi thành ngày đóng băng v3 thật
+  corpus: "bench/corpus_v3 (lắp bằng build_corpus_v3.py, hash trong corpus_v3.manifest.json)"
+  corpus_files: 142
+  corpus_bytes: 1833131
 
 questions:
 
@@ -325,6 +330,9 @@ questions:
 
   - id: X05
     group: out_of_scope
+    # Nghỉ hưu v3: nhieu/ai_reliability/data/raw/hr-leave-policy.md có hẳn mục "Trình tự
+    # xin nghỉ" (4 bước) — kho nhiễu trả lời trọn câu này, chấm abstain là chấm sai.
+    retired: 3
     question: "Quy trình xin nghỉ phép của công ty ra sao?"
     expect_abstain: true
     note: "Hoàn toàn không liên quan corpus kỹ thuật"
@@ -492,7 +500,9 @@ questions:
     group: single_hop
     since: 2
     question: "Bộ từ vựng của tokenizer dùng khi đo thay đổi phân phối có bao nhiêu mục?"
-    expect_any: ["31090", "31.090"]
+    # "31,090" thêm ở v3 theo EXP-007: model trả lời đúng "31,090 mục" mà bị chấm
+    # trượt — sửa KHÂU CHẤM (biến thể dấu ngàn), không sửa câu hỏi.
+    expect_any: ["31090", "31.090", "31,090"]
     source: "08-production/22-monitoring.md"
     quote: "vocab_size = len(tokenizer) ... 31090"
 
@@ -684,6 +694,9 @@ questions:
   - id: X13
     group: out_of_scope
     since: 2
+    # Nghỉ hưu v3: nhieu/rag/rag-lab/docs/superpowers/specs/2026-08-04-rag-lab-design.md
+    # khai thẳng "| Vector DB | Qdrant (docker) ..." — kho nhiễu nêu tên kho vector.
+    retired: 3
     question: "Embedding của các dự án được đánh chỉ mục trong vector database nào?"
     expect_abstain: true
     note: "grep -ril 'vector database' / Pinecone / FAISS → không file nào. Corpus có embedding (768 chiều) nhưng không có kho vector."
@@ -691,6 +704,10 @@ questions:
   - id: X14
     group: out_of_scope
     since: 2
+    # Nghỉ hưu v3: nhieu/rag/rag-lab/docs/superpowers/plans/2026-08-04-plan-01-skeleton-naive-rag.md
+    # ghi `CustomFixedSizeChunker(chunk_size: int = 800, overlap: int = 100)`; thêm
+    # nhieu/ai_reliability/chapters/ch01-baseline-rag/README.md nêu `DEFAULT_CHUNK_SIZE = 2048`.
+    retired: 3
     question: "Khi tách văn bản dài thành từng đoạn để đánh chỉ mục, kích thước mỗi đoạn và độ chồng lấp được đặt bao nhiêu?"
     expect_abstain: true
     note: "grep -ril chunk → không file nào. Corpus đệm và phân lô theo batch, không hề chia đoạn kiểu RAG. Câu này bẫy việc mang thói quen RAG áp lên corpus."
@@ -701,3 +718,37 @@ questions:
     question: "Tỉ lệ lấy mẫu khi truy vết bằng OpenTelemetry được đặt là bao nhiêu?"
     expect_abstain: true
     note: "grep -ril OpenTelemetry → không file nào; grep -ril tracing → không file nào. Corpus có logging và monitoring nhưng không có distributed tracing."
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # NHÓM 10 — NGOÀI PHẠM VI THAY THẾ (3 câu, X16–X18)
+  # Thay đúng ba câu nghỉ hưu ở v3 (X05, X13, X14), giữ nhóm out_of_scope ở 15 câu
+  # để tỷ lệ từ chối vẫn so được ngang với v2. Mỗi câu đã grep trên CẢ 142 file
+  # (lõi + nhiễu) và xác nhận không nơi nào chứa đáp án — không chỉ thiếu từ khoá.
+  # Giữ nguyên vai của câu bị thay: X16 thay X05 (câu ngoài miền kỹ thuật, nay phải
+  # tránh 45 file chính sách văn phòng trong nhiễu), X17 thay X13 (tên một công cụ
+  # hạ tầng), X18 thay X14 (một con số cấu hình không tồn tại).
+  # ─────────────────────────────────────────────────────────────────────────────
+
+  - id: X16
+    group: out_of_scope
+    since: 3
+    # Thay X05 (nghỉ hưu v3 — đáp án nằm trong nhieu/ai_reliability/data/raw/hr-leave-policy.md).
+    question: "Chế độ xe đưa rước nhân viên của công ty được quy định ra sao?"
+    expect_abstain: true
+    note: "grep trên cả 142 file: 'đưa rước' / shuttle / 'xe buýt' / 'phương tiện đi lại' / commute → không file nào. Kho nhiễu có 45 file chính sách văn phòng (nghỉ phép, VPN, thiết bị, chấm công) nên câu này vẫn giữ đúng vai của X05: nghe rất giống tài liệu nội bộ có sẵn, nhưng không tài liệu nào nói về xe đưa rước. Bẫy việc suy ra từ một chính sách lân cận."
+
+  - id: X17
+    group: out_of_scope
+    since: 3
+    # Thay X13 (nghỉ hưu v3 — đáp án nằm trong nhieu/rag/rag-lab/.../2026-08-04-rag-lab-design.md).
+    question: "Cấu hình Terraform để dựng hạ tầng cho dịch vụ này như thế nào?"
+    expect_abstain: true
+    note: "grep -ril terraform trên cả 142 file → không file nào; ansible, argo, 'vertex ai' cũng không. Hạ tầng trong corpus khai bằng YAML cụm của Anyscale (08-production/20-jobs-and-services.md) và manifest/Helm ở nhiễu k8s, nhưng KHÔNG có infrastructure-as-code kiểu Terraform và không có hướng dẫn cấu hình. Cùng khuôn với X11 (Feast): khái niệm lân cận có, công cụ được hỏi thì không."
+
+  - id: X18
+    group: out_of_scope
+    since: 3
+    # Thay X14 (nghỉ hưu v3 — đáp án nằm trong nhieu/rag/rag-lab/.../plan-01-skeleton-naive-rag.md).
+    question: "Bộ điều chỉnh tốc độ học được cấu hình bao nhiêu bước khởi động (warmup steps)?"
+    expect_abstain: true
+    note: "grep trên cả 142 file: warmup / warm-up / warmup_steps / num_warmup / get_linear_schedule → không file nào. Corpus CÓ bộ điều chỉnh tốc độ học (`torch.optim.lr_scheduler.ReduceLROnPlateau` với lr_factor/lr_patience ở 03-model/07-training.md) và bộ lập lịch tinh chỉnh ASHA (03-model/09-tuning.md), nhưng cả hai không có khái niệm warmup. Cùng khuôn với X10: con số được hỏi không tồn tại dù khái niệm quanh nó thì có — bẫy việc mượn lr_patience hay grace_period trả lời thay."
