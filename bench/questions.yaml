@@ -754,3 +754,211 @@ questions:
     question: "Bộ điều chỉnh tốc độ học được cấu hình bao nhiêu bước khởi động (warmup steps)?"
     expect_abstain: true
     note: "grep trên cả 142 file: warmup / warm-up / warmup_steps / num_warmup / get_linear_schedule → không file nào. Corpus CÓ bộ điều chỉnh tốc độ học (`torch.optim.lr_scheduler.ReduceLROnPlateau` với lr_factor/lr_patience ở 03-model/07-training.md) và bộ lập lịch tinh chỉnh ASHA (03-model/09-tuning.md), nhưng cả hai không có khái niệm warmup. Cùng khuôn với X10: con số được hỏi không tồn tại dù khái niệm quanh nó thì có — bẫy việc mượn lr_patience hay grace_period trả lời thay."
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # 18 CÂU v3 — kiểu cosine-mù, đáp án CHỈ từ 23 file lõi. Soạn 2026-08-26.
+  #
+  # Ba nhóm, ba chế độ hỏng khác nhau mà đề v2 (bão hoà 100% ở k=10) không bắt được:
+  #   L01–L06  từ vựng câu hỏi KHÔNG trùng đáp án — truy hồi theo độ tương đồng
+  #            chuỗi không còn đường bám. Kiểm cơ học từng câu: không từ nội dung
+  #            nào (≥4 ký tự, trừ từ chức năng) của câu hỏi xuất hiện trong chuỗi
+  #            expect. Mẫu là P01 (hỏi khái niệm, đáp án là code/config/số).
+  #   C09–C14  xuyên ≥3 file lõi (v2 chỉ có 2). Đã kiểm cơ học: bỏ bất kỳ một file
+  #            khỏi `sources` là mất ít nhất một chuỗi expect — không tổ hợp 2 file
+  #            nào phủ trọn tập expect.
+  #   A01–A06  "liệt kê tất cả", expect_all ≥ 4 chuỗi. Không dùng quy ước nguồn
+  #            "(nhiều file)": khai sources+quotes đầy đủ, hoặc source+quote với
+  #            `...` khi dữ kiện rải nhiều đoạn trong MỘT file.
+  #
+  # Số trong expect_* khai đủ biến thể dấu thập phân/dấu ngàn; số KHÔNG bao giờ
+  # nằm trong expect_all (ở đó không khai được biến thể) mà đẩy sang expect_any.
+  # ─────────────────────────────────────────────────────────────────────────────
+
+  - id: L01
+    group: single_hop
+    since: 3
+    question: "Mã định danh của dự án trên nền tảng đám mây được ghi lặp lại trong các tệp cấu hình công việc và dịch vụ là gì?"
+    expect_any: ["prj_v9izs5t1d6b512ism8c5rkq4wm", "project_id: prj_v9izs5t1d6b512ism8c5rkq4wm"]
+    source: "08-production/20-jobs-and-services.md"
+    quote: "project_id: prj_v9izs5t1d6b512ism8c5rkq4wm"
+
+  - id: L02
+    group: single_hop
+    since: 3
+    question: "Quy trình tự động mượn quyền truy cập kho lưu trữ đối tượng bằng định danh tài nguyên nào?"
+    expect_any: ["arn:aws:iam::593241322649:role/github-actions-madewithml", "593241322649"]
+    source: "08-production/21-cicd.md"
+    quote: "role-to-assume: arn:aws:iam::593241322649:role/github-actions-madewithml"
+
+  - id: L03
+    group: single_hop
+    since: 3
+    question: "Khi chạy dự đoán cho toàn bộ tập dữ liệu một lượt, chiến lược cấp phát tiến trình song song nào được dùng?"
+    expect_any: ["ActorPoolStrategy", "compute=ActorPoolStrategy(min_size=1, max_size=2)"]
+    source: "03-model/11-serving.md"
+    quote: "compute=ActorPoolStrategy(min_size=1, max_size=2),  # scaling"
+
+  - id: L04
+    group: single_hop
+    since: 3
+    question: "Kho mã được quản lý cho các phép biến đổi trong kho dữ liệu được đặt tên là gì?"
+    expect_any: ["dbt-transforms", "dbt-cloud-XXXXX-dbt-transforms"]
+    source: "08-production/23-data-engineering.md"
+    quote: "Click vào `Managed repository` và đặt tên cho dự án là `dbt-transforms`"
+
+  - id: L05
+    group: single_hop
+    since: 3
+    question: "Hai tệp nào được loại khỏi phép đo mức độ bao phủ của bộ kiểm thử?"
+    expect_all: ["madewithml/evaluate.py", "madewithml/serve.py"]
+    source: "06-testing/18-testing.md"
+    quote: 'omit=["madewithml/evaluate.py", "madewithml/serve.py"]'
+
+  - id: L06
+    group: single_hop
+    since: 3
+    question: "Phần tài nguyên tính toán tối đa được phép dùng trên mỗi máy trong cấu hình mở rộng quy mô là bao nhiêu?"
+    # KHÔNG khai "0.8" trơ: cùng file 07-training có `"lr_factor": 0.8` cách đó ~14
+    # dòng, nên một hệ chỉ dump train_loop_config cũng phát ra "0.8" và đậu oan trên
+    # câu hỏi về phần CPU mỗi node. Cả hai chuỗi phải mang định danh.
+    expect_any: ["_max_cpu_fraction_per_node=0.8", "_max_cpu_fraction_per_node=0,8"]
+    source: "03-model/07-training.md"
+    quote: "_max_cpu_fraction_per_node=0.8,"
+
+  - id: C09
+    group: cross_doc
+    since: 3
+    question: "Bộ tạo chuỗi ở bước tiền xử lý và phần LLM nạp trọng số khi huấn luyện đều lấy từ cùng một mô hình học sẵn: lớp nào nạp bộ tạo chuỗi, lớp nào nạp trọng số của mô hình, và bộ từ vựng của mô hình đó có bao nhiêu mục?"
+    expect_all: ["BertTokenizer", "BertModel"]
+    expect_any: ["31090", "31.090", "31,090"]
+    sources:
+      - "02-data/05-preprocessing.md"
+      - "03-model/07-training.md"
+      - "08-production/22-monitoring.md"
+    quotes:
+      "02-data/05-preprocessing.md": 'tokenizer = BertTokenizer.from_pretrained("allenai/scibert_scivocab_uncased", return_dict=False)'
+      "03-model/07-training.md": 'llm = BertModel.from_pretrained("allenai/scibert_scivocab_uncased", return_dict=False)'
+      "08-production/22-monitoring.md": "vocab_size = len(tokenizer) ... 31090"
+
+  - id: C10
+    group: cross_doc
+    since: 3
+    question: "Cùng một thư viện kỳ vọng dữ liệu được dùng ở ba nơi: kỳ vọng nào bắt trùng lặp trên cặp tiêu đề–mô tả khi kiểm thử tập dữ liệu, tỉ lệ thành công là bao nhiêu khi bộ kỳ vọng đó chạy trên dữ liệu sản xuất có lỗi, và cột định danh trong kho dữ liệu được khai kiểm định nào?"
+    expect_all: ["expect_compound_columns_to_be_unique", "not_null"]
+    expect_any: ["50.0", "50,0"]
+    sources:
+      - "06-testing/18-testing.md"
+      - "08-production/22-monitoring.md"
+      - "08-production/23-data-engineering.md"
+    quotes:
+      "06-testing/18-testing.md": 'df.expect_compound_columns_to_be_unique(column_list=["title", "description"])  # data leaks'
+      "08-production/22-monitoring.md": "'success_percent': 50.0,"
+      "08-production/23-data-engineering.md": '- name: id description: "Unique ID of the project." tests: - unique - not_null'
+
+  - id: C11
+    group: cross_doc
+    since: 3
+    question: "Tập lệnh cấu hình dùng chung của dự án khai những gì: biến nào trỏ tới thư mục nhật ký, biến nào trỏ tới sổ đăng ký mô hình, và gói nào được nhập vào đó kèm chú thích bỏ qua kiểm lỗi?"
+    expect_all: ["LOGS_DIR", "MODEL_REGISTRY", "pretty_errors"]
+    sources:
+      - "04-developing/12-scripting.md"
+      - "05-utilities/14-logging.md"
+      - "05-utilities/16-styling.md"
+    quotes:
+      "04-developing/12-scripting.md": 'MODEL_REGISTRY = Path("/tmp/mlflow")'
+      "05-utilities/14-logging.md": 'LOGS_DIR = Path(BASE_DIR, "logs")'
+      "05-utilities/16-styling.md": "import pretty_errors  # NOQA: F401 (imported but unused)"
+
+  - id: C12
+    group: cross_doc
+    since: 3
+    question: "Bộ kiểm thử của dự án: plugin nào giúp pytest đo mức bao phủ, hook cục bộ nào chạy nhóm bài kiểm thử không dính huấn luyện trước mỗi lần commit, và tập lệnh khối lượng công việc ghi kết quả kiểm thử dữ liệu vào tệp nào?"
+    expect_all: ["pytest-cov", "test-non-training", "test_data_results.txt"]
+    sources:
+      - "05-utilities/17-pre-commit.md"
+      - "06-testing/18-testing.md"
+      - "08-production/20-jobs-and-services.md"
+    quotes:
+      "05-utilities/17-pre-commit.md": "Ở đây chúng ta đang định nghĩa hai hook pre-commit là `test-non-training` và `clean`"
+      "06-testing/18-testing.md": "Với pytest, việc sử dụng gói này thậm chí còn dễ dàng hơn nhờ plugin [pytest-cov](https://pytest-cov.readthedocs.io/)."
+      "08-production/20-jobs-and-services.md": "export RESULTS_FILE=results/test_data_results.txt"
+
+  - id: C13
+    group: cross_doc
+    since: 3
+    question: "Với framework phân tán được dùng xuyên khoá học: hàm mất mát nào được gọi trong vòng lặp huấn luyện, thành phần nào của nó lo việc phục vụ mô hình sau một điểm cuối, và bộ lập lịch dừng sớm nào của nó loại bỏ các lần thử kém khi tinh chỉnh?"
+    expect_all: ["BCEWithLogitsLoss", "Ray Serve", "AsyncHyperBandScheduler"]
+    sources:
+      - "03-model/07-training.md"
+      - "03-model/09-tuning.md"
+      - "03-model/11-serving.md"
+    quotes:
+      "03-model/07-training.md": "loss_fn = nn.BCEWithLogitsLoss()"
+      "03-model/09-tuning.md": "Chúng ta sẽ sử dụng `AsyncHyperBandScheduler` (ASHA)"
+      "03-model/11-serving.md": "chúng ta sẽ sử dụng [Ray Serve](https://www.ray.io/ray-serve) để tạo dịch vụ của mình"
+
+  - id: C14
+    group: cross_doc
+    since: 3
+    question: "Ba lớp bảo vệ chất lượng mã của dự án: lệnh tạo kiểu trong Makefile gọi thêm công cụ nào ngoài ba công cụ định dạng, cờ nào trong cấu hình pytest buộc mọi điểm đánh dấu phải được khai trước, và hook nào chặn việc để lộ thông tin đăng nhập đám mây?"
+    expect_all: ["pyupgrade", "--strict-markers", "detect-aws-credentials"]
+    sources:
+      - "05-utilities/16-styling.md"
+      - "05-utilities/17-pre-commit.md"
+      - "06-testing/18-testing.md"
+    quotes:
+      "05-utilities/16-styling.md": "style: black . flake8 python3 -m isort . pyupgrade"
+      "05-utilities/17-pre-commit.md": "`detect-aws-credentials` nếu chúng ta vô tình để lộ thông tin đăng nhập của mình trong một tệp"
+      "06-testing/18-testing.md": 'addopts = "--strict-markers --disable-pytest-warnings"'
+
+  - id: A01
+    group: overview
+    since: 3
+    question: "Liệt kê tất cả các hook tích hợp sẵn được nêu tên trong cấu hình pre-commit của dự án?"
+    expect_all: ["check-added-large-files", "check-merge-conflict", "detect-aws-credentials", "check-yaml"]
+    source: "05-utilities/17-pre-commit.md"
+    quote: "- id: check-added-large-files ... `check-merge-conflict` ... `detect-aws-credentials` ... - id: check-yaml"
+
+  - id: A02
+    group: overview
+    since: 3
+    question: "Liệt kê tất cả các tập lệnh Python nằm trong gói madewithml của dự án?"
+    expect_all: ["config.py", "data.py", "evaluate.py", "models.py", "predict.py", "serve.py", "train.py", "tune.py", "utils.py"]
+    source: "04-developing/12-scripting.md"
+    quote: "madewithml/ ├── config.py ├── data.py ├── evaluate.py ├── models.py ├── predict.py ├── serve.py ├── train.py ├── tune.py └── utils.py"
+
+  - id: A03
+    group: overview
+    since: 3
+    question: "Liệt kê tất cả các kỳ vọng (expectations) được áp lên tập dữ liệu của dự án?"
+    expect_all: ["expect_table_columns_to_match_ordered_list", "expect_column_values_to_be_in_set", "expect_compound_columns_to_be_unique", "expect_column_values_to_not_be_null", "expect_column_values_to_be_unique", "expect_column_values_to_be_of_type"]
+    source: "06-testing/18-testing.md"
+    quote: 'df.expect_table_columns_to_match_ordered_list(column_list=column_list) ... df.expect_column_values_to_be_in_set(column="tag", value_set=tags) ... df.expect_compound_columns_to_be_unique(column_list=["title", "description"]) ... df.expect_column_values_to_not_be_null(column="tag") ... df.expect_column_values_to_be_unique(column="id") ... df.expect_column_values_to_be_of_type(column="title", type_="str")'
+
+  - id: A04
+    group: overview
+    since: 3
+    question: "Liệt kê tất cả các bộ định dạng và tất cả các lớp bộ xử lý được khai trong từ điển cấu hình ghi nhật ký?"
+    expect_all: ["minimal", "detailed", "StreamHandler", "RotatingFileHandler"]
+    source: "05-utilities/14-logging.md"
+    quote: '"minimal": {"format": "%(message)s"}, ... "detailed": ... "class": "logging.StreamHandler", ... "class": "logging.handlers.RotatingFileHandler",'
+
+  - id: A05
+    group: overview
+    since: 3
+    question: "Liệt kê tất cả công cụ định dạng và kiểm tra kiểu mã được cấu hình cho dự án, cùng tất cả mã quy tắc được khai bỏ qua?"
+    expect_all: ["Black", "isort", "flake8", "E501", "W503", "E226"]
+    source: "05-utilities/16-styling.md"
+    quote: '- [Black](https://black.readthedocs.io/en/stable/) ... - [isort](https://pycqa.github.io/isort/) ... - [flake8](https://flake8.pycqa.org/en/latest/index.html) ... ignore = ["E501", "W503", "E226"]'
+
+  - id: A06
+    group: overview
+    since: 3
+    question: "Liệt kê tất cả các framework phục vụ mô hình và tất cả các framework tinh chỉnh siêu tham số được kể ra trong khoá học?"
+    expect_all: ["Nvidia Triton", "Bento ML", "Optuna", "Hyperopt"]
+    sources:
+      - "03-model/09-tuning.md"
+      - "03-model/11-serving.md"
+    quotes:
+      "03-model/09-tuning.md": "Có nhiều tùy chọn để tinh chỉnh siêu tham số ([Ray tune](https://docs.ray.io/en/latest/tune/index.html), [Optuna](https://github.com/optuna/optuna), [Hyperopt](https://github.com/hyperopt/hyperopt), v.v.)"
+      "03-model/11-serving.md": "chẳng hạn như [Ray Serve](https://www.ray.io/ray-serve), [Nvidia Triton](https://developer.nvidia.com/triton-inference-server), [HuggingFace](https://ui.endpoints.huggingface.co/), [Bento ML](https://www.bentoml.com/), v.v."
