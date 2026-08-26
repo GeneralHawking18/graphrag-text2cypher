@@ -32,6 +32,10 @@ NGUON: list[tuple[str, Path]] = [
     ("nhieu/k8s", _STUDY / "distributed-system"),
 ]
 
+# Thư mục môi trường/cache — trạng thái máy, không phải học liệu: license tiếng Anh
+# trong .venv vừa không "cùng miền, cùng tiếng Việt" vừa làm manifest trôi theo pip.
+BO_QUA = frozenset({".venv", "venv", ".git", ".pytest_cache", "__pycache__", "node_modules"})
+
 
 def quet(nguon: list[tuple[str, Path]]) -> list[dict]:
     """Liệt kê mọi file .md của các nguồn, kèm hash — thứ tự ổn định theo đường dẫn.
@@ -43,9 +47,14 @@ def quet(nguon: list[tuple[str, Path]]) -> list[dict]:
     entries: list[dict] = []
     for prefix, root in nguon:
         files = sorted(root.rglob("*.md")) if root.is_dir() else []
-        if not files:
-            raise SystemExit(f"Nguồn {root} không tồn tại hoặc không có file .md nào.")
+        filtered_files = []
         for f in files:
+            if any(p in BO_QUA for p in f.relative_to(root).parts):
+                continue
+            filtered_files.append(f)
+        if not filtered_files:
+            raise SystemExit(f"Nguồn {root} không tồn tại hoặc không có file .md nào.")
+        for f in filtered_files:
             dst = str(Path(prefix) / f.relative_to(root)) if prefix else str(f.relative_to(root))
             entries.append({"src": str(f), "dst": dst,
                             "sha256": hashlib.sha256(f.read_bytes()).hexdigest(),

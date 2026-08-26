@@ -1,8 +1,8 @@
 {
  "version": 3,
  "built_at": "2026-08-26",
- "tong_file": 182,
- "tong_bytes": 1916588,
+ "tong_file": 142,
+ "tong_bytes": 1833131,
  "files": [
   {
    "src": "~/workspaces/study/mlops/docs/course/01-design/01-product-design.md",
@@ -141,102 +141,6 @@
    "dst": "08-production/23-data-engineering.md",
    "sha256": "898edba62d150c465f6c3b0f3e30e114c3b2b66451f30ace320b04888d03362d",
    "bytes": 47185
-  },
-  {
-   "src": "~/workspaces/study/ai_realiability_engineering/.pytest_cache/README.md",
-   "dst": "nhieu/ai_reliability/.pytest_cache/README.md",
-   "sha256": "73fd6fccdd802c419a6b2d983d6c3173b7da97558ac4b589edec2dfe443db9ad",
-   "bytes": 302
-  },
-  {
-   "src": "~/workspaces/study/ai_realiability_engineering/.venv/lib/python3.12/site-packages/httpcore-1.0.9.dist-info/licenses/LICENSE.md",
-   "dst": "nhieu/ai_reliability/.venv/lib/python3.12/site-packages/httpcore-1.0.9.dist-info/licenses/LICENSE.md",
-   "sha256": "fdcb59154c74cbaba16a11242f7740bea9f23d6feb5547917d8c5f94a80392a5",
-   "bytes": 1518
-  },
-  {
-   "src": "~/workspaces/study/ai_realiability_engineering/.venv/lib/python3.12/site-packages/httpx-0.28.1.dist-info/licenses/LICENSE.md",
-   "dst": "nhieu/ai_reliability/.venv/lib/python3.12/site-packages/httpx-0.28.1.dist-info/licenses/LICENSE.md",
-   "sha256": "4ec59d544f12b5f539a3a716fd321ac58ccd8030b465221f2c880200cdf28d8d",
-   "bytes": 1508
-  },
-  {
-   "src": "~/workspaces/study/ai_realiability_engineering/.venv/lib/python3.12/site-packages/idna-3.18.dist-info/licenses/LICENSE.md",
-   "dst": "nhieu/ai_reliability/.venv/lib/python3.12/site-packages/idna-3.18.dist-info/licenses/LICENSE.md",
-   "sha256": "1a9a4f0e3d479a27240ddd59a9137a66ab4a0f9dfdc8ca6188cc0bfd85187f04",
-   "bytes": 1541
-  },
-  {
-   "src": "~/workspaces/study/ai_realiability_engineering/.venv/lib/python3.12/site-packages/mypy/typeshed/stdlib/_typeshed/README.md",
-   "dst": "nhieu/ai_reliability/.venv/lib/python3.12/site-packages/mypy/typeshed/stdlib/_typeshed/README.md",
-   "sha256": "2ea49aef921e593d6cef9aa32a60b426f13e7fb4bb14029e579b8da47969ceee",
-   "bytes": 1042
-  },
-  {
-   "src": "~/workspaces/study/ai_realiability_engineering/.venv/lib/python3.12/site-packages/numpy/random/LICENSE.md",
-   "dst": "nhieu/ai_reliability/.venv/lib/python3.12/site-packages/numpy/random/LICENSE.md",
-   "sha256": "103166b62b80443afb9eb3488e052ea06be0cff566b908f199e561fde49af19f",
-   "bytes": 3511
-  },
-  {
-   "src": "~/workspaces/study/ai_realiability_engineering/.venv/lib/python3.12/site-packages/numpy-2.5.1.dist-info/licenses/numpy/_core/src/npysort/x86-simd-sort/LICENSE.md",
-   "dst": "nhieu/ai_reliability/.venv/lib/python3.12/site-packages/numpy-2.5.1.dist-info/licenses/numpy/_core/src/npysort/x86-simd-sort/LICENSE.md",
-   "sha256": "211e7d737d6179a08f791ebb0a99897ce7cd2457410c542876d125576edfe910",
-   "bytes": 1514
-  },
-  {
-   "src": "~/workspaces/study/ai_realiability_engineering/.venv/lib/python3.12/site-packages/numpy-2.5.1.dist-info/licenses/numpy/fft/pocketfft/LICENSE.md",
-   "dst": "nhieu/ai_reliability/.venv/lib/python3.12/site-packages/numpy-2.5.1.dist-info/licenses/numpy/fft/pocketfft/LICENSE.md",
-   "sha256": "a85ca13fdf90160b64a0698215868c13b74d835ad0a4e2ba44713b8c5058a056",
-   "bytes": 1498
-  },
-  {
-   "src": "~/workspaces/study/ai_realiability_engineering/.venv/lib/python3.12/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/LICENSE.md",
-   "dst": "nhieu/ai_reliability/.venv/lib/python3.12/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/LICENSE.md",
-   "sha256": "103166b62b80443afb9eb3488e052ea06be0cff566b908f199e561fde49af19f",
-   "bytes": 3511
-  },
-  {
-   "src": "~/workspaces/study/ai_realiability_engineering/.venv/lib/python3.12/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/distributions/LICENSE.md",
-   "dst": "nhieu/ai_reliability/.venv/lib/python3.12/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/distributions/LICENSE.md",
-   "sha256": "469778be8f33d54e1bcaab28c281cc472916d2d273f835e55bc487d30503face",
-   "bytes": 2745
-  },
-  {
-   "src": "~/workspaces/study/ai_realiability_engineering/.venv/lib/python3.12/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/mt19937/LICENSE.md",
-   "dst": "nhieu/ai_reliability/.venv/lib/python3.12/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/mt19937/LICENSE.md",
-   "sha256": "0e111337b25494a773106695f0e799f642b8567aaacca4f116a74a8177179156",
-   "bytes": 2926
-  },
-  {
-   "src": "~/workspaces/study/ai_realiability_engineering/.venv/lib/python3.12/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/pcg64/LICENSE.md",
-   "dst": "nhieu/ai_reliability/.venv/lib/python3.12/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/pcg64/LICENSE.md",
-   "sha256": "e7d4f4fb20358f314210a892ae17351e04993813646f697ec387385ca2a36918",
-   "bytes": 1154
-  },
-  {
-   "src": "~/workspaces/study/ai_realiability_engineering/.venv/lib/python3.12/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/philox/LICENSE.md",
-   "dst": "nhieu/ai_reliability/.venv/lib/python3.12/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/philox/LICENSE.md",
-   "sha256": "6f5828a57223d4cc7f8ea505a2623e7b978b242752c1515e355f46ba2cec1800",
-   "bytes": 1509
-  },
-  {
-   "src": "~/workspaces/study/ai_realiability_engineering/.venv/lib/python3.12/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/sfc64/LICENSE.md",
-   "dst": "nhieu/ai_reliability/.venv/lib/python3.12/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/sfc64/LICENSE.md",
-   "sha256": "9d4098846018319cd68e228ee6220361787f73bccbf00237a85e4fc9621b998f",
-   "bytes": 1226
-  },
-  {
-   "src": "~/workspaces/study/ai_realiability_engineering/.venv/lib/python3.12/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/splitmix64/LICENSE.md",
-   "dst": "nhieu/ai_reliability/.venv/lib/python3.12/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/splitmix64/LICENSE.md",
-   "sha256": "268b0ca06759d31ea3ca68dd35f20e877916e927b1c2a835e4592a3c4354b1f9",
-   "bytes": 332
-  },
-  {
-   "src": "~/workspaces/study/ai_realiability_engineering/.venv/lib/python3.12/site-packages/typer/.agents/skills/typer/SKILL.md",
-   "dst": "nhieu/ai_reliability/.venv/lib/python3.12/site-packages/typer/.agents/skills/typer/SKILL.md",
-   "sha256": "dfef816d8d67c9915e277b671c2d1230cef9d6944f503c6aa070f1cb3bef1dd5",
-   "bytes": 6709
   },
   {
    "src": "~/workspaces/study/ai_realiability_engineering/README.md",
@@ -545,12 +449,6 @@
    "bytes": 12276
   },
   {
-   "src": "~/workspaces/study/llm/.pytest_cache/README.md",
-   "dst": "nhieu/llm/.pytest_cache/README.md",
-   "sha256": "73fd6fccdd802c419a6b2d983d6c3173b7da97558ac4b589edec2dfe443db9ad",
-   "bytes": 302
-  },
-  {
    "src": "~/workspaces/study/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/progress.md",
    "dst": "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/progress.md",
    "sha256": "50b3d5b24ced62599a4fc974f523103dd75d0c984d26040d97687c200df1cf12",
@@ -749,12 +647,6 @@
    "bytes": 42826
   },
   {
-   "src": "~/workspaces/study/rag/rag-lab/.pytest_cache/README.md",
-   "dst": "nhieu/rag/rag-lab/.pytest_cache/README.md",
-   "sha256": "73fd6fccdd802c419a6b2d983d6c3173b7da97558ac4b589edec2dfe443db9ad",
-   "bytes": 302
-  },
-  {
    "src": "~/workspaces/study/rag/rag-lab/.superpowers/sdd/2026-08-04-plan-01-skeleton-naive-rag/progress.md",
    "dst": "nhieu/rag/rag-lab/.superpowers/sdd/2026-08-04-plan-01-skeleton-naive-rag/progress.md",
    "sha256": "41aedbe23f415de81ae01eb5cb8953e533b0b185638f511e816e59259b33d0f6",
@@ -807,138 +699,6 @@
    "dst": "nhieu/rag/rag-lab/.superpowers/sdd/2026-08-04-plan-01-skeleton-naive-rag/task-4-report.md",
    "sha256": "16e1ac8b970efd82152d2532ecda743fd760957482d0863e3212d92b7800de2e",
    "bytes": 11175
-  },
-  {
-   "src": "~/workspaces/study/rag/rag-lab/.venv/lib/python3.13/site-packages/fastapi/.agents/skills/fastapi/SKILL.md",
-   "dst": "nhieu/rag/rag-lab/.venv/lib/python3.13/site-packages/fastapi/.agents/skills/fastapi/SKILL.md",
-   "sha256": "989e5136ad015c175cca28669d051bfef2e20dad13a8385383885648607f5eb6",
-   "bytes": 10111
-  },
-  {
-   "src": "~/workspaces/study/rag/rag-lab/.venv/lib/python3.13/site-packages/fastapi/.agents/skills/fastapi/references/dependencies.md",
-   "dst": "nhieu/rag/rag-lab/.venv/lib/python3.13/site-packages/fastapi/.agents/skills/fastapi/references/dependencies.md",
-   "sha256": "8b6b71a03fa14680905a81f53f1883b90c2ab7ac65eefa77c2664c2d038de469",
-   "bytes": 3268
-  },
-  {
-   "src": "~/workspaces/study/rag/rag-lab/.venv/lib/python3.13/site-packages/fastapi/.agents/skills/fastapi/references/other-tools.md",
-   "dst": "nhieu/rag/rag-lab/.venv/lib/python3.13/site-packages/fastapi/.agents/skills/fastapi/references/other-tools.md",
-   "sha256": "a2c91995890274681ecd2f6621fa96e64226086b4eb203d46b8e9277cd47f8fd",
-   "bytes": 1527
-  },
-  {
-   "src": "~/workspaces/study/rag/rag-lab/.venv/lib/python3.13/site-packages/fastapi/.agents/skills/fastapi/references/path-operations.md",
-   "dst": "nhieu/rag/rag-lab/.venv/lib/python3.13/site-packages/fastapi/.agents/skills/fastapi/references/path-operations.md",
-   "sha256": "ed8d2a21123bcf63dd1e9aa61cc8e4e33a878cbbf1d09498a556a420302995ca",
-   "bytes": 1583
-  },
-  {
-   "src": "~/workspaces/study/rag/rag-lab/.venv/lib/python3.13/site-packages/fastapi/.agents/skills/fastapi/references/pydantic.md",
-   "dst": "nhieu/rag/rag-lab/.venv/lib/python3.13/site-packages/fastapi/.agents/skills/fastapi/references/pydantic.md",
-   "sha256": "840ab962739861aed2ea77805dc46979c9a96abd8fc0043f197b3bd5d638e84b",
-   "bytes": 1844
-  },
-  {
-   "src": "~/workspaces/study/rag/rag-lab/.venv/lib/python3.13/site-packages/fastapi/.agents/skills/fastapi/references/responses.md",
-   "dst": "nhieu/rag/rag-lab/.venv/lib/python3.13/site-packages/fastapi/.agents/skills/fastapi/references/responses.md",
-   "sha256": "7c921508bbd093697301ca9612038976cfb5b65bdc2dc42a0c02e2809d3652a7",
-   "bytes": 1856
-  },
-  {
-   "src": "~/workspaces/study/rag/rag-lab/.venv/lib/python3.13/site-packages/fastapi/.agents/skills/fastapi/references/streaming.md",
-   "dst": "nhieu/rag/rag-lab/.venv/lib/python3.13/site-packages/fastapi/.agents/skills/fastapi/references/streaming.md",
-   "sha256": "6c76882a7c1b4e477b4d45509bfbb16a9527025106e2b76f00b57d9280f9ca92",
-   "bytes": 2581
-  },
-  {
-   "src": "~/workspaces/study/rag/rag-lab/.venv/lib/python3.13/site-packages/httpcore-1.0.9.dist-info/licenses/LICENSE.md",
-   "dst": "nhieu/rag/rag-lab/.venv/lib/python3.13/site-packages/httpcore-1.0.9.dist-info/licenses/LICENSE.md",
-   "sha256": "fdcb59154c74cbaba16a11242f7740bea9f23d6feb5547917d8c5f94a80392a5",
-   "bytes": 1518
-  },
-  {
-   "src": "~/workspaces/study/rag/rag-lab/.venv/lib/python3.13/site-packages/httpx-0.28.1.dist-info/licenses/LICENSE.md",
-   "dst": "nhieu/rag/rag-lab/.venv/lib/python3.13/site-packages/httpx-0.28.1.dist-info/licenses/LICENSE.md",
-   "sha256": "4ec59d544f12b5f539a3a716fd321ac58ccd8030b465221f2c880200cdf28d8d",
-   "bytes": 1508
-  },
-  {
-   "src": "~/workspaces/study/rag/rag-lab/.venv/lib/python3.13/site-packages/idna-3.18.dist-info/licenses/LICENSE.md",
-   "dst": "nhieu/rag/rag-lab/.venv/lib/python3.13/site-packages/idna-3.18.dist-info/licenses/LICENSE.md",
-   "sha256": "1a9a4f0e3d479a27240ddd59a9137a66ab4a0f9dfdc8ca6188cc0bfd85187f04",
-   "bytes": 1541
-  },
-  {
-   "src": "~/workspaces/study/rag/rag-lab/.venv/lib/python3.13/site-packages/numpy/random/LICENSE.md",
-   "dst": "nhieu/rag/rag-lab/.venv/lib/python3.13/site-packages/numpy/random/LICENSE.md",
-   "sha256": "103166b62b80443afb9eb3488e052ea06be0cff566b908f199e561fde49af19f",
-   "bytes": 3511
-  },
-  {
-   "src": "~/workspaces/study/rag/rag-lab/.venv/lib/python3.13/site-packages/numpy-2.5.1.dist-info/licenses/numpy/_core/src/npysort/x86-simd-sort/LICENSE.md",
-   "dst": "nhieu/rag/rag-lab/.venv/lib/python3.13/site-packages/numpy-2.5.1.dist-info/licenses/numpy/_core/src/npysort/x86-simd-sort/LICENSE.md",
-   "sha256": "211e7d737d6179a08f791ebb0a99897ce7cd2457410c542876d125576edfe910",
-   "bytes": 1514
-  },
-  {
-   "src": "~/workspaces/study/rag/rag-lab/.venv/lib/python3.13/site-packages/numpy-2.5.1.dist-info/licenses/numpy/fft/pocketfft/LICENSE.md",
-   "dst": "nhieu/rag/rag-lab/.venv/lib/python3.13/site-packages/numpy-2.5.1.dist-info/licenses/numpy/fft/pocketfft/LICENSE.md",
-   "sha256": "a85ca13fdf90160b64a0698215868c13b74d835ad0a4e2ba44713b8c5058a056",
-   "bytes": 1498
-  },
-  {
-   "src": "~/workspaces/study/rag/rag-lab/.venv/lib/python3.13/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/LICENSE.md",
-   "dst": "nhieu/rag/rag-lab/.venv/lib/python3.13/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/LICENSE.md",
-   "sha256": "103166b62b80443afb9eb3488e052ea06be0cff566b908f199e561fde49af19f",
-   "bytes": 3511
-  },
-  {
-   "src": "~/workspaces/study/rag/rag-lab/.venv/lib/python3.13/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/distributions/LICENSE.md",
-   "dst": "nhieu/rag/rag-lab/.venv/lib/python3.13/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/distributions/LICENSE.md",
-   "sha256": "469778be8f33d54e1bcaab28c281cc472916d2d273f835e55bc487d30503face",
-   "bytes": 2745
-  },
-  {
-   "src": "~/workspaces/study/rag/rag-lab/.venv/lib/python3.13/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/mt19937/LICENSE.md",
-   "dst": "nhieu/rag/rag-lab/.venv/lib/python3.13/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/mt19937/LICENSE.md",
-   "sha256": "0e111337b25494a773106695f0e799f642b8567aaacca4f116a74a8177179156",
-   "bytes": 2926
-  },
-  {
-   "src": "~/workspaces/study/rag/rag-lab/.venv/lib/python3.13/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/pcg64/LICENSE.md",
-   "dst": "nhieu/rag/rag-lab/.venv/lib/python3.13/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/pcg64/LICENSE.md",
-   "sha256": "e7d4f4fb20358f314210a892ae17351e04993813646f697ec387385ca2a36918",
-   "bytes": 1154
-  },
-  {
-   "src": "~/workspaces/study/rag/rag-lab/.venv/lib/python3.13/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/philox/LICENSE.md",
-   "dst": "nhieu/rag/rag-lab/.venv/lib/python3.13/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/philox/LICENSE.md",
-   "sha256": "6f5828a57223d4cc7f8ea505a2623e7b978b242752c1515e355f46ba2cec1800",
-   "bytes": 1509
-  },
-  {
-   "src": "~/workspaces/study/rag/rag-lab/.venv/lib/python3.13/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/sfc64/LICENSE.md",
-   "dst": "nhieu/rag/rag-lab/.venv/lib/python3.13/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/sfc64/LICENSE.md",
-   "sha256": "9d4098846018319cd68e228ee6220361787f73bccbf00237a85e4fc9621b998f",
-   "bytes": 1226
-  },
-  {
-   "src": "~/workspaces/study/rag/rag-lab/.venv/lib/python3.13/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/splitmix64/LICENSE.md",
-   "dst": "nhieu/rag/rag-lab/.venv/lib/python3.13/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/splitmix64/LICENSE.md",
-   "sha256": "268b0ca06759d31ea3ca68dd35f20e877916e927b1c2a835e4592a3c4354b1f9",
-   "bytes": 332
-  },
-  {
-   "src": "~/workspaces/study/rag/rag-lab/.venv/lib/python3.13/site-packages/starlette-1.3.1.dist-info/licenses/LICENSE.md",
-   "dst": "nhieu/rag/rag-lab/.venv/lib/python3.13/site-packages/starlette-1.3.1.dist-info/licenses/LICENSE.md",
-   "sha256": "dcb95677a02240243187e964f941847d19b17821cf99e5afae684fab328c19bf",
-   "bytes": 1518
-  },
-  {
-   "src": "~/workspaces/study/rag/rag-lab/.venv/lib/python3.13/site-packages/uvicorn-0.52.1.dist-info/licenses/LICENSE.md",
-   "dst": "nhieu/rag/rag-lab/.venv/lib/python3.13/site-packages/uvicorn-0.52.1.dist-info/licenses/LICENSE.md",
-   "sha256": "efe1acf3e62fb99c288b0ec73e5a773b7268ef4320fe757ea994214e4b63c371",
-   "bytes": 1526
   },
   {
    "src": "~/workspaces/study/rag/rag-lab/README.md",

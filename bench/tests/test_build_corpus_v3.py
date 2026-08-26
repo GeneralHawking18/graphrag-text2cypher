@@ -55,3 +55,13 @@ def test_lech_manifest_bao_khi_nguon_doi(tmp_path):
     (nguon[0][1] / "01-design" / "a.md").write_text("ĐÃ SỬA", encoding="utf-8")
     lech = lech_manifest(quet(nguon), mf)
     assert lech is not None and "đổi 1" in lech
+
+
+def test_quet_bo_qua_thu_muc_moi_truong(tmp_path):
+    loi = tmp_path / "loi"
+    (loi / ".venv" / "lib").mkdir(parents=True)
+    (loi / ".venv" / "lib" / "LICENSE.md").write_text("MIT", encoding="utf-8")
+    (loi / "notes").mkdir()
+    (loi / "notes" / "a.md").write_text("học liệu", encoding="utf-8")
+    entries = quet([("", loi)])
+    assert [e["dst"] for e in entries] == ["notes/a.md"]
