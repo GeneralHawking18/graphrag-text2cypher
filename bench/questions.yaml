@@ -122,7 +122,9 @@ questions:
   - id: S10
     group: single_hop
     question: "Kích thước tối đa của một file log trước khi xoay vòng là bao nhiêu?"
-    expect_any: ["10485760", "1 MB", "1MB"]
+    # Biến thể dấu ngàn thêm ở v3 (cùng bài học P02/EXP-007): "10,485,760 bytes" là câu trả
+    # lời hợp lệ mà ba chuỗi cũ đều trượt — sửa KHÂU CHẤM, không sửa câu hỏi.
+    expect_any: ["10485760", "10.485.760", "10,485,760", "1 MB", "1MB"]
     source: "05-utilities/14-logging.md"
     quote: '"maxBytes": 10485760,  # 1 MB'
 
