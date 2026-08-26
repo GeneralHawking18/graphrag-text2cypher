@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import json
 import os
 import re
@@ -51,6 +52,12 @@ NOISE_FILE = BENCH_DIR / "noise.json"
 
 # Ngưỡng dùng khi chưa đo nhiễu. Là số phỏng đoán — mọi lần dùng đều in cảnh báo.
 DEFAULT_BAND = 5.0
+
+# Cache embedding — CÙNG file, CÙNG dạng khoá với `bench_k_sweep.py` để hai công cụ
+# dùng chung một kho. Không import từ bench_k_sweep vì file đó `from run_bench import
+# norm` (nhập vòng), nên dạng khoá được nhân bản ở đây; đổi một bên phải đổi cả hai.
+EMBED_MODEL = "models/gemini-embedding-001"
+EMBED_CACHE_PATH = BENCH_DIR / ".embed_cache.json"
 
 # Các cách hệ có thể nói "tôi không biết". Danh sách đóng và khớp trên chuỗi đã chuẩn
 # hoá, nên thêm cách diễn đạt mới là việc sửa danh sách chứ không phải sửa thuật toán.
@@ -405,6 +412,69 @@ def print_gate(d: dict[str, Any], band: dict[str, float], dung_nguong_tam: bool)
     return kq
 
 
+def _embed_key(loai: str, text: str) -> str:
+    """Khoá cache một đoạn văn bản. PHẢI khớp `_key` của `bench_k_sweep.py`.
+
+    `loai` là "doc" hay "query": gemini dùng task type khác nhau cho mẩu tài liệu và
+    cho câu hỏi, nên cùng một chuỗi vẫn ra hai vector khác nhau — trộn hai loại vào
+    một khoá sẽ làm hạng cosine sai lệch mà không báo lỗi.
+    """
+    return hashlib.sha1(f"{EMBED_MODEL}|{loai}|{text}".encode()).hexdigest()
+
+
+class CacheEmbedder:
+    """Bọc một embedder thật, nhớ vector ra đĩa để lượt sau khỏi trả tiền lại.
+
+    Vì sao cần: hạn mức free-tier `EmbedContentRequestsPerDayPerProjectPerModel`
+    là 1.000 **mẩu**/ngày, còn một lượt `vector` trên corpus v3 tốn 650 mẩu + 90 câu
+    hỏi = 740. Ba lượt để đo biên nhiễu cần 2.220 — không thể trong một ngày. Có cache
+    thì chỉ lượt đầu trả tiền: 650 + 3×90 = 920, vừa đủ một ngày.
+
+    Ghi đĩa NGAY sau mỗi lô (`embed_lo` gọi theo lô 20) nên một lượt hỏng giữa đường
+    chỉ mất tối đa một lô, không mất cả chỉ mục — đúng chỗ đã làm cạn hạn mức ngày
+    26/8: embed lỗi khiến `_vecs` vẫn None, mỗi câu sau đó embed lại toàn bộ 650 mẩu.
+
+    Embedding là tất định (xem docstring `bench_k_sweep.py`), nên dùng lại vector cũ
+    không đổi phép đo — nhưng biên nhiễu đo trên các lượt dùng chung cache sẽ KHÔNG
+    bao gồm biến thiên của tầng embedding.
+
+    Duck-typing theo `GoogleGenerativeAIEmbeddings`: chỉ cần `embed_documents` và
+    `embed_query` vì đó là tất cả những gì `adapters` gọi.
+    """
+
+    def __init__(self, embedder: Any, cache_path: Path | None = None) -> None:
+        self._embedder = embedder
+        self._path = Path(cache_path) if cache_path is not None else EMBED_CACHE_PATH
+        self._cache: dict[str, list[float]] = {}
+        if self._path.exists():
+            self._cache = json.loads(self._path.read_text())
+
+    def _luu(self) -> None:
+        """Ghi qua file tạm rồi replace — nửa đường bị kill không để lại JSON hỏng."""
+        self._path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self._path.with_name(self._path.name + ".tmp")
+        tmp.write_text(json.dumps(self._cache))
+        tmp.replace(self._path)
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        # dict.fromkeys: khử trùng lặp mà giữ thứ tự — hai mẩu giống nhau chỉ trả tiền
+        # một lần, và thứ tự ổn định giúp lô gửi đi tái lập được.
+        thieu = list(dict.fromkeys(t for t in texts
+                                   if _embed_key("doc", t) not in self._cache))
+        if thieu:
+            for t, v in zip(thieu, self._embedder.embed_documents(thieu)):
+                self._cache[_embed_key("doc", t)] = v
+            self._luu()
+        return [self._cache[_embed_key("doc", t)] for t in texts]
+
+    def embed_query(self, text: str) -> list[float]:
+        khoa = _embed_key("query", text)
+        if khoa not in self._cache:
+            self._cache[khoa] = self._embedder.embed_query(text)
+            self._luu()
+        return self._cache[khoa]
+
+
 def build_result_doc(
     run_id: str,
     system: str,
@@ -638,7 +708,14 @@ async def main() -> int:
         print("Bộ đề hợp lệ, mọi quote nguyên văn. (--dry-run: không gọi API)")
         return 0
 
-    system = adapters.build(args.system)
+    if args.system == "vector":
+        # Chỉ hệ `vector` gọi embedding, và chỉ nó cần cache. `adapters.py` giữ nguyên
+        # (ràng buộc): `VectorRagAdapter` vốn đã cho tiêm `embedder` từ ngoài.
+        from langchain_google_genai import GoogleGenerativeAIEmbeddings  # nhập muộn
+        system = adapters.VectorRagAdapter(
+            embedder=CacheEmbedder(GoogleGenerativeAIEmbeddings(model=EMBED_MODEL)))
+    else:
+        system = adapters.build(args.system)
     print(f"Hệ thống: {system.name}\n")
 
     results: list[QuestionResult] = []
