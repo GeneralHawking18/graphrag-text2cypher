@@ -1,15 +1,15 @@
 {
-  "measured_at": "2026-08-23",
-  "git": "c01dab6",
+  "measured_at": "2026-08-27",
+  "git": "df16a72",
   "runs": 3,
-  "questions_version": 2,
+  "questions_version": 3,
   "band": {
-    "answer_recall": 5.3,
-    "grounded_recall": 0.0,
-    "single_hop": 3.8,
-    "multi_hop": 25.0,
+    "answer_recall": 2.3,
+    "grounded_recall": 1.5,
+    "single_hop": 3.1,
+    "multi_hop": 0.0,
     "cross_doc": 0.0,
-    "overview": 33.4,
+    "overview": 8.3,
     "abstention": 6.7,
     "trap": 0.0
   }
