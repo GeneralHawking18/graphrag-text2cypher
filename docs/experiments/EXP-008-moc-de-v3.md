@@ -124,16 +124,22 @@ Files (đúng thứ tự chạy):
 toàn bộ chênh lệch giữa lượt 1 và hai lượt sau ở ba chỉ số này là **nhiễu hạ tầng**, không
 phải dao động hệ. Xem hệ quả cho biên nhiễu ở mục dưới.
 
-## Phân bố câu trượt theo `since` 2/3 — mệnh đề (b) của giả thuyết
+## Phân bố câu trượt: câu có trước v3 so với câu `since: 3` — mệnh đề (b)
 
-**Lưu ý sửa số so với kế hoạch:** phân bố thật là **69 câu `since:2` / 21 câu `since:3`**,
-không phải 72/18 như brief ghi. Ba câu `since:2` bị `retired: 3` (X05, X13, X14) nên rời
-khỏi 72; con số "18" trong brief là **tập con cosine-mù** (L01–L06, C09–C14, A01–A06), còn
-3 câu `since:3` còn lại là X16/X17/X18 (`out_of_scope` thay ba câu nghỉ hưu).
+**Lưu ý về NHÃN cohort:** gọi nhóm 69 câu là "`since:2`" là **sai**. `bench/questions.yaml`
+khai `since` **mặc định là 1** khi vắng mặt (câu v1 không cần ghi), và trong 69 câu có
+trước v3 thì **39 câu không có trường `since`** (tức v1) + **30 câu `since: 2`**. Nhãn đúng
+là **"câu có trước v3 (`since` ≤ 2)"**. Con số 69/21 không đổi, chỉ cái tên đổi.
+
+**Lưu ý sửa số so với kế hoạch:** phân bố thật là **69 câu có trước v3 / 21 câu
+`since: 3`**, không phải 72/18 như brief ghi. Ba câu có trước v3 bị `retired: 3` nên rời
+khỏi 72 — và chúng cũng không đồng hạng: **X05 không có trường `since`** (câu v1), còn
+X13/X14 mới là `since: 2`. Con số "18" trong brief là **tập con cosine-mù**
+(L01–L06, C09–C14, A01–A06), còn 3 câu `since:3` còn lại là X16/X17/X18 (`out_of_scope` thay ba câu nghỉ hưu).
 
 | Cohort | lượt 1 | lượt 2 | lượt 3 |
 |---|---|---|---|
-| `since: 2` (69 câu) | 64/69 = **92,8%** | 66/69 = **95,7%** | 67/69 = **97,1%** |
+| câu có trước v3 (`since` ≤ 2) — 69 câu | 64/69 = **92,8%** | 66/69 = **95,7%** | 67/69 = **97,1%** |
 | `since: 3` (21 câu) | 13/21 = **61,9%** | 13/21 = **61,9%** | 13/21 = **61,9%** |
 | — trong đó 18 câu cosine-mù | 10/18 = **55,6%** | 10/18 = **55,6%** | 10/18 = **55,6%** |
 | — trong đó X16/X17/X18 | 3/3 | 3/3 | 3/3 |
@@ -144,10 +150,16 @@ khỏi 72; con số "18" trong brief là **tập con cosine-mù** (L01–L06, C0
 **`since:3` trượt ĐÚNG cùng 8 câu ở cả ba lượt, không xê dịch một câu nào:**
 `L02 L05 L06 C09 C10 C11 C12 C13`.
 
+**Tập trượt tất định đầy đủ là 10 câu, không phải 8** — thêm hai câu có trước v3 cũng trượt
+cả ba lượt: `C07` (thiếu `gh-deploy`) và **`P01`** (`since: 2`, thiếu `0.5.128`). Ghi rõ để
+tập này đọc được là đầy đủ. `P01` đáng nghi là **hiện tượng chấm điểm** kiểu `P02` của
+EXP-007 (câu đó hoá ra trượt vì biến thể dấu ngàn `"31,090"`, không phải vì truy xuất) —
+ứng viên đầu tiên cần soát tay ở thí nghiệm sau, trước khi tính nó vào nợ truy xuất.
+
 Biên nhiễu của `since:3` vì vậy bằng **0,0** — và là số 0 *thật*, không phải số 0 vì chạm
 đáy (61,9% còn xa đáy). Nó khớp với cấu tạo: `top_k` tất định trên vector cố định, nên câu
 nào mẩu-chứa-đáp-án không lọt top-10 thì **trượt mọi lượt**, không có cơ hội may. Ngược
-lại `since:2` dao động 92,8→95,7→97,1 — phần dao động đó nằm ở tầng sinh (và một phần là
+lại nhóm có-trước-v3 dao động 92,8→95,7→97,1 — phần dao động đó nằm ở tầng sinh (và một phần là
 lỗi vận chuyển `S01`).
 
 Chi tiết 8 câu `since:3` trượt (chuỗi còn thiếu, lượt 1):
@@ -164,7 +176,7 @@ Chi tiết 8 câu `since:3` trượt (chuỗi còn thiếu, lượt 1):
 | C13 | cross_doc | `AsyncHyperBandScheduler` |
 
 Nhóm `cross_doc` là chỗ đau nhất: **57,1% (8/14) ở cả ba lượt**, và 5 trong 6 câu trượt là
-câu `since:3` xuyên ≥3 file lõi (C09–C13; C14 đậu). Cộng với `C07` (`since:2`). Đúng nhóm
+câu `since:3` xuyên ≥3 file lõi (C09–C13; C14 đậu). Cộng với `C07` (câu có trước v3). Đúng nhóm
 mà EXP-006 đã chỉ ra là chỗ đứng còn lại của graph — và đề v3 vừa làm nó khó trở lại sau
 khi EXP-007 kéo nó lên 100% trên v2.
 
@@ -175,7 +187,7 @@ khi EXP-007 kéo nó lên 100% trên v2.
 - (a) *"vector k=10 tụt dưới 100% answer_recall"*: **88,6%** ở lượt 1 (90,9% / 90,9% ở hai
   lượt sau). Cả ba lượt đều dưới 100% quá biên ±2,3. **Thước sống lại** — đề v3 phân biệt
   được, khác đề v2 đã bão hòa ở EXP-007.
-- (b) *"tụt sâu nhất ở 18 câu `since: 3`"*: `since:3` **61,9%** so với `since:2`
+- (b) *"tụt sâu nhất ở 18 câu `since: 3`"*: `since:3` **61,9%** so với nhóm có trước v3
   **92,8–97,1%** — chênh 31–35 điểm, ổn định qua cả ba lượt; riêng 18 câu cosine-mù là
   **55,6%**. Đúng như thiết kế của Task 5: câu từ-vựng-lệch, câu xuyên-3-file và câu
   liệt-kê-tất-cả là chỗ cosine top-10 hụt.
@@ -336,9 +348,12 @@ Lần đo đầu tiên (26/8) **thất bại hoàn toàn** và đáng ghi lại,
    tốn ~740 mẩu (một lần) rồi gần 0; đổi cách cắt mẩu hay đổi model embedding sẽ **làm mất
    hiệu lực toàn bộ cache** và lại tốn 740/lượt — tính trước khi đổi.
 
-**Học được:** → mở rộng [[tran-long-context-truoc-khi-xay-retrieval]]: nhiễu cùng miền 5×
-làm vector-thuần tụt từ 100% (v2) xuống 88,6% (v3), phần thiếu dồn đúng vào câu xuyên nhiều
-file và câu từ vựng lệch · [[quota-tinh-theo-ngay-thai-binh-duong]] · bổ sung
+**Học được:** → mở rộng [[tran-long-context-truoc-khi-xay-retrieval]]: **đề v3 khó hơn ở cả
+hai chiều — nhiễu 5× và 18 câu cosine-mù mới** — và vector-thuần đạt 88,6% trên đó, phần
+thiếu dồn đúng vào câu xuyên nhiều file và câu từ vựng lệch. **Không quy phần thiếu cho một
+nguyên nhân duy nhất:** hai chiều đổi cùng lúc nên phép đo này không tách được đóng góp của
+nhiễu khỏi đóng góp của câu hỏi mới (muốn tách thì phải chạy đề v3 trên corpus lõi-23-file,
+hoặc đề v2 trên corpus v3 — chưa làm) · [[quota-tinh-theo-ngay-thai-binh-duong]] · bổ sung
 [[goi-mang-phai-co-tran-thoi-gian]]: lỗi hạ tầng không cache được sẽ nở thành bão thử-lại.
 
 ---
