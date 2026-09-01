@@ -20,4 +20,8 @@ bộ đề (nếu corpus ≤ context); mọi phương án sau đó chấm bằng
 khoảng cách dưới trần quy cho khâu truy xuất, không đoán mò chỗ khác. Hệ nào đạt thấp
 hơn trần nhiều mà đắt hơn nhét-cả-kho thì phải tự biện minh.
 
-**Từ:** [EXP-005](../experiments/EXP-005-long-context.md)
+**Bổ sung (EXP-006):** vector RAG top-5 thô nhất đã với tới 92% của trần này, và phần
+thiếu dồn đúng vào câu xuyên tài liệu (62,5%) — trần không chỉ chấm điểm, nó chỉ chỗ
+cho kiến trúc kế tiếp nhắm vào.
+
+**Từ:** [EXP-005](../experiments/EXP-005-long-context.md) · [EXP-006](../experiments/EXP-006-vector-baseline.md)

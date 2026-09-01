@@ -2,6 +2,9 @@
 
 Đo **độ chính xác câu trả lời**, và đo **bất kỳ hệ retrieval nào** — không riêng GraphRAG.
 
+> Mới đọc lần đầu? Bắt đầu từ [bản dễ hiểu](../docs/bench-cam-nang.md) — giải thích đề
+> thi, sáu chế độ chạy, và bảng xếp hạng hiện tại bằng lời thường.
+
 Bộ đề (`questions.yaml`) không biết hệ nào đang trả lời. Hệ thống đến từ `adapters.py`.
 Mai bạn dựng vector RAG, hybrid, rerank hay agentic RAG thì chỉ thêm một adapter là so
 ngang được trên **cùng bộ đề, cùng cách chấm**. Không có ranh giới này thì mỗi hệ đo

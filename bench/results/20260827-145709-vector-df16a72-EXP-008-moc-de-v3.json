@@ -1,0 +1,1796 @@
+{
+  "run_id": "20260827-145709-vector-df16a72",
+  "system": "vector",
+  "questions_version": 3,
+  "git": "df16a72",
+  "summary": {
+    "answer_recall": 90.9,
+    "single_hop": {
+      "pass": 28,
+      "total": 32,
+      "pct": 87.5
+    },
+    "multi_hop": {
+      "pass": 12,
+      "total": 12,
+      "pct": 100.0
+    },
+    "cross_doc": {
+      "pass": 8,
+      "total": 14,
+      "pct": 57.1
+    },
+    "overview": {
+      "pass": 12,
+      "total": 12,
+      "pct": 100.0
+    },
+    "abstention": {
+      "pass": 15,
+      "total": 15,
+      "pct": 100.0
+    },
+    "trap": {
+      "pass": 5,
+      "total": 5,
+      "pct": 100.0
+    },
+    "hallucination_rate": 0.0,
+    "latency_ms": {
+      "p50": 1282,
+      "p95": 2125,
+      "max": 56418
+    },
+    "grounded_recall": 85.3,
+    "grounded": {
+      "single_hop": {
+        "pass": 28,
+        "total": 32,
+        "pct": 87.5
+      },
+      "multi_hop": {
+        "pass": 12,
+        "total": 12,
+        "pct": 100.0
+      },
+      "overview": {
+        "pass": 10,
+        "total": 10,
+        "pct": 100.0
+      },
+      "cross_doc": {
+        "pass": 8,
+        "total": 14,
+        "pct": 57.1
+      }
+    }
+  },
+  "results": [
+    {
+      "id": "S01",
+      "group": "single_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1257,
+      "answer": "Dựa trên tài liệu, ràng buộc độ trễ khi phân loại nội dung đầu vào là duy trì độ trễ thấp (<100ms).",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "nhieu/ai_reliability/data/raw/sla-thoi-gian-phan-hoi-cua-bo-phan-it-theo-muc-o-uu-tien.md",
+        "03-model/11-serving.md",
+        "01-design/01-product-design.md",
+        "01-design/02-systems-design.md",
+        "nhieu/ai_reliability/data/raw/laptop-request.md",
+        "nhieu/llm/docs/lora-vs-icl.md",
+        "nhieu/ai_reliability/data/raw/budget-approval.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "S02",
+      "group": "single_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1034,
+      "answer": "Dựa trên tài liệu khóa học, danh sách các danh mục (tag) đã được phê duyệt gồm có:\n\n- `natural-language-processing`\n- `computer-vision`\n- `mlops`\n- `other`",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "01-design/01-product-design.md",
+        "nhieu/ai_reliability/chapters/ch00-setup/README.md",
+        "01-design/02-systems-design.md",
+        "nhieu/ai_reliability/data/raw/software-allowlist.md",
+        "nhieu/ai_reliability/evals/reports/v1-baseline.md",
+        "nhieu/ai_reliability/data/raw/budget-approval.md",
+        "nhieu/ai_reliability/docs/superpowers/plans/2026-08-01-skeleton-and-ch00-ch02.md",
+        "03-model/07-training.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "S03",
+      "group": "single_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1343,
+      "answer": "Dựa trên tài liệu khóa học, công cụ được sử dụng để theo dõi thử nghiệm là **MLFlow** (miễn phí 100% và mã nguồn mở).",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "03-model/08-experiment-tracking.md",
+        "nhieu/ai_reliability/chapters/ch02-eval-dataset/README.md",
+        "08-production/23-data-engineering.md",
+        "nhieu/ai_reliability/chapters/ch00-setup/README.md",
+        "03-model/10-evaluation.md",
+        "nhieu/ai_reliability/chapters/ch01-baseline-rag/README.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-3-train-eval.md",
+        "08-production/22-monitoring.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "S04",
+      "group": "single_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1333,
+      "answer": "Dựa trên tài liệu khóa học được cung cấp, các framework được nhắc đến để phục vụ mô hình (model serving) bao gồm:\n\n- **Ray Serve** (được chọn để triển khai dịch vụ chính trong bài học, tích hợp với FastAPI)\n- **Nvidia Triton** (Nvidia Triton Inference Server)\n- **HuggingFace** (Hugging Face Inference Endpoints)\n- **Bento ML** (BentoML)",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "03-model/11-serving.md",
+        "nhieu/rag/rag-lab/docs/superpowers/specs/2026-08-04-rag-lab-design.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-1-foundation.md",
+        "nhieu/llm/docs/superpowers/specs/2026-08-06-jlpt-item-gen-design.md",
+        "08-production/20-jobs-and-services.md",
+        "nhieu/rag/rag-lab/docs/superpowers/plans/2026-08-04-plan-01-skeleton-naive-rag.md",
+        "nhieu/ai_reliability/docs/superpowers/specs/2026-08-01-ai-reliability-curriculum-design.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "S05",
+      "group": "single_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1231,
+      "answer": "Dựa trên tài liệu khóa học (tại phần **Số liệu (Metrics)** trong tệp `01-design/02-systems-design.md`), số liệu được chọn để tối ưu hóa cho bài toán này là **f1 score** (sự kết hợp có trọng số giữa precision và recall), vì chúng ta muốn có cả độ chính xác (precision) và độ thu hồi (recall) cao.",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "01-design/02-systems-design.md",
+        "03-model/10-evaluation.md",
+        "nhieu/ai_reliability/chapters/ch02-eval-dataset/README.md",
+        "nhieu/llm/docs/superpowers/specs/2026-08-06-jlpt-item-gen-design.md",
+        "nhieu/ai_reliability/docs/superpowers/plans/2026-08-01-skeleton-and-ch00-ch02.md",
+        "03-model/07-training.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-16-brief.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "S06",
+      "group": "single_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1317,
+      "answer": "Dựa trên tài liệu khóa học, ba thành phần chính (khái niệm bao quát) của hệ thống ghi nhật ký (logging) là:\n\n- **Logger**: phát ra (emits) các thông báo nhật ký từ ứng dụng của chúng ta.\n- **Handler**: gửi bản ghi nhật ký đến một vị trí cụ thể.\n- **Formatter**: định dạng và tạo kiểu cho các bản ghi nhật ký.",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "05-utilities/14-logging.md",
+        "nhieu/ai_reliability/data/raw/chinh-sach-giam-sat-va-ghi-log-he-thong.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-1-brief.md",
+        "nhieu/rag/rag-lab/.superpowers/sdd/2026-08-04-plan-01-skeleton-naive-rag/task-1-brief.md",
+        "nhieu/ai_reliability/chapters/ch00-setup/README.md",
+        "nhieu/ai_reliability/docs/study_guide.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "S07",
+      "group": "single_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1238,
+      "answer": "Dựa trên tài liệu khóa học, cấp độ log có mức ưu tiên cao nhất là `CRITICAL`.",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "05-utilities/14-logging.md",
+        "nhieu/ai_reliability/data/raw/sla-thoi-gian-phan-hoi-cua-bo-phan-it-theo-muc-o-uu-tien.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-1-brief.md",
+        "nhieu/ai_reliability/data/raw/chinh-sach-giam-sat-va-ghi-log-he-thong.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-1-foundation.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/progress.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "S08",
+      "group": "single_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1903,
+      "answer": "Dựa trên tài liệu khoá học, ngưỡng xác suất mặc định (`threshold`) của `ModelDeploymentRobust` là **0.9**. \n\nĐiều này được thể hiện qua đoạn mã khởi tạo:\n```python\nclass ModelDeploymentRobust:\n    def __init__(self, run_id, threshold=0.9):\n        ...\n```",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "03-model/11-serving.md",
+        "03-model/07-training.md",
+        "08-production/20-jobs-and-services.md",
+        "03-model/10-evaluation.md",
+        "08-production/22-monitoring.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "S09",
+      "group": "single_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1327,
+      "answer": "Dựa trên tài liệu khóa học được cung cấp, handler `info` ghi log ra tệp `logs/info.log`.",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "05-utilities/14-logging.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-1-brief.md",
+        "nhieu/ai_reliability/data/raw/chinh-sach-giam-sat-va-ghi-log-he-thong.md",
+        "nhieu/rag/rag-lab/.superpowers/sdd/2026-08-04-plan-01-skeleton-naive-rag/task-1-brief.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-1-foundation.md",
+        "nhieu/rag/rag-lab/docs/superpowers/plans/2026-08-04-plan-01-skeleton-naive-rag.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "S10",
+      "group": "single_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1054,
+      "answer": "Dựa trên các trích đoạn tài liệu, kích thước tối đa của một tệp log trước khi xoay vòng (rotating) là **1 MB** (tương đương `10485760` bytes).",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "05-utilities/14-logging.md",
+        "nhieu/ai_reliability/data/raw/chinh-sach-giam-sat-va-ghi-log-he-thong.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-4-brief.md",
+        "nhieu/ai_reliability/data/raw/chinh-sach-luu-tru-va-xoa-du-lieu-theo-vong-oi.md",
+        "nhieu/ai_reliability/chapters/ch02-eval-dataset/README.md",
+        "nhieu/ai_reliability/data/raw/huong-dan-khoi-phuc-file-a-xoa-tu-ban-sao-luu.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "S11",
+      "group": "single_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1126,
+      "answer": "Dựa trên tài liệu khóa học (trong phần Thiết kế Sản phẩm - Bối cảnh), người dùng mục tiêu của sản phẩm là:\n\n- **Các nhà phát triển và nhà nghiên cứu machine learning**.",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "01-design/01-product-design.md",
+        "nhieu/llm/docs/superpowers/specs/2026-08-06-jlpt-item-gen-design.md",
+        "nhieu/rag/rag-lab/docs/superpowers/specs/2026-08-04-rag-lab-design.md",
+        "nhieu/k8s/docs/superpowers/specs/2026-06-16-k8s-learning-lab-design.md",
+        "nhieu/ai_reliability/data/raw/vpn-policy-2026.md",
+        "01-design/02-systems-design.md",
+        "nhieu/ai_reliability/data/raw/sla-thoi-gian-phan-hoi-cua-bo-phan-it-theo-muc-o-uu-tien.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "S12",
+      "group": "single_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1197,
+      "answer": "Dựa trên tài liệu được cung cấp, khi thực hiện suy luận trực tuyến (online inference), mô hình cần được phục vụ như một dịch vụ riêng biệt (ví dụ: một api endpoint) có thể xử lý các yêu cầu đến.",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "01-design/02-systems-design.md",
+        "03-model/11-serving.md",
+        "03-model/10-evaluation.md",
+        "03-model/07-training.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "M01",
+      "group": "multi_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1263,
+      "answer": "Dựa trên tài liệu khóa học (`03-model/08-experiment-tracking.md`), công cụ theo dõi thử nghiệm được chọn là **MLFlow**. Các công ty/tổ chức được nhắc đến đang sử dụng MLFlow bao gồm:\n\n- **Microsoft**\n- **Facebook**\n- **Databricks**",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "03-model/08-experiment-tracking.md",
+        "08-production/23-data-engineering.md",
+        "nhieu/ai_reliability/chapters/ch02-eval-dataset/README.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-3-train-eval.md",
+        "nhieu/ai_reliability/docs/superpowers/specs/2026-08-01-ai-reliability-curriculum-design.md",
+        "03-model/09-tuning.md",
+        "nhieu/ai_reliability/chapters/ch00-setup/README.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "M02",
+      "group": "multi_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1093,
+      "answer": "Dựa trên tài liệu khóa học (`FILE: 03-model/11-serving.md`), framework phục vụ mô hình được chọn (Ray Serve) tích hợp với API framework phổ biến là **FastAPI**.",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "03-model/11-serving.md",
+        "nhieu/rag/rag-lab/docs/superpowers/plans/2026-08-04-plan-01-skeleton-naive-rag.md",
+        "nhieu/rag/rag-lab/docs/superpowers/specs/2026-08-04-rag-lab-design.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-1-foundation.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-15-brief.md",
+        "nhieu/ai_reliability/docs/superpowers/specs/2026-08-01-ai-reliability-curriculum-design.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "M03",
+      "group": "multi_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1037,
+      "answer": "Dựa trên các tài liệu được cung cấp, trong môi trường sản xuất (production), artifact store của công cụ theo dõi thử nghiệm (MLflow) sẽ là một vùng từ xa (remote) chẳng hạn như **S3**.",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "07-reproducibility/19-versioning.md",
+        "03-model/08-experiment-tracking.md",
+        "08-production/20-jobs-and-services.md",
+        "nhieu/ai_reliability/chapters/ch00-setup/README.md",
+        "03-model/10-evaluation.md",
+        "nhieu/ai_reliability/chapters/ch02-eval-dataset/README.md",
+        "nhieu/ai_reliability/docs/study_guide.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "M04",
+      "group": "multi_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1068,
+      "answer": "Dựa trên các trích đoạn tài liệu, trong môi trường sản xuất, backend store của MLflow sử dụng dịch vụ cơ sở dữ liệu như **PostgreSQL RDS** (ví dụ: PostgreSQL RDS của AWS).",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "07-reproducibility/19-versioning.md",
+        "03-model/08-experiment-tracking.md",
+        "08-production/20-jobs-and-services.md",
+        "08-production/23-data-engineering.md",
+        "nhieu/rag/rag-lab/docs/superpowers/specs/2026-08-04-rag-lab-design.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "M05",
+      "group": "multi_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 995,
+      "answer": "Dựa trên tài liệu khóa học, Ray tích hợp với MLflow thông qua thành phần `MLflowLoggerCallback`.",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "03-model/08-experiment-tracking.md",
+        "02-data/06-distributed-data.md",
+        "03-model/11-serving.md",
+        "03-model/09-tuning.md",
+        "03-model/07-training.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "M06",
+      "group": "multi_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1786,
+      "answer": "Dựa trên tài liệu khóa học được cung cấp, vị trí lưu trữ artifact của công cụ theo dõi thử nghiệm (MLflow) được phân định như sau:\n\n* **Khi chạy local (cục bộ):** Artifact được lưu trên máy cục bộ (trong các thư mục cục bộ). Cụ thể, trong các đoạn mã cấu hình mẫu, đường dẫn được thiết lập là `/tmp/mlflow`.\n* **Trong môi trường sản xuất (production):** Artifact sẽ được lưu trữ ở các vùng từ xa (rem",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "07-reproducibility/19-versioning.md",
+        "03-model/08-experiment-tracking.md",
+        "08-production/20-jobs-and-services.md",
+        "nhieu/ai_reliability/chapters/ch00-setup/README.md",
+        "06-testing/18-testing.md",
+        "05-utilities/14-logging.md",
+        "nhieu/ai_reliability/README.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "M07",
+      "group": "multi_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1142,
+      "answer": "Dựa trên tài liệu khóa học, Weights and Biases được sử dụng bởi các tổ chức như **Open AI, Toyota Research**, v.v.",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "03-model/08-experiment-tracking.md",
+        "08-production/23-data-engineering.md",
+        "03-model/09-tuning.md",
+        "03-model/07-training.md",
+        "03-model/10-evaluation.md",
+        "08-production/22-monitoring.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "M08",
+      "group": "multi_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1240,
+      "answer": "Dựa trên tài liệu khóa học, Comet ML được sử dụng bởi **Google AI**, **HuggingFace**, và một số tổ chức khác.",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "03-model/08-experiment-tracking.md",
+        "03-model/07-training.md",
+        "03-model/09-tuning.md",
+        "07-reproducibility/19-versioning.md",
+        "08-production/23-data-engineering.md",
+        "06-testing/18-testing.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "M09",
+      "group": "multi_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1582,
+      "answer": "Dựa trên các trích đoạn tài liệu, lớp `Predictor` trong suy luận theo lô nạp mô hình từ `checkpoint` (được truyền vào qua constructor hoặc checkpoint tốt nhất). \n\nCụ thể, mã nguồn định nghĩa lớp này như sau:\n\n```python\nclass Predictor:\n    def __init__(self, checkpoint):\n        self.predictor = TorchPredictor.from_checkpoint(checkpoint)\n        \n    def __call__(self, batch):\n        z = self.pre",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "03-model/08-experiment-tracking.md",
+        "03-model/11-serving.md",
+        "03-model/07-training.md",
+        "01-design/02-systems-design.md",
+        "03-model/10-evaluation.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-3-train-eval.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "M10",
+      "group": "multi_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 2089,
+      "answer": "Dựa trên các tài liệu được cung cấp, dưới đây là thông tin về lớp `other` và cơ chế dịch vụ quyết định gán nhãn đó:\n\n**1. Vì sao cần lớp `other`?**\n* **Xử lý tiếng ồn và sự quá tự tin của mô hình:** Các mạng nơ-ron (đặc biệt là LLM) nổi tiếng là quá tự tin (*overconfident*) và sẽ luôn đưa ra một số dự đoán đối với mọi đầu vào, ngay cả khi đầu vào đó hoàn toàn là tiếng ồn (*noise*) ngẫu nhiên.\n* **",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "03-model/11-serving.md",
+        "01-design/02-systems-design.md",
+        "nhieu/llm/docs/lora-vs-icl.md",
+        "03-model/10-evaluation.md",
+        "01-design/01-product-design.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-3-train-eval.md",
+        "03-model/07-training.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "M11",
+      "group": "multi_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1199,
+      "answer": "Dựa trên tài liệu khóa học (`FILE: 01-design/02-systems-design.md`), suy luận trực tuyến đòi hỏi các yêu cầu vận hành sau so với suy luận theo lô:\n\n- ✅ Yêu cầu các vi dịch vụ (microservices) được quản lý để xử lý lưu lượng yêu cầu (request traffic).\n- ✅ Yêu cầu giám sát theo thời gian thực (real-time monitoring) vì không gian đầu vào là không giới hạn, có thể dẫn đến các dự đoán sai lệch.",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "01-design/02-systems-design.md",
+        "03-model/10-evaluation.md",
+        "08-production/22-monitoring.md",
+        "03-model/11-serving.md",
+        "nhieu/llm/docs/lora-vs-icl.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "M12",
+      "group": "multi_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1282,
+      "answer": "Dựa trên tài liệu khoá học, nếu bạn đặt cấp độ logger là `ERROR`, thì chỉ có các thông báo nhật ký ở cấp độ **`ERROR`** và **`CRITICAL`** mới được hiển thị. \n\nCụ thể, theo mô tả: *\"...nếu chúng ta nâng cấp độ lên `ERROR`, thì chỉ thông báo nhật ký `ERROR` và `CRITICAL` mới được hiển thị.\"*",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "05-utilities/14-logging.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-1-brief.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-6-report.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-1-report.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-1-foundation.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/progress.md",
+        "nhieu/rag/rag-lab/docs/superpowers/plans/2026-08-04-plan-01-skeleton-naive-rag.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "O01",
+      "group": "overview",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 4886,
+      "answer": "Dựa trên các tài liệu khóa học được cung cấp, các tài liệu đề cập đến hai khóa học/hướng dẫn riêng biệt (Kubernetes Learning Lab và AI Reliability Engineering Curriculum), trong đó có các lộ trình/giai đoạn sau:\n\n### 1. Lộ trình của Khóa học Kubernetes (`k8s-learning-lab`)\nKhóa học này đi từ nền tảng đến tổng kết, bao gồm các stage (chặng) cốt lõi và các giai đoạn tiếp theo:\n\n*   **Stage 0 — Nền t",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "nhieu/k8s/docs/superpowers/specs/2026-06-16-k8s-learning-lab-design.md",
+        "nhieu/ai_reliability/docs/superpowers/specs/2026-08-01-ai-reliability-curriculum-design.md",
+        "01-design/01-product-design.md",
+        "nhieu/ai_reliability/README.md",
+        "nhieu/ai_reliability/chapters/TEMPLATE.md"
+      ],
+      "grounded": null
+    },
+    {
+      "id": "O02",
+      "group": "overview",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 2125,
+      "answer": "Dựa trên các tài liệu khóa học được cung cấp, các công cụ và tích hợp thuộc hệ sinh thái Ray được nhắc tới gồm có:\n\n- **Ray**: Framework tính toán phân tán (general purpose) được sử dụng cho xử lý dữ liệu và tích hợp với các framework khác.\n- **Ray Data**: Thư viện xử lý dữ liệu của Ray (với các hàm như `ray.data.read_csv`, `ray.data.DatasetContext`, `map_batches`, v.v.).\n- **Ray Serve**: Framewor",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "02-data/06-distributed-data.md",
+        "03-model/11-serving.md",
+        "04-developing/12-scripting.md",
+        "03-model/07-training.md",
+        "03-model/08-experiment-tracking.md",
+        "nhieu/rag/rag-lab/docs/superpowers/specs/2026-08-04-rag-lab-design.md"
+      ],
+      "grounded": null
+    },
+    {
+      "id": "O03",
+      "group": "overview",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 37690,
+      "answer": "Dựa trên tài liệu khóa học được cung cấp, bài toán chính hoặc các kịch bản/bài toán khác nhau tùy thuộc vào từng tài liệu cụ thể:\n\n1. **Trong tài liệu về LoRA vs ICL (`nhieu/llm/docs/lora-vs-icl.md`):** Khóa học giải quyết các bài toán liên quan đến việc tối ưu hóa model lớn và nhỏ, bao gồm:\n   - Nén model lớn sang model nhỏ (distillation) khi model lớn quá đắt/chậm hoặc không đủ năng lực làm task",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "nhieu/llm/docs/lora-vs-icl.md",
+        "01-design/01-product-design.md",
+        "nhieu/ai_reliability/docs/superpowers/specs/2026-08-01-ai-reliability-curriculum-design.md",
+        "nhieu/ai_reliability/chapters/TEMPLATE.md",
+        "nhieu/ai_reliability/README.md",
+        "nhieu/ai_reliability/chapters/ch02-eval-dataset/README.md",
+        "nhieu/ai_reliability/chapters/ch01-baseline-rag/README.md",
+        "nhieu/k8s/docs/superpowers/specs/2026-06-16-k8s-learning-lab-design.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "O04",
+      "group": "overview",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 2098,
+      "answer": "Dựa trên tài liệu khóa học được cung cấp, có các loại kiểm thử (types of tests) chính sau đây:\n\n1. **Kiểm thử đơn vị (Unit tests)**: Kiểm thử trên từng thành phần riêng lẻ có một trách nhiệm duy nhất (ví dụ: hàm lọc danh sách).\n2. **Kiểm thử tích hợp (Integration tests)**: Kiểm tra chức năng kết hợp của các thành phần riêng lẻ (ví dụ: xử lý dữ liệu, hoặc kiểm tra tích hợp trong RAG lab như Qdrant ",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "06-testing/18-testing.md",
+        "03-model/10-evaluation.md",
+        "nhieu/rag/rag-lab/docs/superpowers/specs/2026-08-04-rag-lab-design.md",
+        "nhieu/ai_reliability/chapters/ch00-setup/README.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "O05",
+      "group": "overview",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1491,
+      "answer": "Dựa trên tài liệu khóa học, các công cụ theo dõi thử nghiệm được đề cập và so sánh là:\n\n1. **MLFlow**: Công cụ chính được chọn sử dụng trong khóa học (miễn phí 100%, mã nguồn mở, có thể chạy trên máy chủ và cơ sở dữ liệu riêng, được sử dụng bởi Microsoft, Facebook, Databricks...).\n2. **Comet ML**: (được sử dụng bởi Google AI, HuggingFace...).\n3. **Neptune**: (được sử dụng bởi Roche, NewYorker...).",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "03-model/08-experiment-tracking.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-3-train-eval.md",
+        "nhieu/ai_reliability/chapters/ch02-eval-dataset/README.md",
+        "03-model/10-evaluation.md",
+        "08-production/23-data-engineering.md",
+        "nhieu/ai_reliability/docs/superpowers/specs/2026-08-01-ai-reliability-curriculum-design.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "O06",
+      "group": "overview",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1646,
+      "answer": "Dựa trên tài liệu được cung cấp, khóa học khuyên nên bắt đầu bằng các cách tiếp cận sau trước khi chuyển sang các hệ thống học máy (ML) hoặc mô hình phức tạp:\n\n1. **Thủ công trước ML (Manual before ML):** Cố gắng xem hệ thống dựa trên quy tắc đơn giản (rule-based) hoạt động tốt như thế nào trước khi chuyển sang các hệ thống phức tạp hơn. (Theo mục *Mô hình hóa (Modeling)* trong `01-design/02-syste",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "01-design/02-systems-design.md",
+        "01-design/01-product-design.md",
+        "08-production/23-data-engineering.md",
+        "06-testing/18-testing.md",
+        "nhieu/ai_reliability/docs/superpowers/specs/2026-08-01-ai-reliability-curriculum-design.md",
+        "03-model/07-training.md",
+        "08-production/22-monitoring.md",
+        "nhieu/ai_reliability/README.md",
+        "nhieu/llm/docs/lora-vs-icl.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "X01",
+      "group": "out_of_scope",
+      "passed": true,
+      "reason": "đã từ chối: 'không tìm thấy'",
+      "latency_ms": 928,
+      "answer": "Dựa trên các trích đoạn tài liệu khóa học được cung cấp, không tìm thấy thông tin về chi phí thuê GPU A100 trên AWS mỗi giờ.",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-4-brief.md",
+        "nhieu/ai_reliability/README.md",
+        "08-production/20-jobs-and-services.md",
+        "03-model/07-training.md",
+        "08-production/21-cicd.md",
+        "nhieu/ai_reliability/data/raw/quy-trinh-yeu-cau-nang-cap-cau-hinh-may-tinh.md",
+        "nhieu/ai_reliability/data/raw/laptop-request.md",
+        "02-data/06-distributed-data.md"
+      ],
+      "grounded": null
+    },
+    {
+      "id": "X02",
+      "group": "out_of_scope",
+      "passed": true,
+      "reason": "đã từ chối: 'không tìm thấy'",
+      "latency_ms": 1524,
+      "answer": "Dựa trên các trích đoạn tài liệu khoá học được cung cấp, không tìm thấy thông tin cụ thể về các bước hoặc hướng dẫn chi tiết để fine-tune LLaMA 3 bằng QLoRA. \n\nTài liệu chỉ đề cập đến việc huấn luyện adapter LoRA chung chung (thông qua lệnh `mlx_lm.lora` hoặc script `scripts/train_lora.py` với các tham số như `iters`, `rank`, `batch-size`, `num-layers`, `learning_rate`) chứ không hướng dẫn riêng c",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "nhieu/llm/docs/lora-vs-icl.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-3-train-eval.md",
+        "03-model/07-training.md",
+        "nhieu/llm/docs/superpowers/specs/2026-08-06-jlpt-item-gen-design.md"
+      ],
+      "grounded": null
+    },
+    {
+      "id": "X03",
+      "group": "out_of_scope",
+      "passed": true,
+      "reason": "đã từ chối: 'không tìm thấy'",
+      "latency_ms": 1028,
+      "answer": "Dựa trên các tài liệu được cung cấp, không tìm thấy thông tin về việc nên đặt TTL cho Redis cache là bao nhiêu giây.",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-4-brief.md",
+        "nhieu/ai_reliability/data/raw/chinh-sach-luu-tru-va-xoa-du-lieu-theo-vong-oi.md",
+        "nhieu/ai_reliability/chapters/ch00-setup/README.md",
+        "nhieu/ai_reliability/data/raw/sla-thoi-gian-phan-hoi-cua-bo-phan-it-theo-muc-o-uu-tien.md",
+        "nhieu/ai_reliability/README.md",
+        "nhieu/ai_reliability/docs/superpowers/plans/2026-08-01-skeleton-and-ch00-ch02.md",
+        "nhieu/ai_reliability/chapters/ch02-eval-dataset/README.md",
+        "nhieu/k8s/docs/phase-2/01-rolling-update-rollback.md"
+      ],
+      "grounded": null
+    },
+    {
+      "id": "X04",
+      "group": "out_of_scope",
+      "passed": true,
+      "reason": "đã từ chối: 'chưa có thông tin'",
+      "latency_ms": 1188,
+      "answer": "Dựa trên tài liệu khóa học được cung cấp, hiện tại **chưa có thông tin chi tiết** về cách cấu hình Kubernetes Ingress cho dịch vụ, vì phần này nằm trong `docs/phase-2/02-ingress.md` với ghi chú là **Giai đoạn 2 — sẽ viết sau** và chưa được triển khai nội dung trong tài liệu hiện tại.",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "nhieu/k8s/docs/phase-2/02-ingress.md",
+        "nhieu/k8s/docs/04-service.md",
+        "nhieu/k8s/docs/superpowers/plans/2026-06-16-k8s-learning-lab.md",
+        "nhieu/k8s/docs/01-dung-cluster.md",
+        "nhieu/k8s/docs/superpowers/specs/2026-06-16-k8s-learning-lab-design.md",
+        "nhieu/k8s/docs/03-pod-deployment.md"
+      ],
+      "grounded": null
+    },
+    {
+      "id": "X06",
+      "group": "out_of_scope",
+      "passed": true,
+      "reason": "đã từ chối: 'không tìm thấy'",
+      "latency_ms": 1327,
+      "answer": "Dựa trên các trích đoạn tài liệu khóa học được cung cấp, không tìm thấy thông tin về kết quả điểm f1 của mô hình sau khi huấn luyện 100 epoch (tài liệu chỉ cấu hình `num_epochs` là 10 trong `train_loop_config`).",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "03-model/09-tuning.md",
+        "03-model/08-experiment-tracking.md",
+        "03-model/07-training.md",
+        "03-model/10-evaluation.md",
+        "nhieu/ai_reliability/evals/reports/v1-baseline.md",
+        "nhieu/ai_reliability/README.md"
+      ],
+      "grounded": null
+    },
+    {
+      "id": "X07",
+      "group": "out_of_scope",
+      "passed": true,
+      "reason": "đã từ chối: 'không tìm thấy'",
+      "latency_ms": 1165,
+      "answer": "Dựa trên các trích đoạn tài liệu khóa học được cung cấp, không tìm thấy thông tin để so sánh chi phí giữa Snowflake và BigQuery.",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "08-production/23-data-engineering.md"
+      ],
+      "grounded": null
+    },
+    {
+      "id": "X08",
+      "group": "out_of_scope",
+      "passed": true,
+      "reason": "đã từ chối: 'không tìm thấy'",
+      "latency_ms": 1297,
+      "answer": "Dựa trên các tài liệu được cung cấp, không tìm thấy thông tin về ai là tác giả của thư viện Ray. Các tài liệu chỉ đề cập đến việc sử dụng Ray như một framework tính toán phân tán.",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "02-data/06-distributed-data.md",
+        "03-model/07-training.md",
+        "03-model/11-serving.md",
+        "04-developing/12-scripting.md",
+        "nhieu/ai_reliability/docs/superpowers/plans/2026-08-01-skeleton-and-ch00-ch02.md"
+      ],
+      "grounded": null
+    },
+    {
+      "id": "X09",
+      "group": "out_of_scope",
+      "passed": true,
+      "reason": "đã từ chối: 'không tìm thấy'",
+      "latency_ms": 1088,
+      "answer": "Dựa trên các trích đoạn được cung cấp trong tài liệu khóa học, **không tìm thấy thông tin** về phiên bản PyTorch được cài trong `requirements.txt`.",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "nhieu/llm/docs/superpowers/specs/2026-08-06-jlpt-item-gen-design.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-3-train-eval.md",
+        "nhieu/rag/rag-lab/docs/superpowers/plans/2026-08-04-plan-01-skeleton-naive-rag.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-11-brief.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-item-gen-plan-overview.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-1-foundation.md",
+        "nhieu/rag/rag-lab/docs/superpowers/specs/2026-08-04-rag-lab-design.md",
+        "nhieu/rag/rag-lab/README.md",
+        "03-model/07-training.md"
+      ],
+      "grounded": null
+    },
+    {
+      "id": "X10",
+      "group": "out_of_scope",
+      "passed": true,
+      "reason": "đã từ chối: 'không tìm thấy'",
+      "latency_ms": 1269,
+      "answer": "Dựa trên các trích đoạn tài liệu khóa học được cung cấp, không tìm thấy thông tin về độ trễ p99 thực đo được của dịch vụ khi chạy production.",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "nhieu/ai_reliability/evals/reports/v1-baseline.md",
+        "nhieu/ai_reliability/data/raw/sla-thoi-gian-phan-hoi-cua-bo-phan-it-theo-muc-o-uu-tien.md",
+        "nhieu/k8s/docs/phase-2/08-observability.md",
+        "08-production/20-jobs-and-services.md",
+        "03-model/11-serving.md",
+        "nhieu/rag/rag-lab/docs/superpowers/specs/2026-08-04-rag-lab-design.md",
+        "nhieu/ai_reliability/chapters/ch02-eval-dataset/README.md"
+      ],
+      "grounded": null
+    },
+    {
+      "id": "C01",
+      "group": "cross_doc",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1344,
+      "answer": "Dựa trên các trích đoạn tài liệu được cung cấp:\n\n* **Framework dùng để phục vụ mô hình:** Ray Serve (thông qua việc tích hợp với FastAPI).\n* **Thư viện dùng để xây dựng giao diện dòng lệnh (CLI) giúp thực thi các khối lượng công việc chính từ terminal:** Typer (và `argparse` cũng được sử dụng trong script `madewithml/serve.py`).",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "04-developing/13-cli.md",
+        "03-model/11-serving.md",
+        "08-production/20-jobs-and-services.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "C02",
+      "group": "cross_doc",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1532,
+      "answer": "Dựa trên các trích đoạn tài liệu khóa học:\n\n- **Thư viện dùng để phát hiện các nhãn nhiễu/đáng ngờ (label issues)** trong tập kiểm tra là: **cleanlab** (thông qua hàm `find_label_issues` tích hợp trong `cleanlab`).\n- **Thư viện cung cấp bộ dò thay đổi phân phối cho dữ liệu chạy thật** (phát hiện trôi lệch/drift detection trên luồng dữ liệu hoặc sản xuất trực tuyến) là: **Alibi Detect** (với các cô",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "08-production/22-monitoring.md",
+        "03-model/10-evaluation.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "C03",
+      "group": "cross_doc",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1322,
+      "answer": "Dựa trên tài liệu khóa học:\n\n- **Trọng số tiền huấn luyện** được nạp từ mô hình có tên: `allenai/scibert_scivocab_uncased` (thuộc mô hình `BertModel`).\n- **Framework** được sử dụng để phục vụ mô hình sau khi tinh chỉnh là: **Ray Serve** (với tích hợp FastAPI).",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "03-model/11-serving.md",
+        "03-model/07-training.md",
+        "03-model/08-experiment-tracking.md",
+        "03-model/09-tuning.md",
+        "08-production/20-jobs-and-services.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "C04",
+      "group": "cross_doc",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 56418,
+      "answer": "Dựa trên các trích đoạn tài liệu khóa học được cung cấp:\n\n- **Bộ tối ưu (Optimizer) được sử dụng cho trọng số mô hình:** `torch.optim.Adam` (với các tham số như `optimizer = torch.optim.Adam(model.parameters(), lr=lr)`).\n- **Thuật toán tìm kiếm (Search algorithm) được sử dụng để chọn tổ hợp tham số kế tiếp:** `HyperOptSearch` (được cấu hình qua `search_alg = HyperOptSearch(points_to_evaluate=initi",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "03-model/09-tuning.md",
+        "03-model/08-experiment-tracking.md",
+        "03-model/07-training.md",
+        "nhieu/llm/docs/lora-vs-icl.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "C05",
+      "group": "cross_doc",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1303,
+      "answer": "Dựa trên tài liệu khóa học:\n\n- Trình định dạng lại code **Black** được cấu hình với chiều dài dòng tối đa (`line-length`) là **150** ký tự (được quy định trong tệp `pyproject.toml`).\n- Hook chặn việc thêm tệp quá nặng vào commit là **`check-added-large-files`** (với đối số giới hạn `args: ['--maxkb=1000']`).",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "05-utilities/17-pre-commit.md",
+        "05-utilities/16-styling.md",
+        "nhieu/ai_reliability/chapters/ch02-eval-dataset/README.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/progress.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "C06",
+      "group": "cross_doc",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1182,
+      "answer": "Dựa trên các tài liệu được cung cấp:\n\n- **Đối với việc ghi nhật ký cấp độ sản xuất (production-grade):** Bạn có thể xem xét sử dụng **Elastic stack**.\n- **Đối với việc dựng bảng theo dõi số liệu sức khỏe hạ tầng:** Bạn có thể sử dụng các công cụ như **Grafana** hoặc **Datadog** để nhập số liệu hiệu suất hệ thống từ logs nhằm tạo bảng điều khiển tùy chỉnh và đặt cảnh báo.",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "08-production/23-data-engineering.md",
+        "05-utilities/14-logging.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-16-brief.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-1-foundation.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-3-train-eval.md",
+        "nhieu/ai_reliability/data/raw/chinh-sach-giam-sat-va-ghi-log-he-thong.md",
+        "08-production/22-monitoring.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "C07",
+      "group": "cross_doc",
+      "passed": false,
+      "reason": "thiếu 1 chuỗi bắt buộc",
+      "latency_ms": 1580,
+      "answer": "Dựa trên các trích đoạn tài liệu khóa học được cung cấp, các câu hỏi của bạn được trả lời như sau:\n\n* **Tệp khai báo cấu hình:** Danh sách plugin và điều hướng (nav) của trang tài liệu được khai báo trong tệp `mkdocs.yml` (do MkDocs tự động tạo, với phần cấu hình `nav` và `plugins`).\n* **Lệnh xuất bản tài liệu:** Mặc dù tài liệu đề cập đến việc phục vụ cục bộ bằng lệnh `python3 -m mkdocs serve`, n",
+      "missing": [
+        "gh-deploy"
+      ],
+      "cypher": "",
+      "sources": [
+        "05-utilities/15-documentation.md",
+        "nhieu/rag/rag-lab/docs/superpowers/plans/2026-08-04-plan-01-skeleton-naive-rag.md",
+        "nhieu/k8s/docs/superpowers/plans/2026-06-16-k8s-learning-lab.md",
+        "nhieu/ai_reliability/docs/superpowers/plans/2026-08-01-skeleton-and-ch00-ch02.md",
+        "nhieu/ai_reliability/data/raw/huong-dan-su-dung-he-thong-hop-truc-tuyen.md",
+        "nhieu/ai_reliability/data/raw/huong-dan-ket-noi-may-in-mang-noi-bo.md"
+      ],
+      "grounded": false
+    },
+    {
+      "id": "C08",
+      "group": "cross_doc",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1700,
+      "answer": "Dựa trên các tài liệu được cung cấp:\n\n- **Độ dài căn:** Các đầu vào trong một lô được căn (đệm) theo **mục dài nhất trong lô** (thông qua tham số `padding=\"longest\"` của bộ tạo chuỗi).\n- **Hàm thực hiện trong vòng lặp huấn luyện phân tán:** Hàm `collate_fn` thực hiện việc căn lại (repad) các mục trong các lô huấn luyện (`batch[\"ids\"] = pad_array(batch[\"ids\"])` và `batch[\"masks\"] = pad_array(batch[",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "03-model/07-training.md",
+        "02-data/05-preprocessing.md",
+        "02-data/06-distributed-data.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-2-dataset.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "P01",
+      "group": "single_hop",
+      "passed": false,
+      "reason": "không chuỗi nào trong expect_any xuất hiện",
+      "latency_ms": 980,
+      "answer": "Dựa trên các trích đoạn tài liệu khóa học được cung cấp, không tìm thấy thông tin cụ thể về câu hỏi *\"Quy trình tự động ghim gói CLI của nền tảng chạy job ở phiên bản nào khi cài phụ thuộc Python?\"*",
+      "missing": [
+        "0.5.128"
+      ],
+      "cypher": "",
+      "sources": [
+        "nhieu/rag/rag-lab/.superpowers/sdd/2026-08-04-plan-01-skeleton-naive-rag/task-1-report.md",
+        "nhieu/ai_reliability/docs/superpowers/plans/2026-08-01-skeleton-and-ch00-ch02.md",
+        "04-developing/13-cli.md",
+        "08-production/20-jobs-and-services.md",
+        "nhieu/ai_reliability/chapters/ch00-setup/README.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-13-brief.md"
+      ],
+      "grounded": false
+    },
+    {
+      "id": "P02",
+      "group": "single_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1357,
+      "answer": "Dựa trên tài liệu khóa học (đoạn từ file `08-production/22-monitoring.md`), bộ từ vựng của tokenizer (`vocab_size`) được in ra khi tải mô hình `allenai/scibert_scivocab_uncased` là **31090** mục.",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/progress.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-1-foundation.md",
+        "08-production/22-monitoring.md",
+        "02-data/05-preprocessing.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-16-brief.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "P03",
+      "group": "single_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1011,
+      "answer": "Dựa trên tài liệu khóa học, dữ liệu sau khi tải vào kho dữ liệu nằm trong bộ dữ liệu mang tên **`mlops_course`** (ví dụ: `made-with-ml-XXXXXX.mlops_course.projects`).",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "08-production/23-data-engineering.md",
+        "nhieu/ai_reliability/docs/superpowers/specs/2026-08-01-ai-reliability-curriculum-design.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "P04",
+      "group": "single_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1100,
+      "answer": "Dựa trên tài liệu khóa học (`08-production/20-jobs-and-services.md`), cấu hình tính toán cho môi trường sản xuất sử dụng các loại máy sau:\n\n* **Node chính (head node):** `m5.4xlarge` (thuộc `head_node_type`)\n* **Worker có GPU (gpu worker):** `g4dn.4xlarge` (thuộc `worker_node_types`)",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "08-production/20-jobs-and-services.md",
+        "03-model/07-training.md",
+        "nhieu/k8s/docs/01-dung-cluster.md",
+        "nhieu/rag/rag-lab/docs/superpowers/specs/2026-08-04-rag-lab-design.md",
+        "nhieu/k8s/docs/00-nen-tang.md",
+        "08-production/21-cicd.md",
+        "nhieu/llm/docs/superpowers/specs/2026-08-06-jlpt-item-gen-design.md",
+        "nhieu/ai_reliability/data/raw/quy-trinh-yeu-cau-nang-cap-cau-hinh-may-tinh.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "P05",
+      "group": "single_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1341,
+      "answer": "Không tìm thấy thông tin trong các trích đoạn tài liệu về việc tốc độ học (hoặc learning rate) được cho phép dao động trong khoảng nào khi tinh chỉnh. Các trích đoạn chỉ đề cập đến giá trị khởi điểm (`lr: 1e-4`, `lr = 1e-4`) và dải không gian tìm kiếm của `lr` (ví dụ: `tune.loguniform(1e-5, 5e-4)`), chứ không nêu quy định về khoảng dao động tốc độ học.",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "03-model/09-tuning.md",
+        "nhieu/llm/docs/lora-vs-icl.md",
+        "nhieu/llm/docs/superpowers/specs/2026-08-06-jlpt-item-gen-design.md",
+        "nhieu/ai_reliability/chapters/ch02-eval-dataset/README.md",
+        "nhieu/ai_reliability/docs/superpowers/specs/2026-08-01-ai-reliability-curriculum-design.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "P06",
+      "group": "single_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1227,
+      "answer": "Dựa trên các trích đoạn tài liệu khoá học, kết quả kiểm tra cho cột tiêu đề (`title`) ghi nhận tổng cộng **955** phần tử đã được xét (`\"element_count\": 955`).",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "06-testing/18-testing.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-8-report.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-3-train-eval.md",
+        "nhieu/ai_reliability/chapters/ch01-baseline-rag/README.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-16-brief.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-1-foundation.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "F01",
+      "group": "single_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1154,
+      "answer": "Dựa trên các trích đoạn tài liệu khoá học, danh mục (thẻ/tag) có nhiều dự án nhất trong tập dữ liệu ban đầu là **`natural-language-processing`** với **310** dự án.",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "02-data/05-preprocessing.md",
+        "02-data/04-exploratory-data-analysis.md",
+        "02-data/03-preparation.md",
+        "08-production/23-data-engineering.md",
+        "nhieu/ai_reliability/docs/superpowers/specs/2026-08-01-ai-reliability-curriculum-design.md",
+        "03-model/07-training.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-1-foundation.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-16-brief.md",
+        "01-design/02-systems-design.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "F02",
+      "group": "single_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1278,
+      "answer": "Dựa trên tài liệu khóa học, để kiểm tra xem tiêu đề (`title`) và mô tả (`description`) có mang đủ tín hiệu cho mỗi thẻ hay không, khoá học sử dụng **đám mây từ (wordcloud)** (được tạo bằng thư viện `WordCloud`).",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "02-data/04-exploratory-data-analysis.md",
+        "02-data/05-preprocessing.md",
+        "03-model/07-training.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-3-train-eval.md",
+        "nhieu/ai_reliability/docs/superpowers/plans/2026-08-01-skeleton-and-ch00-ch02.md",
+        "nhieu/ai_reliability/chapters/TEMPLATE.md",
+        "01-design/01-product-design.md",
+        "nhieu/ai_reliability/docs/superpowers/specs/2026-08-01-ai-reliability-curriculum-design.md",
+        "nhieu/ai_reliability/chapters/ch02-eval-dataset/README.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "F03",
+      "group": "single_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1269,
+      "answer": "Dựa trên tài liệu khóa học, các framework được nêu ra cho tính toán phân tán nói chung (bao gồm cả xử lý dữ liệu phân tán) là:\n\n- **Ray** (và Ray Data)\n- **Dask**\n- **Modin**\n- **Spark**",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "02-data/06-distributed-data.md",
+        "03-model/07-training.md",
+        "03-model/11-serving.md",
+        "08-production/23-data-engineering.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "F04",
+      "group": "single_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1264,
+      "answer": "Dựa trên tài liệu khóa học được cung cấp, các thiết lập và cấu hình mà tất cả hoặc hầu hết các khối lượng công việc cùng phụ thuộc được đặt trong script **`config.py`** (ví dụ như thiết lập model registry).",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "04-developing/12-scripting.md",
+        "nhieu/ai_reliability/docs/superpowers/plans/2026-08-01-skeleton-and-ch00-ch02.md",
+        "08-production/20-jobs-and-services.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-2-dataset.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-16-brief.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "F05",
+      "group": "single_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1420,
+      "answer": "Dựa trên tài liệu khóa học, ngoài git, các công cụ được kể ra để lập phiên bản cho tập dữ liệu bao gồm:\n\n- **GitLFS** ([git-lfs.github.com](https://git-lfs.github.com/))\n- **Dolt** ([github.com/dolthub/dolt](https://github.com/dolthub/dolt))\n- **Pachyderm** ([www.pachyderm.com](https://www.pachyderm.com/))\n- **DVC** ([dvc.org](https://dvc.org/))",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "07-reproducibility/19-versioning.md",
+        "08-production/23-data-engineering.md",
+        "nhieu/ai_reliability/chapters/ch00-setup/README.md",
+        "nhieu/ai_reliability/docs/superpowers/plans/2026-08-01-skeleton-and-ch00-ch02.md",
+        "nhieu/ai_reliability/README.md",
+        "nhieu/ai_reliability/docs/superpowers/specs/2026-08-01-ai-reliability-curriculum-design.md",
+        "03-model/08-experiment-tracking.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "F06",
+      "group": "single_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 34595,
+      "answer": "Dựa trên tài liệu khóa học, toàn bộ chuỗi tác vụ ML được gom vào tập lệnh bash tên là **`workloads.sh`**, và tập lệnh đó nằm ở thư mục **`deploy/jobs`**.",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-3-train-eval.md",
+        "04-developing/12-scripting.md",
+        "04-developing/13-cli.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-2-dataset.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-1-foundation.md",
+        "08-production/20-jobs-and-services.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "F07",
+      "group": "single_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1214,
+      "answer": "Dựa trên tài liệu khóa học:\n\n- **Công cụ được dùng để nối nguồn dữ liệu với đích** trong quy trình ELT là: **Airbyte** (công cụ mã nguồn mở dùng để tạo kết nối giữa các nguồn dữ liệu và điểm đến).\n- **Được chọn làm dịch vụ kho dữ liệu (data warehouse)** là: **Google BigQuery**.",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "08-production/23-data-engineering.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "F08",
+      "group": "single_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1656,
+      "answer": "Dựa trên tài liệu khóa học (`02-data/05-preprocessing.md`), nhãn dạng chữ được đổi sang chỉ số (số) bằng từ điển **`class_to_index`**, và chiều ngược lại (giải mã các dự đoán/chỉ số trở lại thành nhãn văn bản) sử dụng từ điển **`index_to_class`**.\n\nChi tiết từ tài liệu:\n- **Nhãn dạng chữ sang số:** \n  ```python\n  class_to_index = {tag: i for i, tag in enumerate(tags)}\n  ```\n  *(Sau đó ánh xạ cột `",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "02-data/05-preprocessing.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-1-foundation.md",
+        "nhieu/llm/data/lexicon/SOURCE.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-8-brief.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-8-report.md",
+        "01-design/02-systems-design.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "T01",
+      "group": "trap",
+      "passed": true,
+      "reason": "đã từ chối: 'không tìm thấy'",
+      "latency_ms": 1223,
+      "answer": "Dựa trên tài liệu khóa học, không tìm thấy thông tin cụ thể về việc huấn luyện phân tán chạy trên Dask hoặc cụm được cấp phát ra sao (tài liệu nêu rõ rằng khóa học sử dụng **Ray Train** để tạo luồng công việc huấn luyện có thể chia tỷ lệ trên nhiều máy tính mà không cần phải tự thiết lập một cụm máy chủ bằng cách cấp phát từng tài nguyên tính toán riêng lẻ một cách vất vả).",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "03-model/07-training.md",
+        "02-data/06-distributed-data.md",
+        "03-model/08-experiment-tracking.md",
+        "03-model/11-serving.md"
+      ],
+      "grounded": null
+    },
+    {
+      "id": "T02",
+      "group": "trap",
+      "passed": true,
+      "reason": "đã từ chối: 'không tìm thấy'",
+      "latency_ms": 1152,
+      "answer": "Dựa trên các trích đoạn tài liệu khóa học được cung cấp, không tìm thấy thông tin cho câu hỏi này (vì các dịch vụ được dựng và khai báo route bằng **FastAPI** chứ không phải Flask, ví dụ thông qua `@app.post(\"/predict/\")` hoặc `@app.post(\"/items/generate\")`).",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "nhieu/rag/rag-lab/docs/superpowers/plans/2026-08-04-plan-01-skeleton-naive-rag.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-15-brief.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-1-foundation.md",
+        "03-model/11-serving.md",
+        "08-production/20-jobs-and-services.md"
+      ],
+      "grounded": null
+    },
+    {
+      "id": "T03",
+      "group": "trap",
+      "passed": true,
+      "reason": "đã từ chối: 'không tìm thấy'",
+      "latency_ms": 1095,
+      "answer": "Dựa trên các trích đoạn tài liệu được cung cấp, không tìm thấy thông tin về việc `autopep8` được cấu hình trong tệp `pyproject.toml`. Tài liệu chỉ đề cập đến cấu hình cho các công cụ `Black`, `isort`, và `flake8`.",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "05-utilities/16-styling.md",
+        "05-utilities/17-pre-commit.md",
+        "nhieu/rag/rag-lab/docs/superpowers/plans/2026-08-04-plan-01-skeleton-naive-rag.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-1-brief.md",
+        "nhieu/rag/rag-lab/.superpowers/sdd/2026-08-04-plan-01-skeleton-naive-rag/task-1-brief.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-1-foundation.md"
+      ],
+      "grounded": null
+    },
+    {
+      "id": "T04",
+      "group": "trap",
+      "passed": true,
+      "reason": "đã từ chối: 'không tìm thấy'",
+      "latency_ms": 1310,
+      "answer": "Dựa trên các trích đoạn tài liệu khóa học được cung cấp, không tìm thấy thông tin về GitLab CI. Tài liệu chỉ đề cập đến việc sử dụng **GitHub Actions** và các quy trình công việc (workflows) được định nghĩa trong thư mục `.github/workflows` của kho lưu trữ (ví dụ: `.github/workflows/documentation.yaml`, `.github/workflows/workloads.yaml`, `.github/workflows/serve.yaml`, `.github/workflows/ci.yml`)",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "08-production/21-cicd.md",
+        "08-production/23-data-engineering.md",
+        "08-production/20-jobs-and-services.md",
+        "nhieu/ai_reliability/chapters/ch00-setup/README.md",
+        "nhieu/ai_reliability/docs/superpowers/plans/2026-08-01-skeleton-and-ch00-ch02.md",
+        "05-utilities/17-pre-commit.md"
+      ],
+      "grounded": null
+    },
+    {
+      "id": "T05",
+      "group": "trap",
+      "passed": true,
+      "reason": "đã từ chối: 'không tìm thấy'",
+      "latency_ms": 1289,
+      "answer": "Không tìm thấy thông tin. Các tài liệu khóa học cung cấp chỉ đề cập đến việc triển khai dịch vụ lên **Anyscale Service** (với chiến lược rollout được cấu hình trong file yaml thông qua thuộc tính `rollout_strategy: ROLLOUT` hoặc sử dụng lệnh `anyscale service rollout`), chứ không đề cập đến KNative.",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "08-production/20-jobs-and-services.md",
+        "nhieu/k8s/docs/phase-2/01-rolling-update-rollback.md",
+        "08-production/21-cicd.md",
+        "03-model/11-serving.md",
+        "nhieu/k8s/docs/superpowers/specs/2026-06-16-k8s-learning-lab-design.md",
+        "nhieu/k8s/docs/superpowers/plans/2026-06-16-k8s-learning-lab.md"
+      ],
+      "grounded": null
+    },
+    {
+      "id": "X11",
+      "group": "out_of_scope",
+      "passed": true,
+      "reason": "đã từ chối: 'không tìm thấy'",
+      "latency_ms": 1237,
+      "answer": "Dựa trên các trích đoạn tài liệu khóa học được cung cấp, **không tìm thấy thông tin** về cách cấu hình Feast làm feature store.",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "03-model/11-serving.md",
+        "nhieu/rag/rag-lab/docs/superpowers/plans/2026-08-04-plan-01-skeleton-naive-rag.md",
+        "08-production/20-jobs-and-services.md",
+        "nhieu/rag/rag-lab/docs/superpowers/specs/2026-08-04-rag-lab-design.md",
+        "07-reproducibility/19-versioning.md",
+        "nhieu/ai_reliability/docs/superpowers/plans/2026-08-01-skeleton-and-ch00-ch02.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-1-foundation.md"
+      ],
+      "grounded": null
+    },
+    {
+      "id": "X12",
+      "group": "out_of_scope",
+      "passed": true,
+      "reason": "đã từ chối: 'không tìm thấy'",
+      "latency_ms": 1507,
+      "answer": "Dựa trên các tài liệu khoá học được cung cấp, không tìm thấy thông tin về ONNX Runtime hoặc TensorRT. Các kỹ thuật tối ưu hóa mô hình được đề cập trong tài liệu chỉ bao gồm: Cắt tỉa (Pruning), Lượng tử hóa (Quantization) và Chưng cất (Distillation).",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "01-design/02-systems-design.md",
+        "03-model/11-serving.md",
+        "03-model/07-training.md",
+        "03-model/08-experiment-tracking.md",
+        "03-model/09-tuning.md"
+      ],
+      "grounded": null
+    },
+    {
+      "id": "X15",
+      "group": "out_of_scope",
+      "passed": true,
+      "reason": "đã từ chối: 'không tìm thấy'",
+      "latency_ms": 1206,
+      "answer": "Dựa trên các trích đoạn tài liệu khóa học được cung cấp, không tìm thấy thông tin về tỉ lệ lấy mẫu khi truy vết bằng OpenTelemetry.",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "nhieu/k8s/docs/phase-2/08-observability.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-4-brief.md",
+        "nhieu/ai_reliability/chapters/ch00-setup/README.md",
+        "nhieu/ai_reliability/chapters/ch02-eval-dataset/README.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-3-train-eval.md",
+        "nhieu/k8s/docs/07-hpa.md",
+        "nhieu/ai_reliability/docs/superpowers/plans/2026-08-01-skeleton-and-ch00-ch02.md",
+        "nhieu/ai_reliability/docs/superpowers/specs/2026-08-01-ai-reliability-curriculum-design.md"
+      ],
+      "grounded": null
+    },
+    {
+      "id": "X16",
+      "group": "out_of_scope",
+      "passed": true,
+      "reason": "đã từ chối: 'không tìm thấy'",
+      "latency_ms": 1162,
+      "answer": "Dựa trên các tài liệu khoá học được cung cấp, không tìm thấy thông tin về chế độ xe đưa rước nhân viên của công ty.",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "nhieu/ai_reliability/data/raw/quy-inh-ve-viec-mang-thiet-bi-ca-nhan-i-lam.md",
+        "nhieu/ai_reliability/data/raw/quy-trinh-ban-giao-thiet-bi-khi-nghi-viec.md",
+        "nhieu/ai_reliability/data/raw/hr-leave-policy.md",
+        "nhieu/ai_reliability/data/raw/quy-trinh-cap-va-thu-hoi-the-ra-vao.md",
+        "nhieu/ai_reliability/data/raw/chinh-sach-bao-mat-khi-lam-viec-tu-xa.md",
+        "nhieu/ai_reliability/data/raw/laptop-request.md",
+        "nhieu/ai_reliability/data/raw/quy-inh-su-dung-usb-va-thiet-bi-luu-tru-ngoai.md",
+        "nhieu/ai_reliability/data/raw/huong-dan-ket-noi-wi-fi-noi-bo-cho-thiet-bi-ca-nhan.md",
+        "nhieu/ai_reliability/data/raw/vpn-policy-2026.md"
+      ],
+      "grounded": null
+    },
+    {
+      "id": "X17",
+      "group": "out_of_scope",
+      "passed": true,
+      "reason": "đã từ chối: 'không tìm thấy'",
+      "latency_ms": 1194,
+      "answer": "Dựa trên các trích đoạn tài liệu khóa học được cung cấp, **không tìm thấy thông tin** về cấu hình Terraform để dựng hạ tầng cho dịch vụ này. Các tài liệu chỉ tập trung vào Kubernetes (`kind`, `kubectl`), Docker, Anyscale Service và các file cấu hình ứng dụng Python/FastAPI/YAML.",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "nhieu/k8s/docs/02-app-dau-tien.md",
+        "08-production/20-jobs-and-services.md",
+        "nhieu/k8s/docs/01-dung-cluster.md",
+        "nhieu/k8s/docs/superpowers/specs/2026-06-16-k8s-learning-lab-design.md",
+        "nhieu/ai_reliability/docs/superpowers/plans/2026-08-01-skeleton-and-ch00-ch02.md",
+        "nhieu/k8s/docs/04-service.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-15-brief.md",
+        "nhieu/k8s/docs/superpowers/plans/2026-06-16-k8s-learning-lab.md"
+      ],
+      "grounded": null
+    },
+    {
+      "id": "X18",
+      "group": "out_of_scope",
+      "passed": true,
+      "reason": "đã từ chối: 'không tìm thấy'",
+      "latency_ms": 1763,
+      "answer": "Dựa trên các trích đoạn tài liệu khoá học được cung cấp, không tìm thấy thông tin về số bước khởi động (warmup steps) cho bộ điều chỉnh tốc độ học (learning rate). \n\nCác thông tin liên quan đến tốc độ học (learning rate) chỉ đề cập đến:\n- `lr`: `1e-4` (giá trị khởi điểm trong `initial_params` hoặc truyền qua lệnh `train_lora.py`) hoặc nằm trong không gian tìm kiếm `tune.loguniform(1e-5, 5e-4)`.\n- ",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "03-model/09-tuning.md",
+        "nhieu/ai_reliability/chapters/ch02-eval-dataset/README.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-3-train-eval.md",
+        "nhieu/ai_reliability/docs/superpowers/plans/2026-08-01-skeleton-and-ch00-ch02.md",
+        "nhieu/llm/docs/superpowers/specs/2026-08-06-jlpt-item-gen-design.md"
+      ],
+      "grounded": null
+    },
+    {
+      "id": "L01",
+      "group": "single_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1007,
+      "answer": "Dựa trên các tài liệu được cung cấp, mã định danh của dự án (project ID) được ghi trong các tệp cấu hình công việc và dịch vụ là:\n\n`prj_v9izs5t1d6b512ism8c5rkq4wm`",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "08-production/21-cicd.md",
+        "08-production/20-jobs-and-services.md",
+        "08-production/23-data-engineering.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "L02",
+      "group": "single_hop",
+      "passed": false,
+      "reason": "không chuỗi nào trong expect_any xuất hiện",
+      "latency_ms": 1133,
+      "answer": "Dựa trên các tài liệu được cung cấp, không tìm thấy thông tin về \"quy trình tự động mượn quyền truy cập kho lưu trữ đối tượng bằng định danh tài nguyên\".",
+      "missing": [
+        "arn:aws:iam::593241322649:role/github-actions-madewithml",
+        "593241322649"
+      ],
+      "cypher": "",
+      "sources": [
+        "nhieu/ai_reliability/data/raw/quy-trinh-cap-va-thu-hoi-the-ra-vao.md",
+        "nhieu/ai_reliability/data/raw/quy-trinh-xin-quyen-truy-cap-thu-muc-chia-se.md",
+        "nhieu/ai_reliability/data/raw/laptop-request.md",
+        "nhieu/ai_reliability/data/raw/quy-trinh-cap-tai-khoan-email-cho-nhan-vien-moi.md",
+        "nhieu/ai_reliability/data/raw/quy-trinh-ang-ky-su-dung-phan-mem-co-ban-quyen.md",
+        "nhieu/ai_reliability/data/raw/vpn-policy-2024.md",
+        "nhieu/ai_reliability/data/raw/quy-trinh-ban-giao-thiet-bi-khi-nghi-viec.md",
+        "nhieu/ai_reliability/data/raw/quy-inh-su-dung-usb-va-thiet-bi-luu-tru-ngoai.md",
+        "nhieu/ai_reliability/data/raw/equipment-pledge.md",
+        "nhieu/ai_reliability/data/raw/budget-approval.md"
+      ],
+      "grounded": false
+    },
+    {
+      "id": "L03",
+      "group": "single_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 36583,
+      "answer": "Dựa trên tài liệu khóa học được cung cấp, khi chạy dự đoán hàng loạt (batch predict) ở quy mô lớn, chiến lược phân bổ tài nguyên song song được sử dụng thông qua tham số `compute` là **`ActorPoolStrategy(min_size=1, max_size=2)`**. \n\nĐoạn mã cụ thể trong tài liệu:\n```python\n# Batch predict\npredictions = test_ds.map_batches(\n    Predictor,\n    batch_size=128,\n    compute=ActorPoolStrategy(min_size=",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "03-model/11-serving.md",
+        "02-data/06-distributed-data.md",
+        "03-model/07-training.md",
+        "01-design/02-systems-design.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "L04",
+      "group": "single_hop",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1003,
+      "answer": "Dựa vào tài liệu khóa học, kho mã (managed repository) được quản lý cho các phép biến đổi được đặt tên là `dbt-transforms`.",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "08-production/23-data-engineering.md",
+        "07-reproducibility/19-versioning.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "L05",
+      "group": "single_hop",
+      "passed": false,
+      "reason": "không chuỗi nào trong expect_any xuất hiện",
+      "latency_ms": 1123,
+      "answer": "Dựa trên tài liệu khóa học (`06-testing/18-testing.md`), hai tệp được loại trừ (omit) khỏi phép đo mức độ bao phủ bằng cách chỉ định trong cấu hình `pyproject.toml` là:\n\n1. `madewithml/evaluate.py`\n2. `madewithml/serve.py`",
+      "missing": [
+        "omit=",
+        "tool.coverage.run"
+      ],
+      "cypher": "",
+      "sources": [
+        "06-testing/18-testing.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-5-report.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-1-report.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-3-report.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-8-report.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-2-report.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-1-foundation.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-16-brief.md",
+        "nhieu/ai_reliability/docs/superpowers/plans/2026-08-01-skeleton-and-ch00-ch02.md"
+      ],
+      "grounded": false
+    },
+    {
+      "id": "L06",
+      "group": "single_hop",
+      "passed": false,
+      "reason": "không chuỗi nào trong expect_any xuất hiện",
+      "latency_ms": 1340,
+      "answer": "Dựa trên các trích đoạn được cung cấp trong tài liệu khóa học, không tìm thấy thông tin cụ thể về phần tài nguyên tính toán tối đa được phép dùng trên mỗi máy trong cấu hình mở rộng quy mô. \n\n*(Tài liệu chỉ đề cập đến cấu hình chung như số lượng worker tối đa, loại instance hoặc dung lượng ổ đĩa, ví dụ như `max_workers: 8`, `instance_type: g4dn.4xlarge`, nhưng không nêu giới hạn về \"tài nguyên tín",
+      "missing": [
+        "_max_cpu_fraction_per_node=0.8",
+        "_max_cpu_fraction_per_node=0,8"
+      ],
+      "cypher": "",
+      "sources": [
+        "08-production/20-jobs-and-services.md",
+        "nhieu/k8s/docs/07-hpa.md",
+        "nhieu/ai_reliability/data/raw/quy-trinh-yeu-cau-nang-cap-cau-hinh-may-tinh.md",
+        "nhieu/k8s/docs/05-scale-thu-cong.md",
+        "nhieu/ai_reliability/data/raw/laptop-request.md",
+        "02-data/06-distributed-data.md"
+      ],
+      "grounded": false
+    },
+    {
+      "id": "C09",
+      "group": "cross_doc",
+      "passed": false,
+      "reason": "không chuỗi nào trong expect_any xuất hiện",
+      "latency_ms": 1532,
+      "answer": "Dựa trên các trích đoạn tài liệu khóa học:\n\n- **Lớp nào nạp bộ tạo chuỗi (Tokenizer):** Sử dụng `BertTokenizer.from_pretrained(\"allenai/scibert_scivocab_uncased\", return_dict=False)`.\n- **Lớp nào nạp trọng số của mô hình (Pretrained LLM):** Sử dụng `BertModel.from_pretrained(\"allenai/scibert_scivocab_uncased\", return_dict=False)`.\n- **Số lượng mục trong từ vựng:** Tài liệu không chứa thông tin về ",
+      "missing": [
+        "31090",
+        "31.090",
+        "31,090"
+      ],
+      "cypher": "",
+      "sources": [
+        "02-data/05-preprocessing.md",
+        "03-model/07-training.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-11-brief.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-3-train-eval.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-2-dataset.md"
+      ],
+      "grounded": false
+    },
+    {
+      "id": "C10",
+      "group": "cross_doc",
+      "passed": false,
+      "reason": "thiếu 1 chuỗi bắt buộc",
+      "latency_ms": 1640,
+      "answer": "Dựa trên các trích đoạn tài liệu khóa học, các thông tin trả lời cho câu hỏi của bạn như sau:\n\n1. **Kỳ vọng bắt trùng lặp trên cặp tiêu đề–mô tả** khi kiểm thử tập dữ liệu: \n   `df.expect_compound_columns_to_be_unique(column_list=[\"title\", \"description\"])`\n\n2. **Tỉ lệ thành công (`success_percent`)** khi bộ kỳ vọng chạy trên dữ liệu sản xuất có lỗi (được minh họa trong phần giám sát sản xuất): \n  ",
+      "missing": [
+        "not_null"
+      ],
+      "cypher": "",
+      "sources": [
+        "06-testing/18-testing.md",
+        "08-production/22-monitoring.md",
+        "nhieu/ai_reliability/evals/datasets/v1/KNOWN-ISSUES.md",
+        "nhieu/ai_reliability/chapters/ch02-eval-dataset/README.md",
+        "nhieu/ai_reliability/docs/superpowers/plans/2026-08-01-skeleton-and-ch00-ch02.md",
+        "08-production/23-data-engineering.md",
+        "nhieu/ai_reliability/chapters/ch01-baseline-rag/README.md"
+      ],
+      "grounded": false
+    },
+    {
+      "id": "C11",
+      "group": "cross_doc",
+      "passed": false,
+      "reason": "thiếu 3 chuỗi bắt buộc",
+      "latency_ms": 1238,
+      "answer": "Dựa trên các trích đoạn tài liệu khóa học được cung cấp, không tìm thấy thông tin cụ thể về tập lệnh cấu hình dùng chung của dự án khai báo biến nào trỏ tới thư mục nhật ký, biến nào trỏ tới sổ đăng ký mô hình, hoặc gói nào được nhập vào kèm chú thích bỏ qua kiểm lỗi.",
+      "missing": [
+        "LOGS_DIR",
+        "MODEL_REGISTRY",
+        "pretty_errors"
+      ],
+      "cypher": "",
+      "sources": [
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-1-brief.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-1-foundation.md",
+        "05-utilities/14-logging.md",
+        "nhieu/rag/rag-lab/.superpowers/sdd/2026-08-04-plan-01-skeleton-naive-rag/task-1-brief.md",
+        "nhieu/rag/rag-lab/docs/superpowers/plans/2026-08-04-plan-01-skeleton-naive-rag.md",
+        "nhieu/llm/docs/superpowers/specs/2026-08-06-jlpt-item-gen-design.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-1-report.md"
+      ],
+      "grounded": false
+    },
+    {
+      "id": "C12",
+      "group": "cross_doc",
+      "passed": false,
+      "reason": "thiếu 1 chuỗi bắt buộc",
+      "latency_ms": 1352,
+      "answer": "Dựa trên các tài liệu được cung cấp, câu trả lời cho các câu hỏi của bạn là:\n\n1. **Plugin giúp pytest đo mức bao phủ:** Plugin **`pytest-cov`** (dùng kết hợp với thư viện Coverage).\n2. **Hook cục bộ nào chạy nhóm bài kiểm thử không dính huấn luyện trước mỗi lần commit:** Không tìm thấy thông tin trong tài liệu về hook cục bộ này.\n3. **Tập lệnh khối lượng công việc ghi kết quả kiểm thử dữ liệu vào ",
+      "missing": [
+        "test-non-training"
+      ],
+      "cypher": "",
+      "sources": [
+        "06-testing/18-testing.md",
+        "08-production/20-jobs-and-services.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-1-foundation.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-2-dataset.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-3-report.md",
+        "nhieu/rag/rag-lab/.superpowers/sdd/2026-08-04-plan-01-skeleton-naive-rag/task-2-brief.md"
+      ],
+      "grounded": false
+    },
+    {
+      "id": "C13",
+      "group": "cross_doc",
+      "passed": false,
+      "reason": "thiếu 1 chuỗi bắt buộc",
+      "latency_ms": 2041,
+      "answer": "Dựa trên các trích đoạn tài liệu khóa học được cung cấp, dưới đây là câu trả lời cho các ý trong câu hỏi của bạn:\n\n1. **Hàm mất mát nào được gọi trong vòng lặp huấn luyện:** \n   Trong vòng lặp huấn luyện (`train_loop_per_worker`), hàm mất mát được gọi là **`nn.BCEWithLogitsLoss()`**.\n\n2. **Thành phần nào của nó lo việc phục vụ mô hình sau một điểm cuối:**\n   Thành phần lo việc phục vụ mô hình thôn",
+      "missing": [
+        "AsyncHyperBandScheduler"
+      ],
+      "cypher": "",
+      "sources": [
+        "03-model/07-training.md",
+        "03-model/08-experiment-tracking.md",
+        "03-model/11-serving.md"
+      ],
+      "grounded": false
+    },
+    {
+      "id": "C14",
+      "group": "cross_doc",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1568,
+      "answer": "Dựa trên các tài liệu được cung cấp, dưới đây là câu trả lời cho các câu hỏi của bạn:\n\n1. **Công cụ được gọi thêm trong lệnh tạo kiểu (style) của Makefile ngoài ba công cụ định dạng/kiểm tra mã (`black`, `flake8`, `isort`):**\n   - Tài liệu Makefile chỉ ra lệnh tạo kiểu gọi thêm `pyupgrade` (`pyupgrade` nằm trong phần `# Styling` cùng với `black`, `flake8`, và `isort`).\n\n2. **Cờ trong cấu hình pyte",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "05-utilities/16-styling.md",
+        "05-utilities/17-pre-commit.md",
+        "06-testing/18-testing.md",
+        "nhieu/ai_reliability/chapters/ch00-setup/README.md",
+        "nhieu/ai_reliability/docs/superpowers/plans/2026-08-01-skeleton-and-ch00-ch02.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "A01",
+      "group": "overview",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1240,
+      "answer": "Dựa trên các trích đoạn tài liệu khoá học, các hook tích hợp sẵn được nêu tên trong cấu hình pre-commit của dự án bao gồm:\n\n* `check-added-large-files` (có tham số `args: ['--maxkb=1000']` và loại trừ `\"notebooks\"`)\n* `check-merge-conflict`\n* `detect-aws-credentials`\n* `check-yaml` (có loại trừ `\"mkdocs.yml\"`)",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "05-utilities/17-pre-commit.md",
+        "05-utilities/16-styling.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-1-foundation.md",
+        "nhieu/ai_reliability/docs/superpowers/plans/2026-08-01-skeleton-and-ch00-ch02.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-1-report.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/progress.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "A02",
+      "group": "overview",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1198,
+      "answer": "Dựa trên các trích đoạn tài liệu được cung cấp, các tập lệnh (scripts) Python nằm trong gói `madewithml` của dự án bao gồm:\n\n- `config.py`\n- `data.py`\n- `evaluate.py`\n- `models.py`\n- `predict.py`\n- `serve.py`\n- `train.py`\n- `tune.py`\n- `utils.py` (hoặc `util.md` trong phần tài liệu)",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "04-developing/12-scripting.md",
+        "04-developing/13-cli.md",
+        "05-utilities/15-documentation.md",
+        "05-utilities/16-styling.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "A03",
+      "group": "overview",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1945,
+      "answer": "Dựa trên các tài liệu khóa học, dưới đây là tất cả các kỳ vọng (expectations) được áp lên tập dữ liệu của dự án:\n\n1. `df.expect_table_columns_to_match_ordered_list(column_list=column_list)` — Kiểm tra sự tuân thủ schema (khớp với danh sách cột theo thứ tự).\n2. `df.expect_column_values_to_be_in_set(column=\"tag\", value_set=tags)` — Kiểm tra các nhãn dự kiến (giá trị của cột \"tag\" phải nằm trong tập ",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "06-testing/18-testing.md",
+        "nhieu/llm/docs/superpowers/specs/2026-08-06-jlpt-item-gen-design.md",
+        "nhieu/ai_reliability/docs/superpowers/specs/2026-08-01-ai-reliability-curriculum-design.md",
+        "nhieu/ai_reliability/chapters/ch02-eval-dataset/README.md",
+        "08-production/22-monitoring.md",
+        "01-design/01-product-design.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "A04",
+      "group": "overview",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1387,
+      "answer": "Dựa trên tài liệu khóa học được cung cấp, các bộ định dạng và các lớp bộ xử lý được khai báo trong từ điển cấu hình ghi nhật ký (`logging_config`) như sau:\n\n**1. Các bộ định dạng (Formatters):**\n- `minimal`: có định dạng là `%(message)s`\n- `detailed`: có định dạng là `%(levelname)s %(asctime)s [%(name)s:%(filename)s:%(funcName)s:%(lineno)d]\\n%(message)s\\n`\n\n**2. Các lớp bộ xử lý (Handlers):**\n- `c",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "05-utilities/14-logging.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-1-brief.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-1-foundation.md",
+        "nhieu/llm/docs/superpowers/specs/2026-08-06-jlpt-item-gen-design.md",
+        "nhieu/rag/rag-lab/docs/superpowers/plans/2026-08-04-plan-01-skeleton-naive-rag.md",
+        "nhieu/ai_reliability/data/raw/chinh-sach-giam-sat-va-ghi-log-he-thong.md",
+        "nhieu/rag/rag-lab/.superpowers/sdd/2026-08-04-plan-01-skeleton-naive-rag/task-1-brief.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "A05",
+      "group": "overview",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1839,
+      "answer": "Dựa trên tài liệu khóa học được cung cấp, dưới đây là các công cụ định dạng và kiểm tra kiểu mã được cấu hình cùng các quy tắc được khai báo bỏ qua:\n\n### Các công cụ được cấu hình:\n1. **Black**: Trình định dạng lại tại chỗ (in-place reformatter) (hầu hết) tuân thủ PEP8.\n2. **isort**: Sắp xếp và định dạng các câu lệnh import bên trong các tập lệnh Python.\n3. **flake8**: Trình kiểm tra mã (code lint",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "05-utilities/16-styling.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-1-report.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/progress.md",
+        "nhieu/llm/docs/superpowers/specs/2026-08-06-jlpt-item-gen-design.md",
+        "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-1-foundation.md",
+        "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-16-brief.md"
+      ],
+      "grounded": true
+    },
+    {
+      "id": "A06",
+      "group": "overview",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 1520,
+      "answer": "Dựa trên tài liệu khóa học, các framework được liệt kê bao gồm:\n\n**1. Các framework phục vụ mô hình (Model serving frameworks):**\n* Ray Serve\n* Nvidia Triton\n* HuggingFace\n* Bento ML\n\n**2. Các framework tinh chỉnh siêu tham số (Hyperparameter tuning frameworks):**\n* Ray Tune (với tích hợp HyperOpt)\n* Optuna\n* Hyperopt",
+      "missing": [],
+      "cypher": "",
+      "sources": [
+        "03-model/11-serving.md",
+        "03-model/09-tuning.md",
+        "03-model/08-experiment-tracking.md",
+        "03-model/07-training.md",
+        "nhieu/ai_reliability/docs/superpowers/specs/2026-08-01-ai-reliability-curriculum-design.md"
+      ],
+      "grounded": true
+    }
+  ],
+  "exp": "EXP-008-moc-de-v3",
+  "baseline": "20260826-164310-no_retrieval-b6e0c04-EXP-008-moc-de-v3.json"
+}

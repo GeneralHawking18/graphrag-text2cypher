@@ -1,0 +1,860 @@
+{
+ "version": 3,
+ "built_at": "2026-08-26",
+ "tong_file": 142,
+ "tong_bytes": 1833131,
+ "files": [
+  {
+   "src": "~/workspaces/study/mlops/docs/course/01-design/01-product-design.md",
+   "dst": "01-design/01-product-design.md",
+   "sha256": "a37217f29fda686ddddbbc21a45c7ff3c39793f7ed7e7932c1f6068c5f416ce5",
+   "bytes": 7877
+  },
+  {
+   "src": "~/workspaces/study/mlops/docs/course/01-design/02-systems-design.md",
+   "dst": "01-design/02-systems-design.md",
+   "sha256": "9f787cbcccf54076b365c4e8d656a9f91adb94420609cc47ba21e054adb88c71",
+   "bytes": 15811
+  },
+  {
+   "src": "~/workspaces/study/mlops/docs/course/02-data/03-preparation.md",
+   "dst": "02-data/03-preparation.md",
+   "sha256": "f866634c97f73eaf395d2a41cee0f9f086835c1eaa7cbc625f83bca3637fdefd",
+   "bytes": 6617
+  },
+  {
+   "src": "~/workspaces/study/mlops/docs/course/02-data/04-exploratory-data-analysis.md",
+   "dst": "02-data/04-exploratory-data-analysis.md",
+   "sha256": "430a4e0974becc45d2f2cfcbe9f032b182fdcd54bffd06005bcf75b99d312be4",
+   "bytes": 5562
+  },
+  {
+   "src": "~/workspaces/study/mlops/docs/course/02-data/05-preprocessing.md",
+   "dst": "02-data/05-preprocessing.md",
+   "sha256": "d5e82fee1daef56c5e94e62d5274d61344928a47c2306b2b7ea1c10aafb27135",
+   "bytes": 20009
+  },
+  {
+   "src": "~/workspaces/study/mlops/docs/course/02-data/06-distributed-data.md",
+   "dst": "02-data/06-distributed-data.md",
+   "sha256": "34f6b3499e2fb2007b3da3656e94e71719cb555c93de8d46f014595080970f96",
+   "bytes": 6760
+  },
+  {
+   "src": "~/workspaces/study/mlops/docs/course/03-model/07-training.md",
+   "dst": "03-model/07-training.md",
+   "sha256": "574a3d4146ba8c362a58ff38489b6fe8fe071f4e075902aebf27597c96c012d1",
+   "bytes": 32677
+  },
+  {
+   "src": "~/workspaces/study/mlops/docs/course/03-model/08-experiment-tracking.md",
+   "dst": "03-model/08-experiment-tracking.md",
+   "sha256": "b11c51f3fb1b6c9dd6845e70708028c9756e70172769d2cf451d8567755e92a4",
+   "bytes": 9459
+  },
+  {
+   "src": "~/workspaces/study/mlops/docs/course/03-model/09-tuning.md",
+   "dst": "03-model/09-tuning.md",
+   "sha256": "5e124ed7d30d69599ffc8908ad0d908cd55656cd08535488449d2a53ea966703",
+   "bytes": 10623
+  },
+  {
+   "src": "~/workspaces/study/mlops/docs/course/03-model/10-evaluation.md",
+   "dst": "03-model/10-evaluation.md",
+   "sha256": "7d3e830126acf00a8de6dbc8dd5fd74e8f13f64c8901c4a424d30a6b543bc3de",
+   "bytes": 26624
+  },
+  {
+   "src": "~/workspaces/study/mlops/docs/course/03-model/11-serving.md",
+   "dst": "03-model/11-serving.md",
+   "sha256": "46ac5ec48ebbd95afba13c9e4b064e00aae6ff8e0c8103b6e3b5bdc3094d0815",
+   "bytes": 14713
+  },
+  {
+   "src": "~/workspaces/study/mlops/docs/course/04-developing/12-scripting.md",
+   "dst": "04-developing/12-scripting.md",
+   "sha256": "f3e6e252166dc0663b7bf8cdeca3edb025b02dc97009d82499dda325256947e8",
+   "bytes": 9993
+  },
+  {
+   "src": "~/workspaces/study/mlops/docs/course/04-developing/13-cli.md",
+   "dst": "04-developing/13-cli.md",
+   "sha256": "c59f6b1da4a173d29067bea2b2c4113b025ac54f4a1fc4ad0b695338faf2fa9f",
+   "bytes": 6915
+  },
+  {
+   "src": "~/workspaces/study/mlops/docs/course/05-utilities/14-logging.md",
+   "dst": "05-utilities/14-logging.md",
+   "sha256": "4c455c942593e618eeae673a74a18b3286941171d503cabc569261b8cdab981e",
+   "bytes": 13885
+  },
+  {
+   "src": "~/workspaces/study/mlops/docs/course/05-utilities/15-documentation.md",
+   "dst": "05-utilities/15-documentation.md",
+   "sha256": "c821dc88c032e1d76fa3dac9c6ab077302121e2c25ccf8a52b34d1d03a0d9136",
+   "bytes": 10293
+  },
+  {
+   "src": "~/workspaces/study/mlops/docs/course/05-utilities/16-styling.md",
+   "dst": "05-utilities/16-styling.md",
+   "sha256": "44a482b9740ba66a85336dc45d2780f4994e022acaf765a6cdf9adcb116e319a",
+   "bytes": 7814
+  },
+  {
+   "src": "~/workspaces/study/mlops/docs/course/05-utilities/17-pre-commit.md",
+   "dst": "05-utilities/17-pre-commit.md",
+   "sha256": "3ee16df2caabc7c2276f0ec60c9766f814776e240306581d57e31e8a5f56e1a2",
+   "bytes": 7631
+  },
+  {
+   "src": "~/workspaces/study/mlops/docs/course/06-testing/18-testing.md",
+   "dst": "06-testing/18-testing.md",
+   "sha256": "f938fd967332276f11bedb8dd26cb1804dcf16b830c4ffc4bea3b2a6793d8a7d",
+   "bytes": 40363
+  },
+  {
+   "src": "~/workspaces/study/mlops/docs/course/07-reproducibility/19-versioning.md",
+   "dst": "07-reproducibility/19-versioning.md",
+   "sha256": "a1b807666f3a2c3465837513a98235c15116a7f32ce045d87a485467cafd1eb8",
+   "bytes": 5735
+  },
+  {
+   "src": "~/workspaces/study/mlops/docs/course/08-production/20-jobs-and-services.md",
+   "dst": "08-production/20-jobs-and-services.md",
+   "sha256": "0188653ce09d3dc1b9e97fde8f9b124d17edc00d13d68b1c688eb0a7efaab2c2",
+   "bytes": 21116
+  },
+  {
+   "src": "~/workspaces/study/mlops/docs/course/08-production/21-cicd.md",
+   "dst": "08-production/21-cicd.md",
+   "sha256": "dcbb9c1f0a79664d27292405defdfa2724f823c3c1c7bead4bba4ad1b4c878c5",
+   "bytes": 18782
+  },
+  {
+   "src": "~/workspaces/study/mlops/docs/course/08-production/22-monitoring.md",
+   "dst": "08-production/22-monitoring.md",
+   "sha256": "eb08a863325f85c45cb8bcc72ad79b5015f78fb11f1ddbe73721a918f36dad6a",
+   "bytes": 48443
+  },
+  {
+   "src": "~/workspaces/study/mlops/docs/course/08-production/23-data-engineering.md",
+   "dst": "08-production/23-data-engineering.md",
+   "sha256": "898edba62d150c465f6c3b0f3e30e114c3b2b66451f30ace320b04888d03362d",
+   "bytes": 47185
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/README.md",
+   "dst": "nhieu/ai_reliability/README.md",
+   "sha256": "6bb1c8921cab01b4df7289eb487df1ed5be48e100a160b49e8eb01ae787d1e8c",
+   "bytes": 15090
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/chapters/TEMPLATE.md",
+   "dst": "nhieu/ai_reliability/chapters/TEMPLATE.md",
+   "sha256": "1cbd3dc2c07b207e860eb2a3a4674156236f848d0bbc8fc834686e9bea0d0458",
+   "bytes": 1554
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/chapters/ch00-setup/README.md",
+   "dst": "nhieu/ai_reliability/chapters/ch00-setup/README.md",
+   "sha256": "59d324062da1a260d56e3feca1be0546ade116e7403c139b179ee83fa1f434e0",
+   "bytes": 17965
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/chapters/ch01-baseline-rag/README.md",
+   "dst": "nhieu/ai_reliability/chapters/ch01-baseline-rag/README.md",
+   "sha256": "e1eff89d50563684ba09919b8a7b8dd1dcfe0890f0dd30e7237dc75214d54bad",
+   "bytes": 17032
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/chapters/ch01-baseline-rag/failures.md",
+   "dst": "nhieu/ai_reliability/chapters/ch01-baseline-rag/failures.md",
+   "sha256": "fb696cbba61c503f2d2c5c6b2d6b1c7c27d918cc6825c716013d04e6ba49714d",
+   "bytes": 8146
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/chapters/ch02-eval-dataset/README.md",
+   "dst": "nhieu/ai_reliability/chapters/ch02-eval-dataset/README.md",
+   "sha256": "833ee1bf4e92325733d6938d82a1997663109407772ec18e52f0111b1e71c88b",
+   "bytes": 25736
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/budget-approval.md",
+   "dst": "nhieu/ai_reliability/data/raw/budget-approval.md",
+   "sha256": "1672a6f7835f551d494b78617911773fa203c0bd2cdafce5f670b934997ad176",
+   "bytes": 2887
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/chinh-sach-bao-mat-khi-lam-viec-tu-xa.md",
+   "dst": "nhieu/ai_reliability/data/raw/chinh-sach-bao-mat-khi-lam-viec-tu-xa.md",
+   "sha256": "48e8a2f81d51a1472ad9754e52021ca5ddcd8d9bac61a6b9f6baa6515a54693c",
+   "bytes": 2347
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/chinh-sach-giam-sat-va-ghi-log-he-thong.md",
+   "dst": "nhieu/ai_reliability/data/raw/chinh-sach-giam-sat-va-ghi-log-he-thong.md",
+   "sha256": "e4a5f227ebafd0945809635c8fc86877271e2e9d2c9f47778d12e82e49590331",
+   "bytes": 2523
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/chinh-sach-luu-tru-va-xoa-du-lieu-theo-vong-oi.md",
+   "dst": "nhieu/ai_reliability/data/raw/chinh-sach-luu-tru-va-xoa-du-lieu-theo-vong-oi.md",
+   "sha256": "9d2da901ffd2d824c05572316790e8937522e1dde513b252a34be367a38498b8",
+   "bytes": 2377
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/chinh-sach-mat-khau-cho-tai-khoan-noi-bo.md",
+   "dst": "nhieu/ai_reliability/data/raw/chinh-sach-mat-khau-cho-tai-khoan-noi-bo.md",
+   "sha256": "bae07ff45e4a20b5804cbbb190e12932846f7352ce375042d9dd93b53423e651",
+   "bytes": 2540
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/chinh-sach-sao-luu-du-lieu-tren-may-tram.md",
+   "dst": "nhieu/ai_reliability/data/raw/chinh-sach-sao-luu-du-lieu-tren-may-tram.md",
+   "sha256": "29838b263f80d0f5b949cc8c41fae1f00d5526f1dfb87dbe154e3d9d70d7f483",
+   "bytes": 2375
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/chinh-sach-su-dung-email-cong-ty.md",
+   "dst": "nhieu/ai_reliability/data/raw/chinh-sach-su-dung-email-cong-ty.md",
+   "sha256": "a6787a2a30be3c1082d374852a410369f11c4740961684ec5066215abb1b4ac4",
+   "bytes": 2585
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/equipment-pledge.md",
+   "dst": "nhieu/ai_reliability/data/raw/equipment-pledge.md",
+   "sha256": "0edded7df946daef0b18dec850d992bccd71c1e22f361ccb76419fd813ae7e71",
+   "bytes": 2272
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/hr-leave-policy.md",
+   "dst": "nhieu/ai_reliability/data/raw/hr-leave-policy.md",
+   "sha256": "ad7317aec97423c5c11dc8b2f40e7427ddf062a762e586a0931565e8b0123f23",
+   "bytes": 2079
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/huong-dan-ang-nhap-he-thong-quan-ly-nhan-su.md",
+   "dst": "nhieu/ai_reliability/data/raw/huong-dan-ang-nhap-he-thong-quan-ly-nhan-su.md",
+   "sha256": "ecb0aa17f0b527f62cafc651b61374ee5334eed5cd933c47db7a6608a8ef16ef",
+   "bytes": 2523
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/huong-dan-cai-at-va-cau-hinh-may-chieu-phong-hop.md",
+   "dst": "nhieu/ai_reliability/data/raw/huong-dan-cai-at-va-cau-hinh-may-chieu-phong-hop.md",
+   "sha256": "819dd81bfb2bdc3fc05bd6141f74bbf3c24dd1c106d85ecf672003ca4dff7282",
+   "bytes": 2463
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/huong-dan-cai-at-xac-thuc-hai-lop-2fa.md",
+   "dst": "nhieu/ai_reliability/data/raw/huong-dan-cai-at-xac-thuc-hai-lop-2fa.md",
+   "sha256": "c5a400ba43de3c2df88ab84a13a07f7a34ea407743306831054d51c629852398",
+   "bytes": 2276
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/huong-dan-cau-hinh-email-tren-ien-thoai.md",
+   "dst": "nhieu/ai_reliability/data/raw/huong-dan-cau-hinh-email-tren-ien-thoai.md",
+   "sha256": "3bf1345d75cdcaa3b7165bdf3004da9402b2aa8f0a5104f0e7fa5fd43aa01ec4",
+   "bytes": 2641
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/huong-dan-ket-noi-may-in-mang-noi-bo.md",
+   "dst": "nhieu/ai_reliability/data/raw/huong-dan-ket-noi-may-in-mang-noi-bo.md",
+   "sha256": "ce3164b3e6a6c455822b03269217b4d980d0702302897a29b93a9f1b669636d4",
+   "bytes": 2591
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/huong-dan-ket-noi-wi-fi-noi-bo-cho-thiet-bi-ca-nhan.md",
+   "dst": "nhieu/ai_reliability/data/raw/huong-dan-ket-noi-wi-fi-noi-bo-cho-thiet-bi-ca-nhan.md",
+   "sha256": "892cf56627ccffd92b91dad6720b7b52b5a1ad918faf201a1f50fae8ba8968a2",
+   "bytes": 2422
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/huong-dan-khac-phuc-loi-khong-truy-cap-uoc-o-ia-mang.md",
+   "dst": "nhieu/ai_reliability/data/raw/huong-dan-khac-phuc-loi-khong-truy-cap-uoc-o-ia-mang.md",
+   "sha256": "ad2562b50e0dc2959164e55aa9e36a8bbb61a93512f1eaefff684bf8bb4ed1d4",
+   "bytes": 2623
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/huong-dan-khac-phuc-su-co-may-tinh-khong-khoi-ong.md",
+   "dst": "nhieu/ai_reliability/data/raw/huong-dan-khac-phuc-su-co-may-tinh-khong-khoi-ong.md",
+   "sha256": "e0fa55dcb150badfc8a16fb7401d6e98e6ca988124e4a46d8a50579ea761194a",
+   "bytes": 2556
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/huong-dan-khoi-phuc-file-a-xoa-tu-ban-sao-luu.md",
+   "dst": "nhieu/ai_reliability/data/raw/huong-dan-khoi-phuc-file-a-xoa-tu-ban-sao-luu.md",
+   "sha256": "467b2c5278b0ac50f1da50fafca33e15f599a3733ea2335bf905ad0dec802906",
+   "bytes": 2671
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/huong-dan-su-dung-he-thong-cham-cong.md",
+   "dst": "nhieu/ai_reliability/data/raw/huong-dan-su-dung-he-thong-cham-cong.md",
+   "sha256": "ed8c776e76d6c73d4a75e169173eeb5f79dfad2f5022a62dc1241408d179c24b",
+   "bytes": 2382
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/huong-dan-su-dung-he-thong-hop-truc-tuyen.md",
+   "dst": "nhieu/ai_reliability/data/raw/huong-dan-su-dung-he-thong-hop-truc-tuyen.md",
+   "sha256": "29a19c648d6a87c60f70d900578233213d834f008ff38fbfaa4a322485bce637",
+   "bytes": 2598
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/huong-dan-su-dung-he-thong-ticket-cua-bo-phan-it.md",
+   "dst": "nhieu/ai_reliability/data/raw/huong-dan-su-dung-he-thong-ticket-cua-bo-phan-it.md",
+   "sha256": "ba5100a45442ecce47194069410094ff98990120bcfaefe88e5a4122cdf69b02",
+   "bytes": 2567
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/huong-dan-xu-ly-su-co-may-in-bi-ket-giay.md",
+   "dst": "nhieu/ai_reliability/data/raw/huong-dan-xu-ly-su-co-may-in-bi-ket-giay.md",
+   "sha256": "27fca49ce39149f1354456affef23fc9e5ecb6a57ba67bc4e6c911c42a98db5a",
+   "bytes": 2442
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/it-hotline.md",
+   "dst": "nhieu/ai_reliability/data/raw/it-hotline.md",
+   "sha256": "a677df01093f7d7008407b332d47b37652d0c94c27384e0277e0e43d2bdf25f7",
+   "bytes": 1942
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/laptop-request.md",
+   "dst": "nhieu/ai_reliability/data/raw/laptop-request.md",
+   "sha256": "34676ce7faee546d7b9c742207e655eb8df131196426ecbff086697e512dc264",
+   "bytes": 3900
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/quy-inh-su-dung-usb-va-thiet-bi-luu-tru-ngoai.md",
+   "dst": "nhieu/ai_reliability/data/raw/quy-inh-su-dung-usb-va-thiet-bi-luu-tru-ngoai.md",
+   "sha256": "eadbf6b999e9313d98de06fbe8777e189413fd4ac92aa259f9be13897e6868f3",
+   "bytes": 2457
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/quy-inh-ve-viec-chia-se-tai-lieu-ra-ben-ngoai.md",
+   "dst": "nhieu/ai_reliability/data/raw/quy-inh-ve-viec-chia-se-tai-lieu-ra-ben-ngoai.md",
+   "sha256": "517fb7ceb7c784cc2810d6afce47acd19e0c19d2bb19d93864501866e6f37b6a",
+   "bytes": 2470
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/quy-inh-ve-viec-mang-thiet-bi-ca-nhan-i-lam.md",
+   "dst": "nhieu/ai_reliability/data/raw/quy-inh-ve-viec-mang-thiet-bi-ca-nhan-i-lam.md",
+   "sha256": "d2ea0a16442089952788b6991568e1c066864fecdbb5d4e70f4cce1544531293",
+   "bytes": 2560
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/quy-trinh-ang-ky-su-dung-phan-mem-co-ban-quyen.md",
+   "dst": "nhieu/ai_reliability/data/raw/quy-trinh-ang-ky-su-dung-phan-mem-co-ban-quyen.md",
+   "sha256": "78d57fdffc7fa9bdf1efc8045d5a69617370ff6d6994ca78d13b2c4f0cbb838a",
+   "bytes": 2544
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/quy-trinh-ban-giao-thiet-bi-khi-nghi-viec.md",
+   "dst": "nhieu/ai_reliability/data/raw/quy-trinh-ban-giao-thiet-bi-khi-nghi-viec.md",
+   "sha256": "aa04437033a5927007c15b589a39f5a7a67d13954229c7c7a43755cd2ddfc047",
+   "bytes": 2562
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/quy-trinh-bao-cao-su-co-bao-mat-thong-tin.md",
+   "dst": "nhieu/ai_reliability/data/raw/quy-trinh-bao-cao-su-co-bao-mat-thong-tin.md",
+   "sha256": "a41e9c5f377edb9df9392bb6067302d5f84973892b33769d7242668798deae92",
+   "bytes": 2609
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/quy-trinh-bao-mat-hoac-hong-thiet-bi-cong-ty.md",
+   "dst": "nhieu/ai_reliability/data/raw/quy-trinh-bao-mat-hoac-hong-thiet-bi-cong-ty.md",
+   "sha256": "c602ea350b78b23835b4652adf315dd974c56240cdf851e4fd8b9fc6719d5967",
+   "bytes": 2492
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/quy-trinh-cap-tai-khoan-email-cho-nhan-vien-moi.md",
+   "dst": "nhieu/ai_reliability/data/raw/quy-trinh-cap-tai-khoan-email-cho-nhan-vien-moi.md",
+   "sha256": "81b07c03d915f1933f68c6c9eb96c72041272574a3727cfe5144dbd1a4f9837a",
+   "bytes": 2532
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/quy-trinh-cap-va-thu-hoi-the-ra-vao.md",
+   "dst": "nhieu/ai_reliability/data/raw/quy-trinh-cap-va-thu-hoi-the-ra-vao.md",
+   "sha256": "61e17f01c4deaf43d4a0ba0e28d8338bc1a09ee68cbc4cfe2f20266d1a7d51d3",
+   "bytes": 2484
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/quy-trinh-xin-quyen-truy-cap-thu-muc-chia-se.md",
+   "dst": "nhieu/ai_reliability/data/raw/quy-trinh-xin-quyen-truy-cap-thu-muc-chia-se.md",
+   "sha256": "1835ed679a0680b63cd406a523f6ada05083ef8fbf0a1cb1b22b3162e429575f",
+   "bytes": 2519
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/quy-trinh-xu-ly-khi-nghi-ngo-may-nhiem-ma-oc.md",
+   "dst": "nhieu/ai_reliability/data/raw/quy-trinh-xu-ly-khi-nghi-ngo-may-nhiem-ma-oc.md",
+   "sha256": "2d38e526424ad5fab6904c5d028cb6ffd0da020647b8159ec0df8d6a07a03d54",
+   "bytes": 2591
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/quy-trinh-yeu-cau-nang-cap-cau-hinh-may-tinh.md",
+   "dst": "nhieu/ai_reliability/data/raw/quy-trinh-yeu-cau-nang-cap-cau-hinh-may-tinh.md",
+   "sha256": "700493a6d5fd09a6a92a700d6c5b22d75c6c19c5530f6cd0ab361acb4b414f60",
+   "bytes": 2372
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/sla-thoi-gian-phan-hoi-cua-bo-phan-it-theo-muc-o-uu-tien.md",
+   "dst": "nhieu/ai_reliability/data/raw/sla-thoi-gian-phan-hoi-cua-bo-phan-it-theo-muc-o-uu-tien.md",
+   "sha256": "002861f4fe6c49526d6ab2e2a767783bbc685239febb85fcd2f7f74484075516",
+   "bytes": 2632
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/software-allowlist.md",
+   "dst": "nhieu/ai_reliability/data/raw/software-allowlist.md",
+   "sha256": "4c76553a2653647f3e565e3a686569b94a58cae7bb853e811962cf84801eee38",
+   "bytes": 4093
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/vpn-policy-2024.md",
+   "dst": "nhieu/ai_reliability/data/raw/vpn-policy-2024.md",
+   "sha256": "6fa8b31f7106750881bf3b5de5f3eeabfcd7f6cdb8d95d63015c1f05064c3c9d",
+   "bytes": 2687
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/data/raw/vpn-policy-2026.md",
+   "dst": "nhieu/ai_reliability/data/raw/vpn-policy-2026.md",
+   "sha256": "3b521db38ce5257feb1d044fd0308a5a6256e4c7e3a24e93ec0cf913c30de1c8",
+   "bytes": 4667
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/docs/study_guide.md",
+   "dst": "nhieu/ai_reliability/docs/study_guide.md",
+   "sha256": "eef3c26e1e44aaf4686a10b20bcaf21376ec838aa95b2f856f59212eac560e0e",
+   "bytes": 4254
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/docs/superpowers/plans/2026-08-01-skeleton-and-ch00-ch02.md",
+   "dst": "nhieu/ai_reliability/docs/superpowers/plans/2026-08-01-skeleton-and-ch00-ch02.md",
+   "sha256": "fab33e5bc581a34543c9d71fbcec6f966e59348106c5ecd769b2c8af5d66c4ad",
+   "bytes": 137398
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/docs/superpowers/specs/2026-08-01-ai-reliability-curriculum-design.md",
+   "dst": "nhieu/ai_reliability/docs/superpowers/specs/2026-08-01-ai-reliability-curriculum-design.md",
+   "sha256": "bf7ac95acb75b0de310ec23fb23de70967627728b8551e9e78186e9fe8e13f82",
+   "bytes": 27159
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/evals/datasets/v1/KNOWN-ISSUES.md",
+   "dst": "nhieu/ai_reliability/evals/datasets/v1/KNOWN-ISSUES.md",
+   "sha256": "0074db38c969cf3aaf806e1ca44550103b9903e367ea9e864847a48f35bc5132",
+   "bytes": 5564
+  },
+  {
+   "src": "~/workspaces/study/ai_realiability_engineering/evals/reports/v1-baseline.md",
+   "dst": "nhieu/ai_reliability/evals/reports/v1-baseline.md",
+   "sha256": "3281395296ff831c7e7ef163a1ef55a2d2acf28764da86a573fffca7235dd6af",
+   "bytes": 12276
+  },
+  {
+   "src": "~/workspaces/study/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/progress.md",
+   "dst": "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/progress.md",
+   "sha256": "50b3d5b24ced62599a4fc974f523103dd75d0c984d26040d97687c200df1cf12",
+   "bytes": 25155
+  },
+  {
+   "src": "~/workspaces/study/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-1-brief.md",
+   "dst": "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-1-brief.md",
+   "sha256": "13a626ac7daf0b9df2860fe9f36624e3db4446ddedef8908157021d09ccefff5",
+   "bytes": 5407
+  },
+  {
+   "src": "~/workspaces/study/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-1-report.md",
+   "dst": "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-1-report.md",
+   "sha256": "41967796f924263244be644727e6d7e00a1c27d3ed6bdc278f5eb5eebced279a",
+   "bytes": 9951
+  },
+  {
+   "src": "~/workspaces/study/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-10-brief.md",
+   "dst": "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-10-brief.md",
+   "sha256": "77c129d277146567e04bd3d26aaee989014946021333030f2e2f5ae339f3cd42",
+   "bytes": 10888
+  },
+  {
+   "src": "~/workspaces/study/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-11-brief.md",
+   "dst": "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-11-brief.md",
+   "sha256": "5044337f9d134113df7a7887fa1021d06be80f4f7d0546e0b0c8dfe67d7f2240",
+   "bytes": 12077
+  },
+  {
+   "src": "~/workspaces/study/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-12-brief.md",
+   "dst": "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-12-brief.md",
+   "sha256": "04ec6f8c7e922c68b2d059b499637c2fc5ce9bf75e7e79d44beb42fded5d79a8",
+   "bytes": 17663
+  },
+  {
+   "src": "~/workspaces/study/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-13-brief.md",
+   "dst": "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-13-brief.md",
+   "sha256": "55936b2b89bea58260b9eafe0d40e5bd8e1dd4fd64b25d0cf82cd1f1d1f7f663",
+   "bytes": 14583
+  },
+  {
+   "src": "~/workspaces/study/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-14-brief.md",
+   "dst": "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-14-brief.md",
+   "sha256": "5b61a5e23881042a66c30d0df420a59d5714b0e79720628dbd634e28af8e63e9",
+   "bytes": 11845
+  },
+  {
+   "src": "~/workspaces/study/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-15-brief.md",
+   "dst": "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-15-brief.md",
+   "sha256": "c48d1667f04f0c0239f98f4df30c52cec7d39db28fec42b0484be80400bb4980",
+   "bytes": 20714
+  },
+  {
+   "src": "~/workspaces/study/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-16-brief.md",
+   "dst": "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-16-brief.md",
+   "sha256": "e19d28c122af74455f7ed8938ab3e085917a12d7b3d39a4eaed47ce00677d8be",
+   "bytes": 16894
+  },
+  {
+   "src": "~/workspaces/study/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-2-brief.md",
+   "dst": "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-2-brief.md",
+   "sha256": "fb46ee87f25a5f619b8e9792c13b4db9d76e0701cc563161ffaf25b9fa5add26",
+   "bytes": 7310
+  },
+  {
+   "src": "~/workspaces/study/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-2-report.md",
+   "dst": "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-2-report.md",
+   "sha256": "29117b6453fa3f5206f0d4ecb863312018adab2e47ed20f473db5b56f912e113",
+   "bytes": 9474
+  },
+  {
+   "src": "~/workspaces/study/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-3-brief.md",
+   "dst": "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-3-brief.md",
+   "sha256": "991b3551a770f02c58d58bec5cf5b6ea81116c24e08392f20f5b7ddfe3dc28f2",
+   "bytes": 11196
+  },
+  {
+   "src": "~/workspaces/study/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-3-report.md",
+   "dst": "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-3-report.md",
+   "sha256": "3fc681afcfa480f53e6f9b604c085bc6f050ca89bd87f2d10a36f8b8ca0a2c84",
+   "bytes": 10500
+  },
+  {
+   "src": "~/workspaces/study/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-4-brief.md",
+   "dst": "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-4-brief.md",
+   "sha256": "6e7fdbc65b1683a0c05c9d896a0598cdc3f8b96a2055ac9c90ff38bf12a3a74a",
+   "bytes": 8321
+  },
+  {
+   "src": "~/workspaces/study/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-4-report.md",
+   "dst": "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-4-report.md",
+   "sha256": "95400970778feb37a097ceaf546b556c431f86bac9b17a5f0aa2945aa6c93290",
+   "bytes": 15307
+  },
+  {
+   "src": "~/workspaces/study/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-5-brief.md",
+   "dst": "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-5-brief.md",
+   "sha256": "946dee84f08a7f16715af73ca3221f2c15986cf42f08562c6b12f24a4e661753",
+   "bytes": 13722
+  },
+  {
+   "src": "~/workspaces/study/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-5-report.md",
+   "dst": "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-5-report.md",
+   "sha256": "3a0856ff293469eff86d8886d7331432b2c490bc6696af617ded9843e0044b2e",
+   "bytes": 15495
+  },
+  {
+   "src": "~/workspaces/study/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-6-brief.md",
+   "dst": "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-6-brief.md",
+   "sha256": "64cbac3b58d34bce3c138a6d29f8eef4cb0a07a91890a7aae12b01fa7ae1dc86",
+   "bytes": 9608
+  },
+  {
+   "src": "~/workspaces/study/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-6-report.md",
+   "dst": "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-6-report.md",
+   "sha256": "d8db754484a612b09d0f1b32aba8f3d87abfefd5586c121cae37e340c2a9bffe",
+   "bytes": 12432
+  },
+  {
+   "src": "~/workspaces/study/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-7-brief.md",
+   "dst": "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-7-brief.md",
+   "sha256": "5d810b25ee109e541d0a64fc0fe1a654cdaec3f7c690a27148e0e33f040b7951",
+   "bytes": 9517
+  },
+  {
+   "src": "~/workspaces/study/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-7-report.md",
+   "dst": "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-7-report.md",
+   "sha256": "764d1fdd0532a2d6bb2d800e7f462d29722373bf2c58b62f2f1b18a5ab049c93",
+   "bytes": 11698
+  },
+  {
+   "src": "~/workspaces/study/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-8-brief.md",
+   "dst": "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-8-brief.md",
+   "sha256": "cef31867549bac26166ec885c111c3f47242ae7eec0a4aa5700d51aef3f6810a",
+   "bytes": 13632
+  },
+  {
+   "src": "~/workspaces/study/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-8-report.md",
+   "dst": "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-8-report.md",
+   "sha256": "68c0ebfc7fccad6a1c988735e06a847486a82e1b88b8bbaaa9b4316c642d2358",
+   "bytes": 30891
+  },
+  {
+   "src": "~/workspaces/study/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-9-brief.md",
+   "dst": "nhieu/llm/.superpowers/sdd/2026-08-06-jlpt-plan-1-foundation/task-9-brief.md",
+   "sha256": "bc56e246c5100a31adee65fa5dd9672f6aa67c5b5228f9a59b81883520782d52",
+   "bytes": 5504
+  },
+  {
+   "src": "~/workspaces/study/llm/README.md",
+   "dst": "nhieu/llm/README.md",
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "bytes": 0
+  },
+  {
+   "src": "~/workspaces/study/llm/data/lexicon/SOURCE.md",
+   "dst": "nhieu/llm/data/lexicon/SOURCE.md",
+   "sha256": "6e5c3406f5cf3d54f465cf648a204add98e6ec5953b855ba026a884317514b62",
+   "bytes": 8006
+  },
+  {
+   "src": "~/workspaces/study/llm/docs/lora-vs-icl.md",
+   "dst": "nhieu/llm/docs/lora-vs-icl.md",
+   "sha256": "ba8bddf00dafbd662c309cd5da3dac476a1a1d91e48250103d059aa60c0b7b77",
+   "bytes": 31511
+  },
+  {
+   "src": "~/workspaces/study/llm/docs/superpowers/plans/2026-08-06-jlpt-item-gen-plan-overview.md",
+   "dst": "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-item-gen-plan-overview.md",
+   "sha256": "dce0ca6a71139e777e1d268279b29bfbdbdfa925e2f9cf6f9c0a097268322c7c",
+   "bytes": 4991
+  },
+  {
+   "src": "~/workspaces/study/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-1-foundation.md",
+   "dst": "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-1-foundation.md",
+   "sha256": "36da59da70f6820018de5abe257387d7eb003456b7876338fedba9edee06ed6a",
+   "bytes": 193269
+  },
+  {
+   "src": "~/workspaces/study/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-2-dataset.md",
+   "dst": "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-2-dataset.md",
+   "sha256": "4fd44cf0ffc632bb3cd855631cfcca485fbef20d2ea5268bf0fd488fb5d4da98",
+   "bytes": 59159
+  },
+  {
+   "src": "~/workspaces/study/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-3-train-eval.md",
+   "dst": "nhieu/llm/docs/superpowers/plans/2026-08-06-jlpt-plan-3-train-eval.md",
+   "sha256": "02da87945c0c054b313f7d3b5bbbb8edcf0f52c6a0e57221b79d7a3b41bee2f5",
+   "bytes": 59698
+  },
+  {
+   "src": "~/workspaces/study/llm/docs/superpowers/specs/2026-08-06-jlpt-item-gen-design.md",
+   "dst": "nhieu/llm/docs/superpowers/specs/2026-08-06-jlpt-item-gen-design.md",
+   "sha256": "f85af093ce03ac0a297750cde4a09eb106dc1d3fa96ec34cad8f4bee18ff9151",
+   "bytes": 42826
+  },
+  {
+   "src": "~/workspaces/study/rag/rag-lab/.superpowers/sdd/2026-08-04-plan-01-skeleton-naive-rag/progress.md",
+   "dst": "nhieu/rag/rag-lab/.superpowers/sdd/2026-08-04-plan-01-skeleton-naive-rag/progress.md",
+   "sha256": "41aedbe23f415de81ae01eb5cb8953e533b0b185638f511e816e59259b33d0f6",
+   "bytes": 4911
+  },
+  {
+   "src": "~/workspaces/study/rag/rag-lab/.superpowers/sdd/2026-08-04-plan-01-skeleton-naive-rag/task-1-brief.md",
+   "dst": "nhieu/rag/rag-lab/.superpowers/sdd/2026-08-04-plan-01-skeleton-naive-rag/task-1-brief.md",
+   "sha256": "fb0e5d85c54c5a1cf53afa6e4d8518ba6f32d95c4ade9152e0fe6ac430ba81dc",
+   "bytes": 6325
+  },
+  {
+   "src": "~/workspaces/study/rag/rag-lab/.superpowers/sdd/2026-08-04-plan-01-skeleton-naive-rag/task-1-report.md",
+   "dst": "nhieu/rag/rag-lab/.superpowers/sdd/2026-08-04-plan-01-skeleton-naive-rag/task-1-report.md",
+   "sha256": "377168435c9cce7f4692da41cf9d153bd7f09c1d545ee9873abbb6bd480df437",
+   "bytes": 9425
+  },
+  {
+   "src": "~/workspaces/study/rag/rag-lab/.superpowers/sdd/2026-08-04-plan-01-skeleton-naive-rag/task-2-brief.md",
+   "dst": "nhieu/rag/rag-lab/.superpowers/sdd/2026-08-04-plan-01-skeleton-naive-rag/task-2-brief.md",
+   "sha256": "5b2244e5b4c5dbfd90d6ff05feefbfc8bc5653d5dcb72e81376c0a401da48eb8",
+   "bytes": 3782
+  },
+  {
+   "src": "~/workspaces/study/rag/rag-lab/.superpowers/sdd/2026-08-04-plan-01-skeleton-naive-rag/task-2-report.md",
+   "dst": "nhieu/rag/rag-lab/.superpowers/sdd/2026-08-04-plan-01-skeleton-naive-rag/task-2-report.md",
+   "sha256": "d95d9530e66fa3513c50d1c68ffa692efd1c927e7fec55fa22aadcfcc172a230",
+   "bytes": 6318
+  },
+  {
+   "src": "~/workspaces/study/rag/rag-lab/.superpowers/sdd/2026-08-04-plan-01-skeleton-naive-rag/task-3-brief.md",
+   "dst": "nhieu/rag/rag-lab/.superpowers/sdd/2026-08-04-plan-01-skeleton-naive-rag/task-3-brief.md",
+   "sha256": "dc606ec9e0b8460510d45c2f7c26d507528f6b36841a5bf5b32606410251a5b9",
+   "bytes": 6675
+  },
+  {
+   "src": "~/workspaces/study/rag/rag-lab/.superpowers/sdd/2026-08-04-plan-01-skeleton-naive-rag/task-3-report.md",
+   "dst": "nhieu/rag/rag-lab/.superpowers/sdd/2026-08-04-plan-01-skeleton-naive-rag/task-3-report.md",
+   "sha256": "54c32bc641d4f27dda5ad5d834212deed4354611585773dbabc0d0e00d0dceb5",
+   "bytes": 9234
+  },
+  {
+   "src": "~/workspaces/study/rag/rag-lab/.superpowers/sdd/2026-08-04-plan-01-skeleton-naive-rag/task-4-brief.md",
+   "dst": "nhieu/rag/rag-lab/.superpowers/sdd/2026-08-04-plan-01-skeleton-naive-rag/task-4-brief.md",
+   "sha256": "45be27141f2ed5593d99e16e7f0b6bfe4c181ef6fe68a6ca56cb4c9e62f29146",
+   "bytes": 6252
+  },
+  {
+   "src": "~/workspaces/study/rag/rag-lab/.superpowers/sdd/2026-08-04-plan-01-skeleton-naive-rag/task-4-report.md",
+   "dst": "nhieu/rag/rag-lab/.superpowers/sdd/2026-08-04-plan-01-skeleton-naive-rag/task-4-report.md",
+   "sha256": "16e1ac8b970efd82152d2532ecda743fd760957482d0863e3212d92b7800de2e",
+   "bytes": 11175
+  },
+  {
+   "src": "~/workspaces/study/rag/rag-lab/README.md",
+   "dst": "nhieu/rag/rag-lab/README.md",
+   "sha256": "0ec0192a6a6f27e41d085ee9a42498a2751cf9b6e6232e694c4d0b89a4911503",
+   "bytes": 436
+  },
+  {
+   "src": "~/workspaces/study/rag/rag-lab/docs/superpowers/plans/2026-08-04-plan-01-skeleton-naive-rag.md",
+   "dst": "nhieu/rag/rag-lab/docs/superpowers/plans/2026-08-04-plan-01-skeleton-naive-rag.md",
+   "sha256": "4a96fe1686ce787d3e9f384ac5a3990b07da3dbd22a5ad2f27a9daa425a21662",
+   "bytes": 125115
+  },
+  {
+   "src": "~/workspaces/study/rag/rag-lab/docs/superpowers/specs/2026-08-04-rag-lab-design.md",
+   "dst": "nhieu/rag/rag-lab/docs/superpowers/specs/2026-08-04-rag-lab-design.md",
+   "sha256": "95d213484bfde4dd650741ea3a61ae26b5b5cda7ed16c8635988ca5f58a7891d",
+   "bytes": 16595
+  },
+  {
+   "src": "~/workspaces/study/distributed-system/README.md",
+   "dst": "nhieu/k8s/README.md",
+   "sha256": "a7ba405a81e3a7b3f6c4930b8609a56cfc6374c33f73114e71584d5d687df261",
+   "bytes": 2440
+  },
+  {
+   "src": "~/workspaces/study/distributed-system/docs/00-nen-tang.md",
+   "dst": "nhieu/k8s/docs/00-nen-tang.md",
+   "sha256": "78e451161545831ef2709b0c61fe068e035ad4820da74d0ddbc12bca8fb53be7",
+   "bytes": 5101
+  },
+  {
+   "src": "~/workspaces/study/distributed-system/docs/01-dung-cluster.md",
+   "dst": "nhieu/k8s/docs/01-dung-cluster.md",
+   "sha256": "e55a59a99ffa6de919df77f8fdaf2558c33dae95564489828c7dc37d028a4015",
+   "bytes": 4999
+  },
+  {
+   "src": "~/workspaces/study/distributed-system/docs/02-app-dau-tien.md",
+   "dst": "nhieu/k8s/docs/02-app-dau-tien.md",
+   "sha256": "bc690089604d5138c45523d0693c148672a1e1b945f85976b36a3f3b6c04a992",
+   "bytes": 10494
+  },
+  {
+   "src": "~/workspaces/study/distributed-system/docs/03-pod-deployment.md",
+   "dst": "nhieu/k8s/docs/03-pod-deployment.md",
+   "sha256": "e6c9840041d06e6aee01d25557fa29f024f121e0c0cec7a2430c87c975a55cbe",
+   "bytes": 7647
+  },
+  {
+   "src": "~/workspaces/study/distributed-system/docs/04-service.md",
+   "dst": "nhieu/k8s/docs/04-service.md",
+   "sha256": "72beb3f600237319c858b935a7dab13679fc8b1ac7e1f6c333da2cbe240d7fe2",
+   "bytes": 6583
+  },
+  {
+   "src": "~/workspaces/study/distributed-system/docs/05-scale-thu-cong.md",
+   "dst": "nhieu/k8s/docs/05-scale-thu-cong.md",
+   "sha256": "344ee12f82730f87425c4344dcdb48af10ad5e83126ff9481e62493cb25821ca",
+   "bytes": 6875
+  },
+  {
+   "src": "~/workspaces/study/distributed-system/docs/06-self-healing.md",
+   "dst": "nhieu/k8s/docs/06-self-healing.md",
+   "sha256": "f7695175c93d3a7763647a3a0e6fadb4a2d72b59b72e1410de91e6dc148a5003",
+   "bytes": 10873
+  },
+  {
+   "src": "~/workspaces/study/distributed-system/docs/07-hpa.md",
+   "dst": "nhieu/k8s/docs/07-hpa.md",
+   "sha256": "1d7284581d3f29b86c344038965672708e07fbf47bdc28bc219238278837df16",
+   "bytes": 11110
+  },
+  {
+   "src": "~/workspaces/study/distributed-system/docs/08-tong-ket.md",
+   "dst": "nhieu/k8s/docs/08-tong-ket.md",
+   "sha256": "d677b2b76d00a0a483e186667f4aaef6ef00280c5430459a507bd8dfbaec9bb9",
+   "bytes": 4679
+  },
+  {
+   "src": "~/workspaces/study/distributed-system/docs/phase-2/01-rolling-update-rollback.md",
+   "dst": "nhieu/k8s/docs/phase-2/01-rolling-update-rollback.md",
+   "sha256": "3fc8cd08d1f90ccaf8eb3bde535dc95895dafa2bc21ab814dbc5dfec3265c18a",
+   "bytes": 271
+  },
+  {
+   "src": "~/workspaces/study/distributed-system/docs/phase-2/02-ingress.md",
+   "dst": "nhieu/k8s/docs/phase-2/02-ingress.md",
+   "sha256": "a04f1fef77e1a22133b73b13d68f630dcc633688ebe0ad3b4b69366f820079d4",
+   "bytes": 254
+  },
+  {
+   "src": "~/workspaces/study/distributed-system/docs/phase-2/03-configmap-secret.md",
+   "dst": "nhieu/k8s/docs/phase-2/03-configmap-secret.md",
+   "sha256": "cd90b5064e985ddebbb0cfb80e50439fad2094cf40b1380867b26213e7af7e6d",
+   "bytes": 247
+  },
+  {
+   "src": "~/workspaces/study/distributed-system/docs/phase-2/04-health-probes.md",
+   "dst": "nhieu/k8s/docs/phase-2/04-health-probes.md",
+   "sha256": "f9cd6a00d2755f79c013a7c58a9a2ace74604e79745c7af0e3b5be65d628efa0",
+   "bytes": 246
+  },
+  {
+   "src": "~/workspaces/study/distributed-system/docs/phase-2/05-storage-statefulset.md",
+   "dst": "nhieu/k8s/docs/phase-2/05-storage-statefulset.md",
+   "sha256": "7f041863fbc7e5f502b5fd2962881070faad0a07345529e4cc6f39ea76170d15",
+   "bytes": 266
+  },
+  {
+   "src": "~/workspaces/study/distributed-system/docs/phase-2/06-namespaces.md",
+   "dst": "nhieu/k8s/docs/phase-2/06-namespaces.md",
+   "sha256": "7dbb6dfbfabb0ba51564f3df6effc939181df1ac73e89be98ef848bb2fe6538f",
+   "bytes": 222
+  },
+  {
+   "src": "~/workspaces/study/distributed-system/docs/phase-2/07-helm-kustomize.md",
+   "dst": "nhieu/k8s/docs/phase-2/07-helm-kustomize.md",
+   "sha256": "0eadf90e533f601d60feb11d0eaacbd1f717e85108ce17415e210d4b6c7d65ce",
+   "bytes": 234
+  },
+  {
+   "src": "~/workspaces/study/distributed-system/docs/phase-2/08-observability.md",
+   "dst": "nhieu/k8s/docs/phase-2/08-observability.md",
+   "sha256": "0041dedc4bf935a0ee7dc967c4077bee3d516d3b93efc68542e46b3538cd5eae",
+   "bytes": 217
+  },
+  {
+   "src": "~/workspaces/study/distributed-system/docs/phase-2/09-rbac-bao-mat.md",
+   "dst": "nhieu/k8s/docs/phase-2/09-rbac-bao-mat.md",
+   "sha256": "4037bba0886b10e51cfcd9a1c44bed32bbb58fc1f9e943148750e339a96b8ccb",
+   "bytes": 239
+  },
+  {
+   "src": "~/workspaces/study/distributed-system/docs/phase-2/10-network-policies.md",
+   "dst": "nhieu/k8s/docs/phase-2/10-network-policies.md",
+   "sha256": "aa85e6d248897d35e67b317f2af93e80b0b12ad13cc901a51e13cf0c035684c4",
+   "bytes": 238
+  },
+  {
+   "src": "~/workspaces/study/distributed-system/docs/superpowers/plans/2026-06-16-k8s-learning-lab.md",
+   "dst": "nhieu/k8s/docs/superpowers/plans/2026-06-16-k8s-learning-lab.md",
+   "sha256": "ed54fd8b453a835a8405528b78d70d665d43665f081fd250c4a550dfdc687a53",
+   "bytes": 39599
+  },
+  {
+   "src": "~/workspaces/study/distributed-system/docs/superpowers/specs/2026-06-16-k8s-learning-lab-design.md",
+   "dst": "nhieu/k8s/docs/superpowers/specs/2026-06-16-k8s-learning-lab-design.md",
+   "sha256": "fdda1c6b326e329f90816f91414c29fcc8bf614e48d08e1eda8904856c429ada",
+   "bytes": 12466
+  },
+  {
+   "src": "~/workspaces/study/distributed-system/solution/README.md",
+   "dst": "nhieu/k8s/solution/README.md",
+   "sha256": "3a4235629bef4e1209f70d95fb6c08272169cfed28e76d2ce56289f16b3fe6ca",
+   "bytes": 430
+  }
+ ]
+}

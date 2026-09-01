@@ -14,3 +14,9 @@ wheels/
 
 # Subagent-driven-development workspace (per-plan scratch, never committed)
 .superpowers/
+
+# Cache embedding của bench_k_sweep (EXP-007) — tốn API, không tái tạo trong CI
+bench/.embed_cache.json
+
+# Corpus v3 lắp từ học liệu cá nhân — đóng băng bằng manifest (commit), nội dung thì không
+bench/corpus_v3/
