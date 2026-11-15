@@ -44,7 +44,7 @@ def test_noise_band_lay_bien_do_max_tru_min():
 
 
 def test_load_noise_khong_co_file_thi_dung_nguong_tam(tmp_path):
-    band, tam, ver = run_bench.load_noise(tmp_path / "khong-ton-tai.json")
+    band, tam, ver, _ = run_bench.load_noise(tmp_path / "khong-ton-tai.json")
 
     assert tam is True
     assert ver is None
@@ -62,7 +62,7 @@ def test_load_noise_doc_duoc_file_da_do(tmp_path):
         "band": {"answer_recall": 2.1, "single_hop": 4.2},
     }), encoding="utf-8")
 
-    band, tam, ver = run_bench.load_noise(p)
+    band, tam, ver, _ = run_bench.load_noise(p)
 
     assert tam is False
     assert ver == 2
@@ -83,7 +83,7 @@ def test_load_noise_file_cu_khong_co_truong_phien_ban(tmp_path):
         "band": {"answer_recall": 2.1},
     }), encoding="utf-8")
 
-    _, _, ver = run_bench.load_noise(p)
+    _, _, ver, _ = run_bench.load_noise(p)
 
     assert ver is None
 

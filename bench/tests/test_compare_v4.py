@@ -1,0 +1,324 @@
+"""So sánh, gate và biên nhiễu cho đề v4: khoá theo tập + corpus, chiếu tập, trung bình
+nhiều lượt, gate chỉ phán theo ba con số tiêu đề, giấu id holdout của chatbot."""
+from __future__ import annotations
+
+import asyncio
+import json
+
+import pytest
+
+import run_bench
+from conftest import make_run
+from run_bench import (HEADLINE_KEYS, check_same_version, chieu_split, diff,
+                       khoa_phan_quyet, print_diff, print_gate, trung_binh, verdict)
+
+
+def _kq(qid, group, passed, split, **kw):
+    return {"id": qid, "group": group, "passed": passed, "reason": "", "latency_ms": 10,
+            "split": split, **kw}
+
+
+def run(split="dev", sha="sha1", version=4, judge=None, overall=50.0, abstention=80.0,
+        grounded=40.0, passed=None, **extra):
+    doc = make_run(questions_version=version, abstention=abstention,
+                   passed=passed, **extra)
+    doc["summary"]["overall_recall"] = overall
+    doc["summary"]["grounded_recall"] = grounded
+    if version >= 4:
+        doc["split"] = split
+        doc["corpus_manifest_sha"] = sha
+    if judge is not None:
+        doc["judge"] = judge
+    return doc
+
+
+def _band(v=2.0):
+    return {k: v for k in run_bench.METRIC_KEYS}
+
+
+# --- khoá so sánh -------------------------------------------------------------------
+
+def test_khac_split_bi_tu_choi_va_chi_cach_sua():
+    assert "--split" in check_same_version([run(split="dev"), run(split="all")])
+
+
+def test_khac_sha_corpus_bi_tu_choi():
+    msg = check_same_version([run(sha="aaa"), run(sha="bbb")])
+    assert msg is not None and "corpus" in msg
+
+
+def test_cung_split_cung_sha_cho_qua():
+    assert check_same_version([run(), run()]) is None
+
+
+def test_luot_cu_khong_co_split_van_so_duoc_voi_nhau():
+    assert check_same_version([run(version=3), run(version=3)]) is None
+
+
+# --- chiếu tập ----------------------------------------------------------------------
+
+def _run_all():
+    doc = run(split="all")
+    doc["results"] = [
+        _kq("S01", "single_hop", True, "dev"),
+        _kq("S02", "single_hop", False, "dev"),
+        _kq("X01", "out_of_scope", True, "holdout"),
+        _kq("S03", "single_hop", True, "holdout"),
+    ]
+    return doc
+
+
+def test_chieu_all_ve_dev_tinh_lai_tom_tat():
+    r = chieu_split(_run_all(), "dev")
+    assert r["split"] == "dev"
+    assert [x["id"] for x in r["results"]] == ["S01", "S02"]
+    assert r["summary"]["single_hop"]["total"] == 2
+    assert r["summary"]["single_hop"]["pct"] == 50.0
+
+
+def test_chieu_cung_tap_tra_nguyen():
+    r = run(split="dev")
+    assert chieu_split(r, "dev") is r
+
+
+def test_chieu_dev_ve_holdout_la_loi():
+    with pytest.raises(ValueError):
+        chieu_split(run(split="dev"), "holdout")
+
+
+def test_chieu_giu_co_giam_khao_hieu_chuan():
+    r = _run_all()
+    r["judge"] = {"model": "m", "version": "1", "calibrated": True}
+    assert chieu_split(r, "dev")["summary"]["explain"]["calibrated"] is True
+
+
+# --- trung bình ---------------------------------------------------------------------
+
+def test_trung_binh_hai_luot():
+    a = run(overall=50.0, passed={"S01": True, "S02": True, "S03": False},
+            run_id="20260816-100000-graphrag-aaaaaaa")
+    b = run(overall=60.0, passed={"S01": True, "S02": False, "S03": False},
+            run_id="20260816-110000-graphrag-bbbbbbb")
+    m = trung_binh([a, b])
+    assert m["summary"]["overall_recall"] == 55.0
+    assert m["summary"]["single_hop"]["pct"] == 60.0
+    p = {r["id"]: r["passed"] for r in m["results"]}
+    assert p == {"S01": True, "S02": False, "S03": False}  # đạt 1/2 → không quá nửa
+    assert m["run_id"] == "20260816-100000-graphrag-aaaaaaa+20260816-110000-graphrag-bbbbbbb"
+
+
+# --- gate ---------------------------------------------------------------------------
+
+def test_khoa_phan_quyet():
+    assert khoa_phan_quyet(4) == HEADLINE_KEYS
+    assert khoa_phan_quyet(3) is None
+
+
+def test_gate_v4_chi_phan_theo_ba_tieu_de(capsys):
+    a, b = run(single=60.0), run(single=40.0)
+    d = diff(a, b)
+    keys = khoa_phan_quyet(4)
+    assert verdict(d, _band(), keys) == "NEUTRAL"
+    assert verdict(d, _band()) == "FAIL"
+    print_gate(d, _band(), False, keys)
+    assert "cảnh báo" in capsys.readouterr().out
+
+
+def test_gate_v4_fail_khi_tieu_de_tut():
+    d = diff(run(overall=60.0), run(overall=50.0))
+    assert verdict(d, _band(), khoa_phan_quyet(4)) == "FAIL"
+
+
+def test_gate_v4_pass_khi_tieu_de_tang():
+    d = diff(run(abstention=60.0), run(abstention=80.0))
+    assert verdict(d, _band(), khoa_phan_quyet(4)) == "PASS"
+
+
+def test_gate_de_cu_van_xet_moi_chi_so(capsys):
+    a, b = make_run(single=60.0, questions_version=3), make_run(single=40.0, questions_version=3)
+    d = diff(a, b)
+    assert verdict(d, _band(), khoa_phan_quyet(3)) == "FAIL"
+    print_gate(d, _band(), False, khoa_phan_quyet(3))
+    assert "cảnh báo" not in capsys.readouterr().out
+
+
+def _ghi(tmp_path, name, doc):
+    p = tmp_path / name
+    p.write_text(json.dumps(doc), encoding="utf-8")
+    return str(p)
+
+
+def _chay_gate(monkeypatch, *args):
+    monkeypatch.setattr(run_bench.sys, "argv", ["run_bench.py", *args])
+    return asyncio.run(run_bench.main())
+
+
+def test_gate_nhan_nhieu_file_moi_phia(tmp_path, monkeypatch, capsys):
+    a1 = _ghi(tmp_path, "a1.json", run(overall=50.0, run_id="20260816-100000-g-aaaaaaa"))
+    a2 = _ghi(tmp_path, "a2.json", run(overall=50.0, run_id="20260816-100100-g-aaaaaaa"))
+    b1 = _ghi(tmp_path, "b1.json", run(overall=80.0, run_id="20260816-110000-g-bbbbbbb"))
+    b2 = _ghi(tmp_path, "b2.json", run(overall=70.0, run_id="20260816-110100-g-bbbbbbb"))
+    noise = tmp_path / "noise.json"
+    noise.write_text(json.dumps({"questions_version": 4, "split": "dev",
+                                 "band": _band()}), encoding="utf-8")
+    monkeypatch.setattr(run_bench, "NOISE_FILE", noise)
+
+    code = _chay_gate(monkeypatch, "--gate", f"{a1}, {a2}", f"{b1},{b2}")
+    out = capsys.readouterr().out
+
+    assert code == run_bench.EXIT_CODE["PASS"]
+    assert "+20260816-100100-g-aaaaaaa" in out  # run_id nối bằng +
+    assert "+20260816-110100-g-bbbbbbb" in out
+    assert "75.0%" in out  # trung bình của 70 và 80
+
+
+def test_gate_nhieu_file_lech_tap_bi_tu_choi(tmp_path, monkeypatch, capsys):
+    a = _ghi(tmp_path, "a.json", run(split="dev"))
+    b = _ghi(tmp_path, "b.json", run(split="all"))
+    assert _chay_gate(monkeypatch, "--gate", a, b) == 1
+    assert "--split" in capsys.readouterr().out
+
+
+def test_split_chieu_luot_toan_de_truoc_khi_gate(tmp_path, monkeypatch, capsys):
+    a = _ghi(tmp_path, "a.json", run(split="dev"))
+    b = _ghi(tmp_path, "b.json", _run_all())
+    noise = tmp_path / "noise.json"
+    noise.write_text(json.dumps({"questions_version": 4, "split": "dev",
+                                 "band": _band()}), encoding="utf-8")
+    monkeypatch.setattr(run_bench, "NOISE_FILE", noise)
+    _chay_gate(monkeypatch, "--gate", a, b, "--split", "dev")
+    out = capsys.readouterr().out
+    assert "--split" not in out  # không bị từ chối vì lệch tập
+
+
+def test_noise_khac_split_thi_dung_nguong_tam(tmp_path, monkeypatch, capsys):
+    a = _ghi(tmp_path, "a.json", run(split="dev"))
+    b = _ghi(tmp_path, "b.json", run(split="dev"))
+    noise = tmp_path / "noise.json"
+    noise.write_text(json.dumps({"questions_version": 4, "split": "all",
+                                 "band": _band(0.1)}), encoding="utf-8")
+    monkeypatch.setattr(run_bench, "NOISE_FILE", noise)
+    _chay_gate(monkeypatch, "--gate", a, b)
+    out = capsys.readouterr().out
+    assert "tập all" in out and "tập dev" in out
+    assert "ngưỡng tạm" in out
+
+
+def test_load_noise_tra_split(tmp_path):
+    p = tmp_path / "noise.json"
+    p.write_text(json.dumps({"questions_version": 4, "split": "dev", "band": {}}),
+                 encoding="utf-8")
+    assert run_bench.load_noise(p)[3] == "dev"
+    p.write_text(json.dumps({"questions_version": 3, "band": {}}), encoding="utf-8")
+    assert run_bench.load_noise(p)[3] is None
+
+
+def test_noise_cu_khong_split_tren_de_cu_khong_canh_bao_them(tmp_path, monkeypatch, capsys):
+    a = _ghi(tmp_path, "a.json", run(version=3))
+    b = _ghi(tmp_path, "b.json", run(version=3))
+    noise = tmp_path / "noise.json"
+    noise.write_text(json.dumps({"questions_version": 3, "band": _band()}), encoding="utf-8")
+    monkeypatch.setattr(run_bench, "NOISE_FILE", noise)
+    _chay_gate(monkeypatch, "--gate", a, b)
+    out = capsys.readouterr().out
+    assert "tập" not in out and "ngưỡng tạm" not in out
+
+
+def test_noise_band_ghi_khoa_split(tmp_path, monkeypatch):
+    paths = []
+    for i in range(3):
+        d = _run_all()
+        d["run_id"] = f"r{i}"
+        paths.append(_ghi(tmp_path, f"r{i}.json", d))
+    noise = tmp_path / "noise.json"
+    monkeypatch.setattr(run_bench, "NOISE_FILE", noise)
+    assert _chay_gate(monkeypatch, "--noise-band", *paths, "--split", "dev") == 0
+    assert json.loads(noise.read_text(encoding="utf-8"))["split"] == "dev"
+
+
+# --- giấu id holdout ----------------------------------------------------------------
+
+def _cap_chatbot(system="chatbot"):
+    a = run(passed={}, system=system)
+    b = run(passed={}, system=system)
+    a["results"] = [_kq("S01", "single_hop", False, "dev"),
+                    _kq("S02", "single_hop", False, "holdout"),
+                    _kq("S03", "single_hop", True, "holdout")]
+    b["results"] = [_kq("S01", "single_hop", True, "dev"),
+                    _kq("S02", "single_hop", True, "holdout"),
+                    _kq("S03", "single_hop", False, "holdout")]
+    return a, b
+
+
+def test_gate_chatbot_khong_in_id_holdout(capsys):
+    a, b = _cap_chatbot()
+    d = diff(a, b)
+    print_gate(d, _band(), False, khoa_phan_quyet(4))
+    print_diff(d)
+    out = capsys.readouterr().out
+    assert "S01" in out
+    assert "S02" not in out and "S03" not in out
+    assert "holdout" in out
+
+
+def test_he_khac_chatbot_van_in_id_holdout(capsys):
+    a, b = _cap_chatbot(system="vector")
+    a["system"] = b["system"] = "vector"
+    print_diff(diff(a, b))
+    out = capsys.readouterr().out
+    assert "S02" in out and "S03" in out
+
+
+# --- giám khảo khác phiên bản -------------------------------------------------------
+
+def test_judge_khac_phien_ban_bo_explain_va_noi_ly_do(capsys):
+    a = run(judge={"version": "1"})
+    b = run(judge={"version": "2"})
+    for r in (a, b):
+        r["summary"]["explain"] = {"pass": 1, "total": 2, "pct": 50.0, "calibrated": True}
+    d = diff(a, b)
+    assert "explain" not in d["metrics"]
+    assert "overall_recall" in d["metrics"]
+    print_diff(d)
+    assert "giám khảo" in capsys.readouterr().out
+    print_gate(d, _band(), False, khoa_phan_quyet(4))
+    assert "giám khảo" in capsys.readouterr().out
+
+
+def test_judge_cung_phien_ban_giu_explain(capsys):
+    a = run(judge={"version": "1"})
+    b = run(judge={"version": "1"})
+    for r in (a, b):
+        r["summary"]["explain"] = {"pass": 1, "total": 2, "pct": 50.0, "calibrated": True}
+    d = diff(a, b)
+    assert "explain" in d["metrics"]
+    print_diff(d)
+    assert "giám khảo" not in capsys.readouterr().out
+
+
+def test_mot_ben_vang_judge_cung_la_khac():
+    a = run()
+    b = run(judge={"version": "1"})
+    for r in (a, b):
+        r["summary"]["explain"] = {"pass": 1, "total": 2, "pct": 50.0}
+    assert "explain" not in diff(a, b)["metrics"]
+
+
+def test_ca_hai_vang_judge_khong_bo_explain():
+    a, b = run(), run()
+    for r in (a, b):
+        r["summary"]["explain"] = {"pass": 1, "total": 2, "pct": 50.0}
+    assert "explain" in diff(a, b)["metrics"]
+
+
+def test_compare_systems_v4_in_ba_dong_tieu_de(tmp_path, capsys):
+    p1 = tmp_path / "a.json"
+    p2 = tmp_path / "b.json"
+    for p, ov in ((p1, 50.0), (p2, 60.0)):
+        d = run(overall=ov)
+        d["summary"]["hallucination_rate"] = 0.0
+        p.write_text(json.dumps(d), encoding="utf-8")
+    run_bench.compare_systems([p1, p2])
+    out = capsys.readouterr().out
+    head, _, _ = out.partition("Một bước")
+    assert "60.0%" in head and "40.0%" in head and "80.0%" in head

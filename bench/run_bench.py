@@ -412,7 +412,61 @@ def check_same_version(runs: list[dict[str, Any]]) -> str | None:
                 + ", ".join(f"v{v}" for v in vers)
                 + ") — điểm không cùng thang, không so được. "
                 "Chạy lại các hệ trên cùng một phiên bản đề.")
+    if vers[0] >= 4:
+        # Từ v4 điểm còn phụ thuộc tập câu và corpus: dev và holdout là hai mẫu khác
+        # nhau, còn corpus lệch manifest thì cùng câu hỏi có đáp án khác.
+        taps = sorted({r.get("split") or "all" for r in runs})
+        if len(taps) > 1:
+            return ("Các file kết quả thuộc các tập khác nhau (" + ", ".join(taps)
+                    + ") — không so được. Thêm --split dev (hoặc holdout) để chiếu "
+                    "lượt chạy toàn đề `all` về cùng một tập.")
+        shas = {r.get("corpus_manifest_sha") for r in runs}
+        if len(shas) > 1:
+            return ("Các file kết quả chạy trên corpus khác nhau (corpus_manifest_sha "
+                    "lệch) — cùng câu hỏi có thể có đáp án khác, không so được. "
+                    "Chạy lại trên cùng một corpus.")
     return None
+
+
+def chieu_split(run: dict[str, Any], split: str) -> dict[str, Any]:
+    """Chiếu một lượt chạy toàn đề (`all`) về một tập, tính lại tóm tắt.
+
+    Lượt không có khoá `split` ở tầng trên (đề cũ) coi là `all`. Chiếu ngược (từ tập
+    nhỏ ra tập khác) là vô nghĩa nên báo lỗi thay vì im lặng trả số sai.
+    """
+    hien_co = run.get("split") or "all"
+    if hien_co == split:
+        return run
+    if hien_co != "all":
+        raise ValueError(f"không chiếu được lượt tập {hien_co!r} về {split!r} — "
+                         "chỉ chiếu được từ lượt `all`.")
+    rs = [r for r in run["results"] if r.get("split") == split]
+    calibrated = (run.get("judge") or {}).get("calibrated", False)
+    return {**run, "split": split, "results": rs,
+            "summary": summarize([QuestionResult(**r) for r in rs], judge_calibrated=calibrated)}
+
+
+def trung_binh(runs: list[dict[str, Any]]) -> dict[str, Any]:
+    """Gộp nhiều lượt cùng cấu hình thành một lượt giả để so với phía bên kia.
+
+    Chỉ số là trung bình cộng; một câu tính là đạt khi đạt ở QUÁ NỬA số lượt. Người gọi
+    phải gọi `check_same_version` trên mọi lượt trước — ở đây không kiểm lại.
+    """
+    summary = dict(runs[0]["summary"])
+    for key in METRIC_KEYS:
+        if not all(key in r["summary"] for r in runs):
+            continue
+        tb = round(sum(metric_pct(r, key) for r in runs) / len(runs), 1)
+        summary[key] = tb if key in _TOP_LEVEL_KEYS else {**runs[0]["summary"][key], "pct": tb}
+    dau: dict[str, dict[str, Any]] = {}
+    dat: dict[str, int] = {}
+    for r in runs:
+        for x in r["results"]:
+            dau.setdefault(x["id"], x)
+            dat[x["id"]] = dat.get(x["id"], 0) + bool(x["passed"])
+    results = [{**x, "passed": dat[i] * 2 > len(runs)} for i, x in dau.items()]
+    return {**runs[0], "run_id": "+".join(r["run_id"] for r in runs),
+            "summary": summary, "results": results}
 
 
 def diff(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
@@ -422,6 +476,11 @@ def diff(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
     tính riêng thì sớm muộn cũng lệch nhau.
     """
     keys = [k for k in METRIC_KEYS if k in a["summary"] and k in b["summary"]]
+    # Điểm giải thích do giám khảo LLM chấm: đổi phiên bản giám khảo là đổi thước đo
+    # (spec §6.4). Một bên vắng `judge` cũng tính là khác, trừ khi cả hai cùng vắng.
+    khac_judge = (a.get("judge") or {}).get("version") != (b.get("judge") or {}).get("version")
+    if khac_judge:
+        keys = [k for k in keys if k != "explain"]
     metrics = {
         key: {
             "before": metric_pct(a, key),
@@ -433,13 +492,36 @@ def diff(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
 
     pa = {r["id"]: r["passed"] for r in a["results"]}
     pb = {r["id"]: r["passed"] for r in b["results"]}
+    holdout = sorted({r["id"] for run in (a, b) for r in run["results"]
+                      if r.get("split") == "holdout"})
     return {
         "before_run": a["run_id"],
         "after_run": b["run_id"],
         "metrics": metrics,
         "fixed": sorted(i for i in pb if pb[i] and not pa.get(i, False)),
         "broke": sorted(i for i in pb if not pb[i] and pa.get(i, False)),
+        "bo_explain": khac_judge,
+        "holdout": holdout,
+        "giau_holdout": "chatbot" in (a.get("system"), b.get("system")),
     }
+
+
+LY_DO_BO_EXPLAIN = ("Bỏ chỉ số Giải thích: hai lượt dùng phiên bản giám khảo khác nhau "
+                    "nên điểm không cùng thước.")
+
+
+def _dong_doi(d: dict[str, Any], key: str, nhan: str) -> str:
+    """Một dòng liệt kê câu đổi trạng thái. Hệ chatbot: id holdout chỉ in số đếm."""
+    ids = d[key]
+    if d.get("giau_holdout"):
+        kin = set(d.get("holdout", []))
+        hien = [i for i in ids if i not in kin]
+        n_kin = len(ids) - len(hien)
+        txt = ", ".join(hien)
+        if n_kin:
+            txt = (txt + " · " if txt else "") + f"holdout: {n_kin} câu (ẩn id)"
+        return f"{nhan} ({len(ids)}): {txt}"
+    return f"{nhan} ({len(ids)}): {', '.join(ids)}"
 
 
 def print_diff(d: dict[str, Any]) -> None:
@@ -458,9 +540,11 @@ def print_diff(d: dict[str, Any]) -> None:
 
     # Câu nào đổi trạng thái — quan trọng hơn con số tổng, vì nó chỉ ra CHỖ nào đổi
     if d["fixed"]:
-        print(f"\n✅ mới đạt ({len(d['fixed'])}): {', '.join(d['fixed'])}")
+        print("\n" + _dong_doi(d, "fixed", "✅ mới đạt"))
     if d["broke"]:
-        print(f"❌ mới trượt ({len(d['broke'])}): {', '.join(d['broke'])}")
+        print(_dong_doi(d, "broke", "❌ mới trượt"))
+    if d.get("bo_explain"):
+        print(f"\nℹ️  {LY_DO_BO_EXPLAIN}")
     if not d["fixed"] and not d["broke"]:
         print("\nKhông câu nào đổi trạng thái.")
 
@@ -481,20 +565,21 @@ def noise_band(runs: list[dict[str, Any]]) -> dict[str, float]:
     }
 
 
-def load_noise(path: Path | None = None) -> tuple[dict[str, float], bool, int | None]:
+def load_noise(path: Path | None = None) -> tuple[dict[str, float], bool, int | None, str | None]:
     """Đọc biên nhiễu đã đo.
 
     Returns:
         (biên theo từng chỉ số, có đang dùng ngưỡng tạm không, phiên bản đề đã dùng để
-        đo biên — None nếu file không tồn tại hoặc file cũ không có trường này)
+        đo biên — None nếu file không tồn tại hoặc file cũ không có trường này, tập câu
+        đã đo biên — None nếu file không tồn tại hoặc file cũ không có trường `split`)
     """
     path = path or NOISE_FILE
     if not path.exists():
-        return {k: DEFAULT_BAND for k in METRIC_KEYS}, True, None
+        return {k: DEFAULT_BAND for k in METRIC_KEYS}, True, None, None
     doc = json.loads(path.read_text(encoding="utf-8"))
     band = doc.get("band", {})
     return ({k: float(band.get(k, DEFAULT_BAND)) for k in METRIC_KEYS}, False,
-            doc.get("questions_version"))
+            doc.get("questions_version"), doc.get("split"))
 
 
 # Ba trạng thái chứ không phải đạt/trượt: "không hỏng gì" khác hẳn "tốt lên", gộp lại
@@ -511,13 +596,21 @@ def classify(delta: float, band: float) -> str:
     return "noise"
 
 
-def verdict(d: dict[str, Any], band: dict[str, float]) -> str:
+def khoa_phan_quyet(version: int) -> list[str] | None:
+    """Chỉ số được quyền phán quyết: ba con số tiêu đề từ v4, mọi chỉ số (None) với đề cũ."""
+    return HEADLINE_KEYS if version >= 4 else None
+
+
+def verdict(d: dict[str, Any], band: dict[str, float], keys: list[str] | None = None) -> str:
     """Phán quyết cho một lần so sánh.
 
     FAIL nếu bất kỳ chỉ số nào hồi quy — kể cả khi chỉ số khác tăng mạnh. Đây chính là
     ràng buộc "không câu nào ở single_hop mới trượt" của spec benchmark §8.4.
+    Với `keys` khác None (đề v4) chỉ ba con số tiêu đề được phán — nhóm nhỏ dao động
+    mạnh, để chúng phán thì mọi lượt đo đều FAIL vì nhiễu.
     """
-    labels = [classify(d["metrics"][k]["delta"], band[k]) for k in d["metrics"]]
+    labels = [classify(d["metrics"][k]["delta"], band[k]) for k in d["metrics"]
+              if keys is None or k in keys]
     if "down" in labels:
         return "FAIL"
     if "up" in labels:
@@ -528,25 +621,35 @@ def verdict(d: dict[str, Any], band: dict[str, float]) -> str:
 MARK = {"up": "✅", "noise": "⚠️ ", "down": "❌"}
 
 
-def print_gate(d: dict[str, Any], band: dict[str, float], dung_nguong_tam: bool) -> str:
-    """In bảng gate kèm nhãn từng chỉ số, trả về phán quyết."""
+def print_gate(d: dict[str, Any], band: dict[str, float], dung_nguong_tam: bool,
+               keys: list[str] | None = None) -> str:
+    """In bảng gate kèm nhãn từng chỉ số, trả về phán quyết.
+
+    Chỉ số nằm ngoài `keys` vẫn được in nhưng mang nhãn `cảnh báo` thay vì phán quyết.
+    """
     print(f"\n{d['before_run']}  →  {d['after_run']}\n")
     print(f"{'chỉ số':<22}{'trước':>9}{'sau':>9}{'chênh':>9}{'biên':>8}  đọc")
     print("─" * 66)
-    for key, label in [*GROUPS, ("answer_recall", "ANSWER RECALL"), ("grounded_recall", "CÓ NGUỒN")]:
+    cac_dong = [*GROUPS, ("answer_recall", "ANSWER RECALL"), ("grounded_recall", "CÓ NGUỒN")]
+    if keys is not None:
+        cac_dong.insert(len(GROUPS), ("overall_recall", "ĐÚNG TỔNG"))
+    for key, label in cac_dong:
         if key not in d["metrics"]:
             continue
         m = d["metrics"][key]
         nhan = classify(m["delta"], band[key])
+        doc = MARK[nhan] if keys is None or key in keys else f"cảnh báo {MARK[nhan]}"
         print(f"{label:<22}{m['before']:>8.1f}%{m['after']:>8.1f}%"
-              f"{m['delta']:>+9.1f}{band[key]:>8.1f}  {MARK[nhan]}")
+              f"{m['delta']:>+9.1f}{band[key]:>8.1f}  {doc}")
 
+    if d.get("bo_explain"):
+        print(f"\nℹ️  {LY_DO_BO_EXPLAIN}")
     if d["broke"]:
-        print(f"\n❌ mới trượt ({len(d['broke'])}): {', '.join(d['broke'])}")
+        print("\n" + _dong_doi(d, "broke", "❌ mới trượt"))
     if d["fixed"]:
-        print(f"✅ mới đạt ({len(d['fixed'])}): {', '.join(d['fixed'])}")
+        print(_dong_doi(d, "fixed", "✅ mới đạt"))
 
-    kq = verdict(d, band)
+    kq = verdict(d, band, keys)
     print(f"\n{kq}", end="")
     print({
         "PASS": " — có chỉ số tăng vượt nhiễu, không chỉ số nào hồi quy.",
@@ -780,19 +883,29 @@ def loc_retired(questions: list[dict[str, Any]], version: int) -> list[dict[str,
     return [q for q in questions if q.get("retired") is None or q["retired"] > version]
 
 
-def compare_systems(paths: list[Path]) -> None:
+def compare_systems(paths: list[Path], runs: list[dict[str, Any]] | None = None) -> None:
     """Xếp nhiều hệ thống cạnh nhau trên cùng bộ đề.
 
     Đây là bảng trả lời câu hỏi *"graph có đáng công không"* — con số của một hệ đứng
     một mình không nói được điều đó.
     """
-    runs = [json.loads(p.read_text()) for p in paths]
+    # `runs` do người gọi đưa vào khi đã chiếu tập (--split); không có thì đọc từ `paths`.
+    if runs is None:
+        runs = [json.loads(p.read_text()) for p in paths]
     names = [r.get("system", "?") for r in runs]
 
-    print(f"\nBộ đề v{runs[0].get('questions_version') or 1} · {len(runs)} hệ thống\n")
+    version = runs[0].get("questions_version") or 1
+    print(f"\nBộ đề v{version} · {len(runs)} hệ thống\n")
     header = f"{'chỉ số':<22}" + "".join(f"{n:>16}" for n in names)
     print(header)
     print("─" * len(header))
+    if version >= 4:
+        # Ba con số tiêu đề trước, bảng nhóm chỉ để tìm CHỖ đổi.
+        for key, label in [("overall_recall", "ĐÚNG TỔNG"), ("abstention", "TỪ CHỐI ĐÚNG"),
+                           ("grounded_recall", "ĐÚNG CÓ NGUỒN")]:
+            if all(key in r["summary"] for r in runs):
+                print(f"{label:<22}" + "".join(f"{metric_pct(r, key):>15.1f}%" for r in runs))
+        print("─" * len(header))
     for key, label in GROUPS:
         if not all(key in r["summary"] for r in runs):
             continue
@@ -871,6 +984,18 @@ async def chay_de(system, questions: list[dict[str, Any]], client,
     return results
 
 
+def _nap_cac_luot(paths: list[str], split: str | None) -> list[dict[str, Any]]:
+    """Đọc các file kết quả; có `--split` thì chiếu các lượt đề v4 về tập đó.
+
+    Lượt đề cũ (< v4) không có tập nên giữ nguyên. Chiếu sai chiều ném `ValueError`.
+    """
+    runs = [json.loads(Path(p).read_text(encoding="utf-8")) for p in paths]
+    if split is None:
+        return runs
+    return [chieu_split(r, split) if (r.get("questions_version") or 1) >= 4 else r
+            for r in runs]
+
+
 async def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--system", default="chatbot",
@@ -881,9 +1006,12 @@ async def main() -> int:
     ap.add_argument("--noise-band", nargs="+", metavar="FILE",
                     help="đo biên nhiễu từ ≥3 lần chạy CÙNG cấu hình, ghi bench/noise.json")
     ap.add_argument("--gate", nargs=2, metavar=("TRƯỚC", "SAU"),
-                    help="so hai lần chạy và phán quyết PASS/NEUTRAL/FAIL")
-    ap.add_argument("--split", choices=["dev", "holdout", "all"], default="dev",
-                    help="tập câu cần chạy (đề cũ chưa chia tập luôn chạy hết)")
+                    help="so hai lần chạy và phán quyết PASS/NEUTRAL/FAIL; mỗi phía là một "
+                         "hoặc nhiều file cách nhau bằng dấu phẩy (nhiều file thì lấy trung bình)")
+    ap.add_argument("--split", choices=["dev", "holdout", "all"], default=None,
+                    help="tập câu cần chạy (mặc định dev; đề cũ chưa chia tập luôn chạy hết). "
+                         "Với --compare/--compare-systems/--gate/--noise-band: chiếu mọi "
+                         "lượt toàn đề về tập này trước khi so")
     ap.add_argument("--exp", metavar="ID",
                     help="ID thí nghiệm, dạng EXP-004-chunk-window; chèn vào tên file kết quả")
     ap.add_argument("--baseline", metavar="FILE",
@@ -892,8 +1020,11 @@ async def main() -> int:
     args = ap.parse_args()
 
     if args.compare:
-        a = json.loads(Path(args.compare[0]).read_text(encoding="utf-8"))
-        b = json.loads(Path(args.compare[1]).read_text(encoding="utf-8"))
+        try:
+            a, b = _nap_cac_luot(args.compare, args.split)
+        except ValueError as e:
+            print(e)
+            return 1
         err = check_same_version([a, b])
         if err:
             print(err)
@@ -902,18 +1033,26 @@ async def main() -> int:
         return 0
     if args.compare_systems:
         paths = [Path(p) for p in args.compare_systems]
-        runs = [json.loads(p.read_text(encoding="utf-8")) for p in paths]
+        try:
+            runs = _nap_cac_luot(args.compare_systems, args.split)
+        except ValueError as e:
+            print(e)
+            return 1
         err = check_same_version(runs)
         if err:
             print(err)
             return 1
-        compare_systems(paths)
+        compare_systems(paths, runs)
         return 0
     if args.noise_band:
         if len(args.noise_band) < 3:
             print("Cần ít nhất 3 lần chạy để đo biên nhiễu.")
             return 1
-        runs = [json.loads(Path(p).read_text(encoding="utf-8")) for p in args.noise_band]
+        try:
+            runs = _nap_cac_luot(args.noise_band, args.split)
+        except ValueError as e:
+            print(e)
+            return 1
         err = check_same_version(runs)
         if err:
             print(err)
@@ -928,6 +1067,7 @@ async def main() -> int:
             "git": git_rev(),
             "runs": len(runs),
             "questions_version": noise_version,
+            "split": runs[0].get("split"),
             "band": band,
         }, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"\nBiên nhiễu qua {len(runs)} lần chạy:")
@@ -938,13 +1078,22 @@ async def main() -> int:
         print(f"\nĐã ghi: {NOISE_FILE}")
         return 0
     if args.gate:
-        a = json.loads(Path(args.gate[0]).read_text(encoding="utf-8"))
-        b = json.loads(Path(args.gate[1]).read_text(encoding="utf-8"))
-        err = check_same_version([a, b])
+        try:
+            phia = [_nap_cac_luot([p.strip() for p in s.split(",") if p.strip()], args.split)
+                    for s in args.gate]
+        except ValueError as e:
+            print(e)
+            return 1
+        if not all(phia):
+            print("--gate cần ít nhất một file mỗi phía.")
+            return 1
+        # Kiểm trên TOÀN BỘ các lượt của cả hai phía trước khi lấy trung bình.
+        err = check_same_version([r for p in phia for r in p])
         if err:
             print(err)
             return 1
-        band, tam, noise_ver = load_noise()
+        a, b = (p[0] if len(p) == 1 else trung_binh(p) for p in phia)
+        band, tam, noise_ver, noise_split = load_noise()
         # Biên nhiễu thuộc về một phiên bản đề (spec §8) — so trên đề khác với đề đã
         # đo biên là tự lừa mình bằng một ngưỡng không đo cho tình huống này.
         # check_same_version() ở trên đã bảo đảm a và b cùng phiên bản.
@@ -959,14 +1108,22 @@ async def main() -> int:
                   "rõ đo trên đề nào, coi như CHƯA đo biên cho lần so này.\n")
             band = {k: DEFAULT_BAND for k in METRIC_KEYS}
             tam = True
-        return EXIT_CODE[print_gate(diff(a, b), band, tam)]
+        elif (noise_ver is not None and noise_split != a.get("split")
+              and not (noise_split is None and compare_ver < 4)):
+            # Cùng cách xử lý lệch phiên bản: biên đo trên tập này không áp cho tập khác.
+            print(f"⚠️  Biên nhiễu đo trên tập {noise_split or 'không rõ'}, đang so tập "
+                  f"{a.get('split') or 'không rõ'} — đo lại bằng --noise-band trước khi tin "
+                  "ngưỡng này.\n")
+            band = {k: DEFAULT_BAND for k in METRIC_KEYS}
+            tam = True
+        return EXIT_CODE[print_gate(diff(a, b), band, tam, khoa_phan_quyet(compare_ver))]
 
     doc = yaml.safe_load(QUESTIONS.read_text(encoding="utf-8"))
     questions = loc_retired(doc["questions"], doc["meta"]["version"])
     # Đề cũ (< v4) hoặc chưa có splits.json: chạy như `all`, không khoá corpus.
     splits = nap_split()
     de_v4 = doc["meta"]["version"] >= 4 and bool(splits)
-    split = args.split if de_v4 else "all"
+    split = (args.split or "dev") if de_v4 else "all"
 
     errs = validate(questions, splits if de_v4 else None)
     if errs:
