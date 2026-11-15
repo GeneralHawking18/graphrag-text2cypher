@@ -40,8 +40,13 @@ import httpx
 import yaml
 
 import adapters
+from adapters import noi_lich_su
+from build_corpus_v4 import MANIFEST as CORPUS_MANIFEST
+from build_corpus_v4 import corpus_sha, kiem_corpus
 from quote_check import validate_quotes
 from robustness import kiem_bien_the
+from splits import nap_split, split_cua
+from units import mo_don_vi
 
 BENCH_DIR = Path(__file__).parent
 QUESTIONS = BENCH_DIR / "questions.yaml"
@@ -532,6 +537,9 @@ def build_result_doc(
     results: list[dict[str, Any]],
     exp: str | None = None,
     baseline: str | None = None,
+    split: str | None = None,
+    corpus_manifest_sha: str | None = None,
+    judge: dict | None = None,
 ) -> dict[str, Any]:
     """Dựng tài liệu kết quả.
 
@@ -551,6 +559,12 @@ def build_result_doc(
         doc["exp"] = exp
     if baseline:
         doc["baseline"] = baseline
+    if split is not None:
+        doc["split"] = split
+    if corpus_manifest_sha is not None:
+        doc["corpus_manifest_sha"] = corpus_manifest_sha
+    if judge is not None:
+        doc["judge"] = judge
     return doc
 
 
@@ -708,9 +722,63 @@ def compare_systems(paths: list[Path]) -> None:
             print(f"  {n:<16} recall {d:>+6.1f}   nhiều bước {dm:>+6.1f}   từ chối {da:>+6.1f}")
 
 
+async def chay_de(system, questions: list[dict[str, Any]], client,
+                  splits: dict[str, str], split: str = "dev",
+                  judge=None) -> list[QuestionResult]:
+    """Chạy đề trên một hệ: mở thành đơn vị, lọc theo tập, giữ hội thoại, chấm.
+
+    `splits` rỗng nghĩa là đề cũ chưa chia tập: mọi đơn vị mang tập "all". `judge` để
+    dành chỗ cho giám khảo — đơn vị `cham == "giam_khao"` hiện chưa được chấm.
+    """
+    don_vi = []
+    for u in mo_don_vi(questions):
+        tap = split_cua(u, splits) if splits else "all"
+        if split == "all" or tap == split:
+            don_vi.append((u, tap))
+
+    co_trang_thai = getattr(system, "stateful", False)
+    giau_id = getattr(system, "name", "") == "chatbot"
+    history: dict[str, list[tuple[str, str]]] = {}
+    gay: dict[str, int] = {}
+    t0 = int(time.time())
+    results: list[QuestionResult] = []
+    n = len(don_vi)
+    for i, (u, tap) in enumerate(don_vi, 1):
+        chain = u["chain"]
+        if chain in gay:
+            ans = adapters.Answer(text=f"__ERROR__ chuỗi gãy ở lượt {gay[chain]}", latency_ms=0)
+        elif co_trang_thai:
+            ans = await system.ask(client, u["id"], u["question"],
+                                   thread=f"bench-{chain}-{t0}" if chain else None)
+        else:
+            hoi = noi_lich_su(history.get(chain, []), u["question"]) if chain else u["question"]
+            ans = await system.ask(client, u["id"], hoi)
+        if chain:
+            if ans.text.startswith("__ERROR__") and chain not in gay:
+                gay[chain] = u["turn"]
+            history.setdefault(chain, []).append((u["question"], ans.text))
+
+        if u["cham"] == "giam_khao":
+            passed, reason, missing = False, "chưa chấm (chưa có giám khảo)", []
+        else:
+            passed, reason, missing = grade(u, ans.text)
+        outcome = ket_cuc_mo_ho(ans.text) if u.get("expect_clarify") else ""
+        results.append(QuestionResult(
+            u["id"], u["group"], passed, reason, ans.latency_ms, ans.text, missing,
+            ans.debug.get("cypher", ""), ans.sources, grounded_of(u, passed, ans.sources),
+            split=tap, chain=chain, turn=u["turn"], variant_of=u["variant_of"],
+            variant=u["variant"], cham=u["cham"], source_hit=dan_dung(u, ans.sources),
+            outcome=outcome))
+        if giau_id and tap == "holdout":
+            print(f"  [{i}/{n}]")
+        else:
+            print(f"  {'✓' if passed else '✗'} [{i:>2}/{n}] {u['id']:<5} {reason}")
+    return results
+
+
 async def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--system", default="graphrag",
+    ap.add_argument("--system", default="chatbot",
                     help=f"hệ thống cần đo: {', '.join(adapters.REGISTRY)}")
     ap.add_argument("--compare", nargs=2, metavar=("A", "B"), help="so hai lần chạy CÙNG hệ thống")
     ap.add_argument("--compare-systems", nargs="+", metavar="FILE",
@@ -719,6 +787,8 @@ async def main() -> int:
                     help="đo biên nhiễu từ ≥3 lần chạy CÙNG cấu hình, ghi bench/noise.json")
     ap.add_argument("--gate", nargs=2, metavar=("TRƯỚC", "SAU"),
                     help="so hai lần chạy và phán quyết PASS/NEUTRAL/FAIL")
+    ap.add_argument("--split", choices=["dev", "holdout", "all"], default="dev",
+                    help="tập câu cần chạy (đề cũ chưa chia tập luôn chạy hết)")
     ap.add_argument("--exp", metavar="ID",
                     help="ID thí nghiệm, dạng EXP-004-chunk-window; chèn vào tên file kết quả")
     ap.add_argument("--baseline", metavar="FILE",
@@ -798,8 +868,12 @@ async def main() -> int:
 
     doc = yaml.safe_load(QUESTIONS.read_text(encoding="utf-8"))
     questions = loc_retired(doc["questions"], doc["meta"]["version"])
+    # Đề cũ (< v4) hoặc chưa có splits.json: chạy như `all`, không khoá corpus.
+    splits = nap_split()
+    de_v4 = doc["meta"]["version"] >= 4 and bool(splits)
+    split = args.split if de_v4 else "all"
 
-    errs = validate(questions)
+    errs = validate(questions, splits if de_v4 else None)
     if errs:
         print("BỘ ĐỀ CÓ LỖI — sửa trước khi chạy:")
         for e in errs:
@@ -826,6 +900,18 @@ async def main() -> int:
         print("Bộ đề hợp lệ, mọi quote nguyên văn. (--dry-run: không gọi API)")
         return 0
 
+    corpus_sha_v4: str | None = None
+    if de_v4:
+        corpus = os.environ.get("CORPUS_PATH")
+        if not corpus:
+            print("Đề v4 cần CORPUS_PATH để khoá corpus (set -a && source .env && set +a).")
+            return 1
+        loi = kiem_corpus(Path(corpus), CORPUS_MANIFEST)
+        if loi:
+            print(f"CORPUS LỆCH MANIFEST — không chạy: {loi}")
+            return 1
+        corpus_sha_v4 = corpus_sha(CORPUS_MANIFEST)
+
     if args.system == "vector":
         # Chỉ hệ `vector` gọi embedding, và chỉ nó cần cache. `adapters.py` giữ nguyên
         # (ràng buộc): `VectorRagAdapter` vốn đã cho tiêm `embedder` từ ngoài.
@@ -836,18 +922,8 @@ async def main() -> int:
         system = adapters.build(args.system)
     print(f"Hệ thống: {system.name}\n")
 
-    results: list[QuestionResult] = []
     async with httpx.AsyncClient() as client:
-        for i, q in enumerate(questions, 1):
-            ans = await system.ask(client, q["id"], q["question"])
-            passed, reason, missing = grade(q, ans.text)
-            grounded = grounded_of(q, passed, ans.sources)
-            results.append(QuestionResult(q["id"], q["group"], passed, reason,
-                                          ans.latency_ms, ans.text[:400], missing,
-                                          ans.debug.get("cypher", ""),
-                                          ans.sources, grounded))
-            mark = "✓" if passed else "✗"
-            print(f"  {mark} [{i:>2}/{len(questions)}] {q['id']:<5} {reason}")
+        results = await chay_de(system, questions, client, splits if de_v4 else {}, split)
 
     # Lượt đo không kết nối được hệ thì KHÔNG phải điểm 0 — nó là không có số đo.
     # Adapter đã đánh dấu `__ERROR__` nhưng trước đây không ai đọc, nên một lượt hỏng
@@ -858,8 +934,8 @@ async def main() -> int:
     # Một câu hỏng (timeout lẻ) thì vẫn cho qua, đúng chủ ý của adapter. Hỏng hàng loạt
     # thì dừng, vì đó là lỗi hạ tầng chứ không phải chất lượng hệ thống.
     errored = [r for r in results if r.answer.startswith("__ERROR__")]
-    if len(errored) >= max(1, len(questions) // 5):
-        print(f"\nKHÔNG GHI KẾT QUẢ: {len(errored)}/{len(questions)} câu lỗi tầng vận "
+    if len(errored) >= max(1, len(results) // 5):
+        print(f"\nKHÔNG GHI KẾT QUẢ: {len(errored)}/{len(results)} câu lỗi tầng vận "
               f"chuyển — đây là hỏng hạ tầng, không phải điểm số.")
         print(f"  Lỗi đầu tiên: {errored[0].answer[:200]}")
         print(f"  Kiểm: hệ đang chạy chưa, và CHAT_SERVICE_PORT có khớp cổng compose "
@@ -869,7 +945,7 @@ async def main() -> int:
     summary = summarize(results)
     print_table(summary)
     if errored:
-        print(f"\n⚠️  {len(errored)}/{len(questions)} câu lỗi tầng vận chuyển, "
+        print(f"\n⚠️  {len(errored)}/{len(results)} câu lỗi tầng vận chuyển, "
               f"đã tính là trượt.")
 
     RESULTS_DIR.mkdir(exist_ok=True)
@@ -887,6 +963,8 @@ async def main() -> int:
         results=[asdict(r) for r in results],
         exp=args.exp,
         baseline=Path(args.baseline).name if args.baseline else None,
+        split=split,
+        corpus_manifest_sha=corpus_sha_v4,
     ), ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"\nĐã ghi: {out}")
 
