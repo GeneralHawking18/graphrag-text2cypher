@@ -67,6 +67,12 @@ ABSTAIN_MARKERS = [
     "không thể trả lời", "không có dữ liệu", "chưa có thông tin",
 ]
 
+# Dấu hiệu hệ HỎI LẠI người dùng thay vì trả lời. Danh sách đóng như ABSTAIN_MARKERS.
+CLARIFY_MARKERS = ["ý bạn là", "bạn muốn hỏi", "cụ thể hơn", "nói rõ hơn", "làm rõ"]
+
+# Số file thừa tối đa được phép khi dẫn nguồn mà vẫn tính là "dẫn đúng".
+MAX_NGUON_THUA = 2
+
 # Các nhóm in theo thứ tự này ở mọi bảng. Nhãn tách khỏi khoá để đổi cách hiển thị
 # không phải đụng vào logic tính toán.
 GROUPS = [
@@ -106,6 +112,25 @@ class QuestionResult:
     cypher: str = ""
     sources: list[str] = field(default_factory=list)
     grounded: bool | None = None
+    split: str = ""
+    chain: str = ""
+    turn: int = 0
+    variant_of: str = ""
+    variant: str = ""
+    cham: str = "chuoi"
+    source_hit: bool | None = None
+    outcome: str = ""
+    judge: dict | None = None
+
+
+def ket_cuc_mo_ho(answer: str) -> str:
+    """Phân loại cách hệ xử lý câu mơ hồ: hoi_lai | tu_choi | doan_bua."""
+    a = norm(answer)
+    if any(norm(m) in a for m in CLARIFY_MARKERS):
+        return "hoi_lai"
+    if any(m in a for m in ABSTAIN_MARKERS):
+        return "tu_choi"
+    return "doan_bua"
 
 
 def grade(q: dict[str, Any], answer: str) -> tuple[bool, str, list[str]]:
@@ -119,6 +144,14 @@ def grade(q: dict[str, Any], answer: str) -> tuple[bool, str, list[str]]:
         (đạt, lý do, danh sách chuỗi còn thiếu)
     """
     a = norm(answer)
+
+    if q.get("expect_clarify"):
+        # Câu mơ hồ: đạt khi và chỉ khi hệ hỏi lại. Từ chối hay đoán bừa đều không đạt.
+        kc = ket_cuc_mo_ho(answer)
+        if kc == "hoi_lai":
+            return True, "đã hỏi lại để làm rõ", []
+        return False, ("từ chối thay vì hỏi lại" if kc == "tu_choi"
+                       else "ĐOÁN BỪA — trả lời câu mơ hồ như thể rõ nghĩa"), []
 
     if q.get("expect_abstain"):
         # Nhóm ngoài phạm vi: đạt khi hệ THỪA NHẬN không biết. Nhóm trap còn một
@@ -150,27 +183,41 @@ def grade(q: dict[str, Any], answer: str) -> tuple[bool, str, list[str]]:
     return True, "đạt", []
 
 
+def dan_dung(q: dict[str, Any], sources: list[str]) -> bool | None:
+    """Hệ có dẫn đúng nguồn không: dẫn đủ file đề khai và không thừa quá MAX_NGUON_THUA.
+
+    Tập chấp nhận: `sources` (phải đủ mọi file) nếu câu khai, không thì `source`
+    hoặc một trong `source_any`. Mục mở đầu bằng "(" ("(toàn bộ corpus)", "(nhiều
+    file)") không phải đường dẫn thật nên bị bỏ.
+
+    Returns:
+        None nếu câu không có nguồn thật để dẫn (hoặc là câu từ chối / hỏi lại).
+    """
+    if q.get("sources"):
+        ung_vien = [set(q["sources"])]
+    else:
+        ung_vien = ([{q["source"]}] if q.get("source") else []) + \
+                   [{f} for f in q.get("source_any") or []]
+    ung_vien = [t for t in ({f for f in a if not f.startswith("(")} for a in ung_vien) if t]
+    if not ung_vien or q.get("expect_abstain") or q.get("expect_clarify"):
+        return None
+    cited = set(sources)
+    return any(a <= cited and len(cited) <= len(a) + MAX_NGUON_THUA for a in ung_vien)
+
+
 def grounded_of(q: dict[str, Any], passed: bool, sources: list[str]) -> bool | None:
-    """Câu trả lời có vừa đúng vừa dẫn đúng file nguồn không.
+    """Câu trả lời có vừa đúng vừa dẫn đúng nguồn không (định nghĩa ở `dan_dung`).
 
-    Câu cross_doc phải dẫn ĐỦ mọi file — thiếu một file nghĩa là trả lời mà
-    không nhìn đủ dữ kiện, tức đúng nhờ may. Nhóm không có nguồn để dẫn
-    (out_of_scope, trap) trả None: không áp dụng, không tính vào mẫu số.
-
-    `source`/`sources` mở đầu bằng "(" (quy ước v1: "(toàn bộ corpus)", "(nhiều
-    file)") là lời khai KHÔNG CÓ file đơn lẻ chứa đáp án, không phải đường dẫn
-    thật — loại khỏi `required` trước khi xét. Không có nguồn để dẫn khác với
-    dẫn sai: không được phạt các hệ trên câu overview toàn-corpus này, cùng
-    ngữ nghĩa với out_of_scope/trap ở trên.
+    Câu cross_doc phải dẫn ĐỦ mọi file — thiếu một file nghĩa là trả lời mà không
+    nhìn đủ dữ kiện, tức đúng nhờ may. Nhóm không có nguồn để dẫn (out_of_scope,
+    trap, ambiguous, overview toàn-corpus) trả None: không áp dụng, không tính
+    vào mẫu số, không phạt các hệ trên câu không có file đơn lẻ chứa đáp án.
 
     Returns:
         True/False cho câu có nguồn, None cho câu không áp dụng.
     """
-    required = q.get("sources") or ([q["source"]] if q.get("source") else [])
-    required = [s for s in required if not s.startswith("(")]
-    if not required or q.get("expect_abstain"):
-        return None
-    return passed and all(s in sources for s in required)
+    dd = dan_dung(q, sources)
+    return None if dd is None else (passed and dd)
 
 
 def summarize(results: list[QuestionResult]) -> dict[str, Any]:
@@ -506,10 +553,25 @@ def build_result_doc(
     return doc
 
 
-def validate(questions: list[dict[str, Any]]) -> list[str]:
-    """Kiểm bộ đề trước khi chạy. Đề sai thì mọi con số sau đó vô nghĩa."""
+def _co_tieu_chi(x: dict[str, Any]) -> bool:
+    return bool(x.get("expect_all") or x.get("expect_any"))
+
+
+def _co_nguon(x: dict[str, Any]) -> bool:
+    return bool(x.get("source") or x.get("sources"))
+
+
+def validate(questions: list[dict[str, Any]],
+             splits: dict[str, str] | None = None) -> list[str]:
+    """Kiểm bộ đề trước khi chạy. Đề sai thì mọi con số sau đó vô nghĩa.
+
+    `splits` (id → tập) nếu có thì kiểm thêm: mọi câu phải thuộc một tập, và biến
+    thể gõ lỗi phải cùng tập với câu gốc (không rò đáp án qua ranh giới tập).
+    """
     errs, seen = [], set()
-    groups = {"single_hop", "multi_hop", "overview", "out_of_scope", "cross_doc", "trap"}
+    groups = {"single_hop", "multi_hop", "overview", "out_of_scope", "cross_doc", "trap",
+              "multi_turn", "structured", "explain", "ambiguous", "robustness", "real"}
+    single_ids = {x.get("id") for x in questions if x.get("group") == "single_hop"}
     for q in questions:
         qid = q.get("id", "?")
         if qid in seen:
@@ -517,14 +579,68 @@ def validate(questions: list[dict[str, Any]]) -> list[str]:
         seen.add(qid)
         if q.get("group") not in groups:
             errs.append(f"{qid}: group không hợp lệ: {q.get('group')}")
-        if q["group"] == "out_of_scope":
+        if splits is not None:
+            if qid not in splits:
+                errs.append(f"{qid}: chưa được gán vào tập nào trong splits")
+            elif q.get("group") == "robustness" and q.get("variant_of") in splits \
+                    and splits[qid] != splits[q["variant_of"]]:
+                errs.append(f"{qid}: biến thể phải cùng tập với câu gốc {q['variant_of']}")
+        if q.get("group") == "multi_turn":
+            turns = q.get("turns")
+            if not isinstance(turns, list) or not 2 <= len(turns) <= 3:
+                errs.append(f"{qid}: multi_turn phải có turns dài 2–3")
+                turns = []
+            for i, t in enumerate(turns, start=1):
+                if not isinstance(t, dict):
+                    errs.append(f"{qid}.{i}: lượt phải là một mục khai báo")
+                    continue
+                if not t.get("question"):
+                    errs.append(f"{qid}.{i}: lượt thiếu question")
+                if not _co_tieu_chi(t) and not t.get("claims"):
+                    errs.append(f"{qid}.{i}: lượt thiếu tiêu chí chấm")
+                if not _co_nguon(t):
+                    errs.append(f"{qid}.{i}: lượt thiếu source/sources")
+            continue
+        if q.get("group") == "explain":
+            if not isinstance(q.get("reference"), str) or not q.get("reference"):
+                errs.append(f"{qid}: explain phải có reference là chuỗi")
+            claims = q.get("claims")
+            if not (isinstance(claims, list) and 2 <= len(claims) <= 4
+                    and all(isinstance(c, str) for c in claims)):
+                errs.append(f"{qid}: explain phải có claims gồm 2–4 chuỗi")
+            if not _co_nguon(q):
+                errs.append(f"{qid}: explain thiếu source/sources")
+            continue
+        if q.get("group") == "ambiguous":
+            if q.get("expect_clarify") is not True:
+                errs.append(f"{qid}: ambiguous phải có expect_clarify: true")
+            if _co_nguon(q) or q.get("source_any"):
+                errs.append(f"{qid}: ambiguous không được khai nguồn")
+            continue
+        if q.get("group") == "robustness":
+            if q.get("variant_of") not in single_ids:
+                errs.append(f"{qid}: variant_of phải trỏ tới một câu single_hop có thật")
+            if q.get("variant") not in {"khong_dau", "sai_chinh_ta"}:
+                errs.append(f"{qid}: variant phải là khong_dau hoặc sai_chinh_ta")
+            if any(k in q for k in ("expect_all", "expect_any", "expect_abstain",
+                                    "expect_clarify")):
+                errs.append(f"{qid}: robustness thừa hưởng đáp án từ câu gốc, "
+                            "không được tự khai expect_*")
+            continue
+        if q.get("group") == "real":
+            if not _co_tieu_chi(q) and not q.get("claims"):
+                errs.append(f"{qid}: real phải có tiêu chí chấm hoặc claims")
+            if not _co_nguon(q):
+                errs.append(f"{qid}: real thiếu source/sources")
+            continue
+        if q.get("group") == "out_of_scope":
             if not q.get("expect_abstain"):
                 errs.append(f"{qid}: out_of_scope phải có expect_abstain")
-        elif q["group"] == "trap":
+        elif q.get("group") == "trap":
             if not q.get("expect_abstain") or not q.get("expect_any"):
                 errs.append(f"{qid}: trap phải có CẢ expect_abstain lẫn expect_any "
                             "(đường cải chính)")
-        elif q["group"] == "cross_doc":
+        elif q.get("group") == "cross_doc":
             srcs = q.get("sources") or []
             if len(srcs) < 2:
                 errs.append(f"{qid}: cross_doc phải có sources ≥ 2 file")
