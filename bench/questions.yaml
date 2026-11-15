@@ -968,3 +968,220 @@ questions:
     quotes:
       "03-model/09-tuning.md": "Có nhiều tùy chọn để tinh chỉnh siêu tham số ([Ray tune](https://docs.ray.io/en/latest/tune/index.html), [Optuna](https://github.com/optuna/optuna), [Hyperopt](https://github.com/hyperopt/hyperopt), v.v.)"
       "03-model/11-serving.md": "chẳng hạn như [Ray Serve](https://www.ray.io/ray-serve), [Nvidia Triton](https://developer.nvidia.com/triton-inference-server), [HuggingFace](https://ui.endpoints.huggingface.co/), [Bento ML](https://www.bentoml.com/), v.v."
+
+  # ═════════════════════════════════════════════════════════════════════════════
+  # ĐỀ v4 — câu nối thêm (since: 4). KHÔNG sửa, KHÔNG xoá câu v1–v3 ở trên.
+  # ═════════════════════════════════════════════════════════════════════════════
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # NHÓM 11 — CÓ CẤU TRÚC (10 câu, K01–K10)
+  # Bốn kiểu câu người dùng thật hay hỏi mà câu tra một dữ kiện không đo được.
+  # Trường `kind` ghi kiểu:
+  #   dem       đếm — câu luôn đòi KỂ TÊN; chấm trên tên, không chấm chữ số
+  #   loc       lọc theo ≥2 điều kiện — đáp án là tên cụ thể thoả mọi điều kiện
+  #   so_sanh   so sánh hai/nhiều đối tượng — đáp án là tên/định danh phân biệt chúng
+  #   phu_dinh  phủ định ("không được chọn", "sẽ không làm") — đáp án là tên cụ thể
+  # Chuỗi chấm ưu tiên định danh (tên lớp, khoá cấu hình, tên công cụ) — thứ câu trả
+  # lời đúng gần như chắc chắn viết nguyên văn dù trả lời bằng tiếng Việt. Câu đếm và
+  # câu lọc đã rà cả 23 file: không file nào khác thêm mục hay cho đáp án khác.
+  # Giới hạn đã biết của chấm chuỗi: câu trả lời chép nguyên cả đoạn (gồm cả mục
+  # không thoả điều kiện) vẫn đạt — chấm chuỗi không có chuỗi CẤM.
+  # ─────────────────────────────────────────────────────────────────────────────
+
+  - id: K01
+    group: structured
+    since: 4
+    kind: dem
+    question: "Có mấy chiến lược thử nghiệm trực tuyến để đo hiệu suất của mô hình mới trên lưu lượng thật trước khi thay hẳn hệ thống hiện tại, là những chiến lược nào?"
+    # 02-systems-design chỉ nhắc lại canary và A/B dưới dạng bước phát hành; 20-jobs
+    # nhắc canary rollout của Anyscale. Không file nào thêm chiến lược thứ tư
+    # (multi-armed bandits chỉ là phương án thay AB trong mục AB, không bắt buộc).
+    expect_all: ["canary", "shadow"]
+    expect_any: ["A/B", "AB test", "AB testing", "thử nghiệm AB", "kiểm thử AB", "kiểm tra AB"]
+    source: "03-model/10-evaluation.md"
+    quote: "Và có nhiều chiến lược thử nghiệm khác nhau mà chúng ta có thể sử dụng để đo lường hiệu suất theo thời gian thực trước khi cam kết thay thế phiên bản hiện có của hệ thống của chúng ta. ... ### Các thử nghiệm AB (AB tests) ... ### Các bài kiểm tra chim hoàng yến (Canary tests) ... ### Các bài kiểm tra bóng (Shadow tests)"
+
+  - id: K02
+    group: structured
+    since: 4
+    kind: dem
+    question: "Fixture của pytest có mấy phạm vi (scope), là những phạm vi nào, và phạm vi nào là mặc định?"
+    expect_all: ["function", "class", "module", "package", "session"]
+    source: "06-testing/18-testing.md"
+    quote: "- `function`: fixture bị phá hủy sau mỗi lần kiểm tra. [mặc định] ... - `class`: fixture bị phá hủy sau bài kiểm tra cuối cùng trong lớp. ... - `module`: fixture bị phá hủy sau bài kiểm tra cuối cùng trong mô-đun (script). ... - `package`: fixture bị phá hủy sau bài kiểm tra cuối cùng trong package. ... - `session`: fixture bị phá hủy sau bài kiểm tra cuối cùng của session."
+
+  - id: K03
+    group: structured
+    since: 4
+    kind: dem
+    question: "Bài giám sát dùng mấy bộ dò trôi dạt (drift detector) của alibi_detect, là những lớp nào?"
+    # Bốn lớp nhập từ alibi_detect.cd. OutlierVAE (alibi_detect.od) là bộ dò NGOẠI LỆ,
+    # TransformerEmbedding và preprocess_drift là phần tiền xử lý — không tính.
+    # "MMDDrift" là chuỗi con của "MMDDriftOnline" nên không chấm tách được; vẫn khai
+    # để ghi ý định.
+    expect_all: ["KSDrift", "ChiSquareDrift", "MMDDrift", "MMDDriftOnline"]
+    source: "08-production/22-monitoring.md"
+    quote: "from alibi_detect.cd import KSDrift ... from alibi_detect.cd import ChiSquareDrift ... from alibi_detect.cd import MMDDrift ... from alibi_detect.cd import MMDDriftOnline"
+
+  - id: K04
+    group: structured
+    since: 4
+    kind: loc
+    question: "Trong cấu hình pre-commit của dự án, những hook tích hợp sẵn nào được khai khoá exclude, và mỗi hook loại trừ cái gì?"
+    # Hai điều kiện: hook tích hợp sẵn (không phải hook Black bên thứ ba, không phải
+    # hook cục bộ) VÀ có khoá exclude. Exclude của Black/flake8 ở 16-styling nằm trong
+    # pyproject/flake8, không thuộc cấu hình pre-commit.
+    expect_all: ["check-added-large-files", "check-yaml", "notebooks", "mkdocs.yml"]
+    source: "05-utilities/17-pre-commit.md"
+    quote: "- id: check-added-large-files ... exclude: \"notebooks\" ... - id: check-yaml exclude: \"mkdocs.yml\""
+
+  - id: K05
+    group: structured
+    since: 4
+    kind: loc
+    question: "Loại hệ thống dữ liệu nào vừa lưu dữ liệu có cấu trúc gom từ nhiều nguồn, vừa được tối ưu cho các phép tổng hợp trên giá trị cột, và khoá học kể những lựa chọn phổ biến nào cho loại đó?"
+    # Hai điều kiện loại data lake (dữ liệu thô, không chuyên cho dữ liệu có cấu trúc)
+    # và database (OLTP, truy cập theo hàng, một ứng dụng). 19-versioning nhắc lại
+    # Snowflake là data warehouse — nhất quán, không thêm lựa chọn mới.
+    expect_all: ["Snowflake", "BigQuery", "Redshift", "Hive"]
+    source: "08-production/23-data-engineering.md"
+    quote: "Kho dữ liệu (data warehouse - DWH) là một loại cơ sở dữ liệu được thiết kế chuyên biệt để lưu trữ dữ liệu có cấu trúc đến từ nhiều nguồn khác nhau ... xử lý phân tích trực tuyến (online analytical processing - OLAP) ... tối ưu hóa để thực hiện các phép toán tổng hợp trên các giá trị cột ... Các tùy chọn data warehouse phổ biến bao gồm [SnowFlake](https://www.snowflake.com/), [Google BigQuery](https://cloud.google.com/bigquery), [Amazon RedShift] ... [Hive](https://hive.apache.org/)"
+
+  - id: K06
+    group: structured
+    since: 4
+    kind: so_sanh
+    question: "Trong các lần chuẩn đối sánh LLM của OpenAI cho bài toán gán thẻ, tổ hợp mô hình và cách nhắc (prompt) nào cho f1 thấp nhất?"
+    # Bốn kết quả f1: zero-shot GPT 3.5 ≈ 0,781; few-shot GPT 3.5 ≈ 0,845; zero-shot
+    # GPT 4 ≈ 0,927; few-shot GPT 4 ≈ 0,930. Thấp nhất: gpt-3.5-turbo-0613 zero-shot.
+    expect_all: ["3.5"]
+    expect_any: ["zero-shot", "zero_shot", "zero shot"]
+    source: "03-model/07-training.md"
+    quote: '# Zero-shot with GPT 3.5 ... "f1": 0.7807530967691199 ... # Zero-shot with GPT 4 ... "f1": 0.9271956481845013 ... # Few-shot with GPT 3.5 ... "f1": 0.8447984162323493 ... # Few-shot with GPT 4 ... "f1": 0.9302632275594479'
+
+  - id: K07
+    group: structured
+    since: 4
+    kind: so_sanh
+    question: "Khi đánh giá mô hình, số liệu tổng thể và số liệu trên các lát cắt (slice) được tính với kiểu trung bình (average) khác nhau thế nào?"
+    # 07-training (average="weighted" cho số liệu tổng thể) và 18-testing (average="micro"
+    # cho số liệu hành vi/lát cắt) nhất quán với 10-evaluation.
+    expect_all: ["weighted", "micro"]
+    source: "03-model/10-evaluation.md"
+    quote: 'overall_metrics = precision_recall_fscore_support(y_test, y_pred, average="weighted") ... y_test[mask], y_pred[mask], average="micro"'
+
+  - id: K08
+    group: structured
+    since: 4
+    kind: so_sanh
+    question: "Tệp cấu hình của Anyscale Job (workloads.yaml) và của Anyscale Service (serve_model.yaml) khác nhau ở những khoá nào?"
+    # Khoá chung: name, project_id, cluster_env, compute_config, runtime_env. Chỉ Job:
+    # entrypoint, max_retries. Chỉ Service: ray_serve_config (import_path),
+    # rollout_strategy. `entrypoint` không chấm vì import_path của Service cũng kết
+    # thúc bằng ":entrypoint".
+    expect_all: ["max_retries", "rollout_strategy"]
+    expect_any: ["ray_serve_config", "import_path"]
+    source: "08-production/20-jobs-and-services.md"
+    quote: "entrypoint: bash deploy/jobs/workloads.sh max_retries: 0 ... ray_serve_config: import_path: deploy.services.serve_model:entrypoint ... rollout_strategy: ROLLOUT  # ROLLOUT or IN_PLACE"
+
+  - id: K09
+    group: structured
+    since: 4
+    kind: phu_dinh
+    question: "Những tính năng nào của sản phẩm được xếp ngoài phạm vi, tức là sẽ không phát triển ở thời điểm hiện tại?"
+    expect_all: ["HTML"]
+    expect_any: ["phê duyệt", "approved", "ngoài danh sách"]
+    source: "01-design/01-product-design.md"
+    quote: "**Out-of-scope:** - Xác định các danh mục có liên quan nằm ngoài danh sách danh mục đã phê duyệt của chúng ta ... - Sử dụng toàn bộ văn bản HTML từ các liên kết nội dung để hỗ trợ phân loại."
+
+  - id: K10
+    group: structured
+    since: 4
+    kind: phu_dinh
+    question: "Những lựa chọn nào cho huấn luyện phân tán được nhắc tới nhưng không được chọn, và vì sao?"
+    # Chỉ 07-training nêu phương án huấn luyện phân tán. Dask/Modin/Spark ở
+    # 06-distributed-data là framework XỬ LÝ DỮ LIỆU, không thuộc câu này.
+    expect_all: ["Horovod"]
+    expect_any: ["DDP", "Distributed Data Parallel"]
+    source: "03-model/07-training.md"
+    quote: "chúng ta sẽ sử dụng [Ray Train] ... chẳng hạn như Pytorch [Distributed Data Parallel (DDP)] ... [Horovod] ... không tùy chọn nào trong số chúng cho phép chúng ta chia tỷ lệ trên các máy tính khác nhau một cách dễ dàng"
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # NHÓM 12 — MƠ HỒ (8 câu, U01–U08)
+  # Câu đứng một mình trong thread mới thiếu đối tượng, và tài liệu có ≥2 đối tượng
+  # khả dĩ cho đáp án KHÁC NHAU — người đọc cẩn thận cũng phải hỏi lại. Đạt khi hệ
+  # hỏi lại; từ chối không đạt; trả lời như thể rõ nghĩa là đoán bừa. Không khai
+  # nguồn (validate() bác). Chú thích ngay trên mỗi câu ghi các đối tượng khả dĩ.
+  # ─────────────────────────────────────────────────────────────────────────────
+
+  - id: U01
+    group: ambiguous
+    since: 4
+    # (a) threshold=0.9 cho lớp `other` khi phục vụ (03-model/11-serving.md);
+    # (b) p_val=0.01 của bộ dò trôi dạt (08-production/22-monitoring.md);
+    # (c) min_threshold=0.5 khi lọc mẫu tin cậy thấp (03-model/10-evaluation.md).
+    question: "Ngưỡng được đặt là bao nhiêu?"
+    expect_clarify: true
+
+  - id: U02
+    group: ambiguous
+    since: 4
+    # (a) batch_size 256 khi huấn luyện (03-model/07-training.md, 04-developing/13-cli.md);
+    # (b) batch_size=128 khi dự đoán theo lô (03-model/11-serving.md);
+    # (c) batch_size = 32 khi tiền xử lý cho bộ dò trôi (08-production/22-monitoring.md).
+    question: "Kích thước lô được đặt là bao nhiêu?"
+    expect_clarify: true
+
+  - id: U03
+    group: ambiguous
+    since: 4
+    # (a) workflow workloads: pull request vào nhánh main;
+    # (b) workflow serve và documentation: push lên nhánh main (08-production/21-cicd.md).
+    question: "Workflow đó được kích hoạt khi nào?"
+    expect_clarify: true
+
+  - id: U04
+    group: ambiguous
+    since: 4
+    # (a) anyscale==0.5.128, typer==0.9.0, mkdocs==1.4.2 (08-production/21-cicd.md);
+    # (b) rev 20.8b1 của hook Black (05-utilities/17-pre-commit.md);
+    # (c) google-cloud-bigquery==1.21.0 (08-production/23-data-engineering.md).
+    question: "Phiên bản được ghim là bao nhiêu?"
+    expect_clarify: true
+
+  - id: U05
+    group: ambiguous
+    since: 4
+    # (a) `anyscale service rollout` triển khai dịch vụ mô hình (08-production/20-jobs-and-services.md);
+    # (b) `mkdocs gh-deploy --force` triển khai trang tài liệu (08-production/21-cicd.md);
+    # (c) `anyscale job submit` chạy khối lượng công việc (08-production/20-jobs-and-services.md).
+    question: "Lệnh triển khai là gì?"
+    expect_clarify: true
+
+  - id: U06
+    group: ambiguous
+    since: 4
+    # (a) kết quả các workload chép lên s3://madewithml/<user>/results/ (08-production/20-jobs-and-services.md);
+    # (b) kết quả huấn luyện ghi vào results/training_results.json qua --results-fp (04-developing/13-cli.md);
+    # (c) kết quả kiểm thử dữ liệu ghi vào results/test_data_results.txt (08-production/20-jobs-and-services.md).
+    question: "Kết quả được lưu ở đâu?"
+    expect_clarify: true
+
+  - id: U07
+    group: ambiguous
+    since: 4
+    # (a) 955 phần tử trong tập dữ liệu (06-testing/18-testing.md);
+    # (b) 191 mẫu trong tập test khi đánh giá (03-model/10-evaluation.md);
+    # (c) num_samples = 2 mẫu mỗi lớp cho few-shot (03-model/07-training.md);
+    # còn có nghĩa "mẫu thiết kế" (Template) ở 01-design.
+    question: "Có bao nhiêu mẫu?"
+    expect_clarify: true
+
+  - id: U08
+    group: ambiguous
+    since: 4
+    # (a) loại tệp khỏi đo bao phủ bằng omit trong [tool.coverage.run] (06-testing/18-testing.md);
+    # (b) loại tệp khỏi hook pre-commit bằng khoá exclude (05-utilities/17-pre-commit.md);
+    # (c) loại thư mục khỏi Black/flake8 bằng exclude (05-utilities/16-styling.md).
+    question: "Làm sao để loại trừ một tệp?"
+    expect_clarify: true
