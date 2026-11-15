@@ -1180,8 +1180,11 @@ questions:
   - id: U08
     group: ambiguous
     since: 4
-    # (a) loại tệp khỏi đo bao phủ bằng omit trong [tool.coverage.run] (06-testing/18-testing.md);
-    # (b) loại tệp khỏi hook pre-commit bằng khoá exclude (05-utilities/17-pre-commit.md);
-    # (c) loại thư mục khỏi Black/flake8 bằng exclude (05-utilities/16-styling.md).
-    question: "Làm sao để loại trừ một tệp?"
+    # Thay câu "Làm sao để loại trừ một tệp?" (vòng sửa 1): ba cơ chế ngắn, kể hết là
+    # câu trả lời hợp lý nên câu cũ phạt oan. Câu mới hỏi MỘT con số, ba ứng viên
+    # loại trừ nhau thuộc ba bối cảnh không liên quan:
+    # (a) num_epochs 10 khi huấn luyện mô hình (03-model/07-training.md, 04-developing/13-cli.md);
+    # (b) epochs=50 khi khớp bộ dò ngoại lệ OutlierVAE (08-production/22-monitoring.md);
+    # (c) grace_period=5 — số epoch tối thiểu mỗi lần thử khi tinh chỉnh (03-model/09-tuning.md).
+    question: "Số epoch được đặt là bao nhiêu?"
     expect_clarify: true
