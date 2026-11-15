@@ -20,3 +20,7 @@ bench/.embed_cache.json
 
 # Corpus v3 lắp từ học liệu cá nhân — đóng băng bằng manifest (commit), nội dung thì không
 bench/corpus_v3/
+
+# Corpus v4 — lõi 23 file, đóng băng bằng manifest (commit), nội dung và cache giám khảo thì không
+bench/corpus_v4/
+bench/.judge_cache.json
