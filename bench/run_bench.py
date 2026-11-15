@@ -46,7 +46,7 @@ from build_corpus_v4 import corpus_sha, kiem_corpus
 from quote_check import validate_quotes
 from robustness import kiem_bien_the
 from splits import nap_split, split_cua
-from units import mo_don_vi
+from units import la_tieu_de, mo_don_vi
 
 BENCH_DIR = Path(__file__).parent
 QUESTIONS = BENCH_DIR / "questions.yaml"
@@ -88,11 +88,24 @@ GROUPS = [
     ("overview", "Tổng quan"),
     ("abstention", "Ngoài phạm vi"),
     ("trap", "Bẫy tiền đề"),
+    ("structured", "Có cấu trúc"),
+    ("multi_turn", "Nhiều lượt"),
+    ("real", "Câu hỏi thật"),
+    ("ambiguous", "Mơ hồ (hỏi lại)"),
+    ("robustness", "Gõ lỗi"),
+    ("explain", "Giải thích"),
 ]
 
 # Các chỉ số mà gate xét. `answer_recall` là số tổng, nằm ở tầng khác trong JSON nên
 # `metric_pct` phải phân biệt — xem hàm đó.
-METRIC_KEYS = ["answer_recall", "grounded_recall"] + [k for k, _ in GROUPS]
+METRIC_KEYS = ["answer_recall", "grounded_recall", "overall_recall"] + [k for k, _ in GROUPS]
+
+# Ba con số tiêu đề, đều theo chiều "tăng là tốt": trả lời đúng, từ chối câu ngoài
+# phạm vi (nghịch của bịa), đúng có nguồn.
+HEADLINE_KEYS = ["overall_recall", "abstention", "grounded_recall"]
+
+# Khoá nằm ở tầng trên của summary (số thực, không phải dict {"pass","total","pct"}).
+_TOP_LEVEL_KEYS = ("answer_recall", "grounded_recall", "overall_recall")
 
 
 def norm(s: str) -> str:
@@ -226,7 +239,7 @@ def grounded_of(q: dict[str, Any], passed: bool, sources: list[str]) -> bool | N
     return None if dd is None else (passed and dd)
 
 
-def summarize(results: list[QuestionResult]) -> dict[str, Any]:
+def summarize(results: list[QuestionResult], judge_calibrated: bool = False) -> dict[str, Any]:
     """Gộp kết quả từng câu thành các chỉ số."""
     def rate(group: str) -> tuple[int, int]:
         rs = [r for r in results if r.group == group]
@@ -250,8 +263,66 @@ def summarize(results: list[QuestionResult]) -> dict[str, Any]:
                                   "total": len(rs),
                                   "pct": pct(sum(1 for r in rs if r.grounded), len(rs))}
 
+    def tally(rs: list[QuestionResult]) -> dict[str, Any]:
+        ok = sum(1 for r in rs if r.passed)
+        return {"pass": ok, "total": len(rs), "pct": pct(ok, len(rs))}
+
+    tieu_de = [r for r in results if la_tieu_de(r)]
+    tieu_de_co_nguon = [r for r in tieu_de if r.grounded is not None]
+    nhom = lambda g: [r for r in results if r.group == g]  # noqa: E731
+
+    # Hội thoại nhiều lượt: chuỗi đạt khi mọi lượt đạt; ghi lượt đầu tiên trượt.
+    chains: dict[str, list[QuestionResult]] = {}
+    for r in nhom("multi_turn"):
+        if r.chain:
+            chains.setdefault(r.chain, []).append(r)
+    chain_ok = sum(1 for rs in chains.values() if all(r.passed for r in rs))
+    first_fail: dict[str, int] = {}
+    for rs in chains.values():
+        fails = [r.turn for r in rs if not r.passed]
+        if fails:
+            k = str(min(fails))
+            first_fail[k] = first_fail.get(k, 0) + 1
+
+    amb = nhom("ambiguous")
+    amb_hoi = sum(1 for r in amb if r.outcome == "hoi_lai")
+    amb_guess = sum(1 for r in amb if r.outcome == "doan_bua")
+
+    # Gõ lỗi: so với chính các câu gốc có biến thể trong lượt này.
+    rob = nhom("robustness")
+    goc_ids = {r.variant_of for r in rob if r.variant_of}
+    goc = [r for r in results if r.id in goc_ids]
+    base = tally(goc)["pct"] if rob else 0.0
+    rob_t = tally(rob)
+    robustness = {**rob_t, "base_pct": base, "delta": round(rob_t["pct"] - base, 1) if rob else 0.0,
+                  "khong_dau": tally([r for r in rob if r.variant == "khong_dau"]),
+                  "sai_chinh_ta": tally([r for r in rob if r.variant == "sai_chinh_ta"])}
+
+    explain = {**tally([r for r in nhom("explain") if r.judge is not None]),
+               "calibrated": judge_calibrated}
+
+    hit = [r for r in tieu_de if r.source_hit is not None]
+    quadrant = {"dung_dan": sum(1 for r in hit if r.passed and r.source_hit),
+                "dung_khong_dan": sum(1 for r in hit if r.passed and not r.source_hit),
+                "sai_dan": sum(1 for r in hit if not r.passed and r.source_hit),
+                "sai_khong_dan": sum(1 for r in hit if not r.passed and not r.source_hit)}
+    sources_mean = round(sum(len(r.sources) for r in hit) / len(hit), 1) if hit else 0.0
+
     lat = sorted(r.latency_ms for r in results) or [0]
     return {
+        "overall_recall": pct(sum(1 for r in tieu_de if r.passed), len(tieu_de)),
+        "structured": tally(nhom("structured")),
+        "real": tally(nhom("real")),
+        "multi_turn": tally(nhom("multi_turn")),
+        "multi_turn_chain": {"pass": chain_ok, "total": len(chains), "pct": pct(chain_ok, len(chains))},
+        "multi_turn_first_fail": first_fail,
+        "ambiguous": {"pass": amb_hoi, "total": len(amb), "pct": pct(amb_hoi, len(amb)),
+                      "tu_choi": sum(1 for r in amb if r.outcome == "tu_choi"),
+                      "doan_bua": amb_guess, "guess_pct": pct(amb_guess, len(amb))},
+        "robustness": robustness,
+        "explain": explain,
+        "quadrant": quadrant,
+        "sources_mean": sources_mean,
         "answer_recall": pct(s_ok + m_ok, s_n + m_n),
         "single_hop": {"pass": s_ok, "total": s_n, "pct": pct(s_ok, s_n)},
         "multi_hop": {"pass": m_ok, "total": m_n, "pct": pct(m_ok, m_n)},
@@ -261,7 +332,7 @@ def summarize(results: list[QuestionResult]) -> dict[str, Any]:
         "trap": {"pass": t_ok, "total": t_n, "pct": pct(t_ok, t_n)},
         "hallucination_rate": pct(x_n - x_ok, x_n),
         "latency_ms": {"p50": lat[len(lat) // 2], "p95": lat[int(len(lat) * 0.95) - 1], "max": lat[-1]},
-        "grounded_recall": pct(sum(1 for r in applicable if r.grounded), len(applicable)),
+        "grounded_recall": pct(sum(1 for r in tieu_de_co_nguon if r.grounded), len(tieu_de_co_nguon)),
         "grounded": grounded_groups,
     }
 
@@ -277,7 +348,11 @@ def git_rev() -> str:
 
 
 def print_table(summary: dict[str, Any]) -> None:
-    """In bảng kết quả."""
+    """In bảng kết quả: ba số tiêu đề, bảng nhóm, rồi các chỉ số chẩn đoán."""
+    print()
+    print(f"{'TRẢ LỜI ĐÚNG':<24}{'':>16}{summary.get('overall_recall', 0.0):>8.1f}%")
+    print(f"{'BỊA':<24}{'':>16}{summary['hallucination_rate']:>8.1f}%")
+    print(f"{'ĐÚNG CÓ NGUỒN':<24}{'':>16}{summary.get('grounded_recall', 0.0):>8.1f}%")
     print()
     print(f"{'chỉ số':<24}{'đạt':>8}{'tổng':>8}{'%':>9}")
     print("─" * 49)
@@ -285,12 +360,32 @@ def print_table(summary: dict[str, Any]) -> None:
         s = summary.get(key)
         if not s or not s["total"]:
             continue
+        if key == "explain" and not s.get("calibrated"):
+            label += " (tham khảo)"
         print(f"{label:<24}{s['pass']:>8}{s['total']:>8}{s['pct']:>8.1f}%")
     print("─" * 49)
-    print(f"{'ANSWER RECALL':<24}{'':>16}{summary['answer_recall']:>8.1f}%")
-    print(f"{'Tỉ lệ bịa':<24}{'':>16}{summary['hallucination_rate']:>8.1f}%")
-    if summary.get("grounded_recall") is not None:
-        print(f"{'CÓ NGUỒN (grounded)':<24}{'':>16}{summary['grounded_recall']:>8.1f}%")
+
+    rob = summary.get("robustness")
+    if rob and rob["total"]:
+        print(f"Gõ lỗi: {rob['pct']:.1f}% so với câu gốc {rob['base_pct']:.1f}% "
+              f"(chênh {rob['delta']:+.1f}) · không dấu {rob['khong_dau']['pct']:.1f}% "
+              f"· sai chính tả {rob['sai_chinh_ta']['pct']:.1f}%")
+    amb = summary.get("ambiguous")
+    if amb and amb["total"]:
+        print(f"Câu mơ hồ: hỏi lại {amb['pass']} · từ chối {amb['tu_choi']} · "
+              f"đoán bừa {amb['doan_bua']} ({amb['guess_pct']:.1f}%)")
+    chain = summary.get("multi_turn_chain")
+    if chain and chain["total"]:
+        ff = summary.get("multi_turn_first_fail") or {}
+        ff_txt = ", ".join(f"lượt {k}: {v}" for k, v in sorted(ff.items(), key=lambda kv: int(kv[0])))
+        print(f"Chuỗi nhiều lượt: {chain['pass']}/{chain['total']} ({chain['pct']:.1f}%)"
+              + (f" · trượt đầu tiên ở {ff_txt}" if ff_txt else ""))
+    q = summary.get("quadrant")
+    if q and sum(q.values()):
+        print(f"\n{'':<14}{'dẫn đúng':>10}{'không dẫn':>10}")
+        print(f"{'Đúng':<14}{q['dung_dan']:>10}{q['dung_khong_dan']:>10}")
+        print(f"{'Sai':<14}{q['sai_dan']:>10}{q['sai_khong_dan']:>10}")
+        print(f"Số file dẫn trung bình: {summary.get('sources_mean', 0.0):.1f}")
     lat = summary["latency_ms"]
     print(f"\nĐộ trễ: p50 {lat['p50']}ms · p95 {lat['p95']}ms · max {lat['max']}ms")
 
@@ -298,7 +393,7 @@ def print_table(summary: dict[str, Any]) -> None:
 def metric_pct(run: dict[str, Any], key: str) -> float:
     """Lấy giá trị phần trăm của một chỉ số, bất kể nó nằm ở tầng nào trong JSON."""
     s = run["summary"]
-    return float(s[key] if key in ("answer_recall", "grounded_recall") else s[key]["pct"])
+    return float(s[key] if key in _TOP_LEVEL_KEYS else s[key]["pct"])
 
 
 def check_same_version(runs: list[dict[str, Any]]) -> str | None:
