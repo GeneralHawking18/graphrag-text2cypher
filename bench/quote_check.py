@@ -45,7 +45,7 @@ def quote_ok(quote: str, text: str) -> bool:
 def validate_quotes(questions: list[dict[str, Any]], corpus_root: Path) -> list[str]:
     """Kiểm mọi câu có quote. Trả list lỗi, rỗng nếu sạch.
 
-    Câu không khai nguồn (out_of_scope, trap) được bỏ qua — chúng không có
+    Biến thể (`variant_of`) bị bỏ qua. Câu không khai nguồn (out_of_scope, trap) được bỏ qua — chúng không có
     bằng chứng để kiểm.
     """
     errs: list[str] = []
@@ -57,32 +57,56 @@ def validate_quotes(questions: list[dict[str, Any]], corpus_root: Path) -> list[
             cache[rel] = p.read_text(encoding="utf-8") if p.is_file() else None
         return cache[rel]
 
-    for q in questions:
-        qid = q.get("id", "?")
-        pairs: list[tuple[str, str]] = []
-        if q.get("sources"):
-            for rel in q["sources"]:
-                quote = (q.get("quotes") or {}).get(rel)
+    def collect(uid: str, d: dict[str, Any], pairs: list[tuple[str, str, str]]) -> None:
+        """Gom các cặp (id đơn vị, file, quote) của một khối có source/quote."""
+        if d.get("sources"):
+            for rel in d["sources"]:
+                quote = (d.get("quotes") or {}).get(rel)
                 if quote is None:
-                    errs.append(f"{qid}: thiếu quote cho {rel}")
+                    errs.append(f"{uid}: thiếu quote cho {rel}")
                     continue
-                pairs.append((rel, quote))
-        elif q.get("source"):
+                pairs.append((uid, rel, quote))
+        elif d.get("source"):
             # Quy ước v1 (giữ nguyên theo N4 — không sửa `source` của đề đã đóng
             # băng): `source` mở đầu bằng "(" — ví dụ "(toàn bộ corpus)",
             # "(nhiều file)" — là LỜI KHAI, không phải đường dẫn: câu hỏi kiểu
             # tổng quan không có một file đơn lẻ nào chứa trọn đáp án, nên không
             # có bằng chứng nguyên văn để kiểm. Bỏ qua thay vì báo lỗi.
-            if q["source"].startswith("("):
+            if d["source"].startswith("("):
                 pass
-            elif q.get("quote"):
-                pairs.append((q["source"], q["quote"]))
+            elif d.get("quote"):
+                pairs.append((uid, d["source"], d["quote"]))
             else:
-                errs.append(f"{qid}: có source nhưng thiếu quote")
-        for rel, quote in pairs:
+                errs.append(f"{uid}: có source nhưng thiếu quote")
+
+    for q in questions:
+        qid = q.get("id", "?")
+        # Biến thể gõ lỗi dùng chung nguồn với câu gốc, không khai nguồn riêng.
+        if q.get("variant_of"):
+            continue
+        pairs: list[tuple[str, str, str]] = []
+        collect(qid, q, pairs)
+        # Câu hội thoại: mỗi lượt có nguồn + quote riêng, id lượt dạng `H01.2`.
+        for n, turn in enumerate(q.get("turns") or [], start=1):
+            collect(f"{qid}.{n}", turn, pairs)
+        # Nguồn thay thế: mỗi file khai phải có quote riêng, và không có quote thừa.
+        if q.get("source_any"):
+            quote_any = q.get("quote_any") or {}
+            for rel in q["source_any"]:
+                if quote_any.get(rel) is None:
+                    errs.append(f"{qid}: thiếu quote_any cho {rel}")
+                else:
+                    pairs.append((qid, rel, quote_any[rel]))
+            for rel in quote_any:
+                if rel not in q["source_any"]:
+                    errs.append(f"{qid}: quote_any có {rel} nhưng source_any không khai")
+        elif q.get("quote_any"):
+            for rel in q["quote_any"]:
+                errs.append(f"{qid}: quote_any có {rel} nhưng source_any không khai")
+        for uid, rel, quote in pairs:
             text = read(rel)
             if text is None:
-                errs.append(f"{qid}: file nguồn không tồn tại trong corpus: {rel}")
+                errs.append(f"{uid}: file nguồn không tồn tại trong corpus: {rel}")
             elif not quote_ok(quote, text):
-                errs.append(f"{qid}: quote không phải trích dẫn nguyên văn của {rel}")
+                errs.append(f"{uid}: quote không phải trích dẫn nguyên văn của {rel}")
     return errs

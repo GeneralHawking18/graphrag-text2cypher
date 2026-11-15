@@ -64,3 +64,40 @@ def test_validate_quotes_bao_dung_cau_hong(tmp_path):
     assert len(errs) == 2
     assert any("S1" in e for e in errs)
     assert any("S2" in e and "không" in e.lower() for e in errs)
+
+
+def test_quote_cua_tung_luot_duoc_kiem(tmp_path):
+    (tmp_path / "a.md").write_text("Khoá học dùng MLflow.", encoding="utf-8")
+    (tmp_path / "b.md").write_text("Artifact lưu trên S3.", encoding="utf-8")
+    q = {"id": "H01", "group": "multi_turn", "turns": [
+        {"question": "x", "expect_any": ["MLflow"], "source": "a.md", "quote": "dùng MLflow"},
+        {"question": "y", "expect_any": ["S3"], "source": "b.md", "quote": "lưu trên GCS"},
+        {"question": "z", "expect_all": ["a"], "sources": ["a.md", "b.md"],
+         "quotes": {"a.md": "dùng MLflow"}},
+    ]}
+    errs = validate_quotes([q], tmp_path)
+    assert len(errs) == 2
+    assert errs[0].startswith("H01.3: thiếu quote cho b.md")
+    assert errs[1].startswith("H01.2: quote không phải")
+
+
+def test_source_any_thieu_quote_la_loi(tmp_path):
+    (tmp_path / "a.md").write_text("Dùng MLflow.", encoding="utf-8")
+    (tmp_path / "b.md").write_text("Cũng dùng MLflow.", encoding="utf-8")
+    base = {"id": "S1", "group": "single_hop", "source": "a.md", "quote": "Dùng MLflow",
+            "source_any": ["b.md"]}
+    errs = validate_quotes([base], tmp_path)
+    assert errs == ["S1: thiếu quote_any cho b.md"]
+    ok = {**base, "quote_any": {"b.md": "dùng MLflow"}}
+    assert validate_quotes([ok], tmp_path) == []
+    sai = {**base, "quote_any": {"b.md": "dùng GCS"}}
+    assert "quote không phải" in validate_quotes([sai], tmp_path)[0]
+    thua = {**ok, "quote_any": {"b.md": "dùng MLflow", "c.md": "x"}}
+    assert validate_quotes([thua], tmp_path) == ["S1: quote_any có c.md nhưng source_any không khai"]
+
+
+def test_bien_the_duoc_bo_qua(tmp_path):
+    (tmp_path / "a.md").write_text("Dùng MLflow.", encoding="utf-8")
+    q = {"id": "R-S1-kd", "group": "typo", "variant_of": "S1",
+         "source": "khong_co.md", "quote": "bịa"}
+    assert validate_quotes([q], tmp_path) == []
