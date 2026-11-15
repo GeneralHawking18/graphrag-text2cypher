@@ -6,11 +6,13 @@ Bộ đề (`questions.yaml`) và cách chấm (`run_bench.py`) **không biết 
     async def ask(client, qid, question) -> Answer
 
 Nhờ vậy khi có hệ retrieval mới — vector thuần, hybrid, rerank, agentic — chỉ thêm một
-adapter là so ngang được với GraphRAG trên **cùng bộ đề, cùng cách chấm**. Không có bước
-này thì mỗi hệ đo bằng thước riêng và mọi so sánh đều vô nghĩa.
+adapter là so ngang được với chatbot (chat-service, gọi qua HTTP/SSE như hộp đen) trên
+**cùng bộ đề, cùng cách chấm**. Không có bước này thì mỗi hệ đo bằng thước riêng và mọi
+so sánh đều vô nghĩa. Adapter có `stateful = True` (chatbot) còn nhận thêm `thread` để
+nhiều lượt hỏi dùng chung một cuộc trò chuyện.
 
 Adapter `no_retrieval` là quan trọng nhất và hay bị bỏ qua nhất: nó hỏi thẳng LLM, không
-đưa tài liệu nào. Nếu GraphRAG chỉ hơn nó vài điểm thì công sức dựng graph gần như không
+đưa tài liệu nào. Nếu chatbot chỉ hơn nó vài điểm thì công sức dựng graph gần như không
 đóng góp gì — đó là phép **ablation** cơ bản mà thiếu nó ta không biết mình đang đo cái
 gì.
 """
@@ -37,8 +39,8 @@ class Answer:
     # File nguồn hệ đã dùng, đường dẫn tương đối gốc corpus, đúng định dạng
     # trường `source` của questions.yaml. Hệ không có nguồn để dẫn thì để [] —
     # cột grounded của nó bằng 0 theo cấu tạo, và với no_retrieval thì 0 là
-    # đúng nghĩa đen. chat-service hiện chưa trả nguồn nên graphrag cũng [];
-    # cột này sinh ra để chấm các hệ SẮP xây.
+    # đúng nghĩa đen. chatbot đọc nguồn từ trường `sources` của sự kiện `citation`
+    # (đã chuẩn hoá bằng `chuan_hoa_nguon`); chat-service chưa phát trường này thì [].
     sources: list[str] = field(default_factory=list)
 
 
@@ -46,18 +48,58 @@ class Adapter(Protocol):
     """Hợp đồng mà mọi hệ thống cần đo phải thoả."""
 
     name: str
+    stateful: bool
 
     async def ask(self, client: httpx.AsyncClient, qid: str, question: str) -> Answer: ...
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 1. GraphRAG — chat-service hiện tại (Text-to-Cypher)
+# 1. Chatbot — chat-service hiện tại, gọi qua HTTP/SSE như hộp đen
 # ─────────────────────────────────────────────────────────────────────────────
 
-class GraphRagAdapter:
+CORPUS_MOUNT = "/app/corpus/"  # điểm mount corpus trong container (docker-compose.yml)
+
+
+def chuan_hoa_nguon(raw: Any) -> list[str]:
+    """Đưa danh sách nguồn chat-service trả về về dạng trường `source` của questions.yaml.
+
+    Không phải list → []; chỉ giữ phần tử `str` khác rỗng; bỏ tiền tố `./` và
+    `/app/corpus/`; khử trùng lặp, giữ thứ tự.
+    """
+    if not isinstance(raw, list):
+        return []
+    ra: list[str] = []
+    for x in raw:
+        if not isinstance(x, str) or not x:
+            continue
+        if x.startswith("./"):
+            x = x[2:]
+        if x.startswith(CORPUS_MOUNT):
+            x = x[len(CORPUS_MOUNT):]
+        if x:
+            ra.append(x)
+    return list(dict.fromkeys(ra))
+
+
+def noi_lich_su(history: list[tuple[str, str]], question: str) -> str:
+    """Nối các lượt hỏi-đáp trước vào câu hỏi cho hệ không có bộ nhớ hội thoại.
+
+    `history` rỗng thì trả nguyên `question`.
+    """
+    if not history:
+        return question
+    dong = ["Các lượt hỏi-đáp trước trong cùng cuộc trò chuyện:"]
+    for hoi, dap in history:
+        dong += [f"Người dùng: {hoi}", f"Trợ lý: {dap}"]
+    dong.append(f"Câu hỏi hiện tại: {question}")
+    return "\n".join(dong)
+
+
+class ChatServiceAdapter:
     """Gọi `chat-service` qua SSE và gom token thành câu trả lời."""
 
-    name = "graphrag"
+    name = "chatbot"
+    stateful = True
 
     def __init__(self, url: str | None = None) -> None:
         # Cổng lấy từ CÙNG biến môi trường mà compose dùng
@@ -67,18 +109,20 @@ class GraphRagAdapter:
         port = os.environ.get("CHAT_SERVICE_PORT", "8002")
         self.url = url or f"http://localhost:{port}/api/kg/chat"
 
-    async def ask(self, client: httpx.AsyncClient, qid: str, question: str) -> Answer:
-        """Hỏi một câu, mỗi câu một `thread_id` riêng.
+    async def ask(self, client: httpx.AsyncClient, qid: str, question: str,
+                  thread: str | None = None) -> Answer:
+        """Hỏi một câu; mặc định mỗi câu một `thread_id` riêng.
 
         Dùng chung thread thì `condense_question` viết lại câu hỏi theo lịch sử câu
-        trước, và điểm số phụ thuộc thứ tự câu trong bộ đề — tức không còn đo được cái
-        cần đo.
+        trước, và điểm số phụ thuộc thứ tự câu trong bộ đề — nên chỉ truyền `thread`
+        cho các câu hội thoại nhiều lượt (cố ý chung ngữ cảnh).
         """
         t0 = time.perf_counter()
         parts: list[str] = []
         cypher = ""
+        sources: list[str] = []
         try:
-            payload = {"thread_id": f"bench-{qid}-{int(t0)}", "question": question}
+            payload = {"thread_id": thread or f"bench-{qid}-{int(t0)}", "question": question}
             async with client.stream("POST", self.url, json=payload, timeout=TIMEOUT) as r:
                 r.raise_for_status()
                 async for line in r.aiter_lines():
@@ -90,6 +134,7 @@ class GraphRagAdapter:
                         parts.append(ev.get("content", ""))
                     elif kind == "citation":
                         cypher = ev.get("cypher_query", "")
+                        sources = chuan_hoa_nguon(ev.get("sources"))
                     elif kind == "error":
                         parts.append(f"__ERROR__ {ev.get('message', '')}")
                     elif kind == "done":
@@ -97,7 +142,7 @@ class GraphRagAdapter:
             text = "".join(parts)
         except Exception as e:  # noqa: BLE001 — một câu hỏng không được làm hỏng cả lượt
             text = f"__ERROR__ {type(e).__name__}: {e}"
-        return Answer(text, int((time.perf_counter() - t0) * 1000), {"cypher": cypher})
+        return Answer(text, int((time.perf_counter() - t0) * 1000), {"cypher": cypher}, sources)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -117,6 +162,7 @@ class NoRetrievalAdapter:
     """
 
     name = "no_retrieval"
+    stateful = False
 
     def __init__(self, model: str | None = None) -> None:
         from langchain.chat_models import init_chat_model  # nhập muộn: chỉ adapter này cần
@@ -230,6 +276,7 @@ class LongContextAdapter:
     """
 
     name = "long_context"
+    stateful = False
 
     def __init__(self, model: str | None = None, corpus_root: Path | None = None) -> None:
         root = corpus_root or (Path(os.environ["CORPUS_PATH"]) if os.environ.get("CORPUS_PATH") else None)
@@ -357,6 +404,7 @@ class VectorRagAdapter:
     """
 
     name = "vector"
+    stateful = False
 
     def __init__(self, model: str | None = None, corpus_root: Path | None = None,
                  k: int = 10, embedder: Any | None = None, llm: Any | None = None) -> None:
@@ -408,7 +456,8 @@ class VectorRagAdapter:
 
 
 REGISTRY: dict[str, Callable[[], Adapter]] = {
-    "graphrag": GraphRagAdapter,
+    "chatbot": ChatServiceAdapter,
+    "graphrag": ChatServiceAdapter,  # bí danh cũ — run_bench.py còn mặc định tên này
     "no_retrieval": NoRetrievalAdapter,
     "long_context": LongContextAdapter,
     "vector": VectorRagAdapter,
