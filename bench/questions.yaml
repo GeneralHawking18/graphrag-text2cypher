@@ -1188,3 +1188,168 @@ questions:
     # (c) grace_period=5 — số epoch tối thiểu mỗi lần thử khi tinh chỉnh (03-model/09-tuning.md).
     question: "Số epoch được đặt là bao nhiêu?"
     expect_clarify: true
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # NHÓM 13 — NHIỀU LƯỢT (8 chuỗi, H01–H08, 20 lượt)
+  # Đo việc giữ ngữ cảnh qua các lượt. Mỗi lượt chấm riêng bằng chuỗi (không có
+  # `claims`), có source+quote riêng; id lượt dạng `H01.2`. Hệ không có trí nhớ được
+  # nối các cặp (câu hỏi, câu trả lời) trước vào trước câu hỏi hiện tại.
+  # Luật soạn:
+  #   1. Từ lượt 2, câu hỏi đứng một mình KHÔNG trả lời được (đại từ "nó", "đó",
+  #      hoặc lược đối tượng "còn với … thì sao?"); có ngữ cảnh thì chỉ một cách hiểu.
+  #   2. Chuỗi chấm của lượt sau không trùng, không là chuỗi con của chuỗi chấm hay
+  #      quote của các lượt trước cùng chuỗi — nhắc lại câu trả lời cũ không đậu.
+  #   3. Ưu tiên dữ kiện riêng của tài liệu (tên hàm, khoá cấu hình, phiên bản ghim)
+  #      hơn kiến thức MLOps phổ thông.
+  # Kiểu nối lượt: đại từ (H02, H03, H05, H06), lược đối tượng (H01, H08), đổi khía
+  # cạnh trên cùng đối tượng (H02, H06, H07), so sánh với thứ vừa nhắc (H04).
+  # Lượt sau cần file khác lượt trước: H01, H03, H05, H07. Phủ 7/8 thư mục (trừ 01-design).
+  # ─────────────────────────────────────────────────────────────────────────────
+
+  - id: H01
+    group: multi_turn
+    since: 4
+    turns:
+      - question: "Ở bước chuẩn bị dữ liệu với pandas, khoá học chia tập train và val bằng hàm nào, và dùng đối số nào để giữ phân phối nhãn giống nhau giữa hai phần?"
+        expect_all: ["train_test_split", "stratify"]
+        source: "02-data/03-preparation.md"
+        quote: "thông qua đối số `stratify` với hàm `train_test_split()` của `sklearn` ... train_df, val_df = train_test_split(df, stratify=df.tag, test_size=test_size, random_state=1234)"
+      - question: "Còn khi chuyển sang Ray thì việc đó làm bằng hàm nào?"
+        # Ray có `train_test_split` sẵn nhưng không phân tầng; khoá học dùng bản sửa
+        # `stratify_split` (07-training, 08, 09 dùng lại cùng hàm — nhất quán).
+        expect_all: ["stratify_split"]
+        source: "02-data/06-distributed-data.md"
+        quote: 'Ray có một hàm `train_test_split` tích hợp sẵn nhưng chúng ta đang sử dụng một [phiên bản đã sửa đổi (modified version)] ... train_ds, val_ds = stratify_split(ds, stratify="tag", test_size=test_size)'
+      - question: "Ngoài ra, để các thao tác trên dữ liệu của nó cho kết quả tất định, tái tạo được, khoá học phải bật thiết lập nào?"
+        # "nó" = Ray. Đứng một mình thì lẫn với set_seeds / random_state=1234 (07-training,
+        # 03-preparation); trong ngữ cảnh Ray Data chỉ có preserve_order ("thiết lập duy nhất").
+        expect_any: ["preserve_order"]
+        source: "02-data/06-distributed-data.md"
+        quote: "Thiết lập duy nhất chúng ta phải làm là đặt Ray để duy trì thứ tự khi thao tác trên dữ liệu của chúng ta. ... ray.data.DatasetContext.get_current().execution_options.preserve_order = True  # deterministic"
+
+  - id: H02
+    group: multi_turn
+    since: 4
+    turns:
+      - question: "Khoá học dùng framework nào để tinh chỉnh siêu tham số?"
+        # Cố ý không hỏi thuật toán tìm kiếm: HyperOptSearch nằm cùng khối code với
+        # ConcurrencyLimiter (đáp án lượt 2) — trả lời lượt 1 kèm đoạn đó là đậu oan lượt 2.
+        expect_all: ["Ray Tune"]
+        source: "03-model/09-tuning.md"
+        quote: "Chúng ta sẽ sử dụng Ray Tune với [tích hợp HyperOpt]"
+      - question: "Nó cho phép tối đa bao nhiêu lần chạy song song, và giới hạn đó được đặt bằng lớp nào?"
+        # Đứng một mình thì lẫn với ActorPoolStrategy(max_size=2) khi dự đoán theo lô
+        # (03-model/11-serving.md) hay num_replicas của Ray Serve.
+        expect_all: ["ConcurrencyLimiter"]
+        source: "03-model/09-tuning.md"
+        quote: "Chúng ta cũng sẽ thiết lập số lượng lần chạy (trials) tối đa có thể chạy đồng thời (`ConcurrencyLimiter`) ... search_alg = ConcurrencyLimiter(search_alg, max_concurrent=2)"
+      - question: "Cuối cùng, lần chạy tốt nhất từ đó đạt f1 bao nhiêu trên tập test?"
+        # "từ đó" = đợt tinh chỉnh. Đứng một mình thì lẫn với f1 0,9269 của lần huấn
+        # luyện ở 08-experiment-tracking và 0,9525 của endpoint /evaluate/ ở 21-cicd.
+        # Giới hạn đã biết: recall cùng khối là 0.9476…, cũng chứa "0.947".
+        expect_any: ["0.947", "0,947", "94.7", "94,7"]
+        source: "03-model/09-tuning.md"
+        quote: 'Từ đây chúng ta có thể tải checkpoint tốt nhất từ lần chạy tốt nhất và đánh giá nó trên tập test split. ... "f1": 0.9471734167970421'
+
+  - id: H03
+    group: multi_turn
+    since: 4
+    turns:
+      - question: "Khi phục vụ trực tuyến, ứng dụng FastAPI được gắn vào Ray Serve bằng decorator nào?"
+        expect_any: ["serve.ingress"]
+        source: "03-model/11-serving.md"
+        quote: "gói (wrapping) ứng dụng của chúng ta bằng decorator `serve.ingress`"
+      - question: "Khi đưa dịch vụ đó lên production, nó được triển khai bằng lệnh nào?"
+        # 21-cicd gọi cùng lệnh (`anyscale service rollout --service-config-file …`) — nhất quán.
+        expect_any: ["service rollout"]
+        source: "08-production/20-jobs-and-services.md"
+        quote: "anyscale service rollout -f deploy/services/serve_model.yaml"
+      - question: "Nếu nó chạy lỗi, khoá học hướng dẫn mở tệp log nào để gỡ lỗi?"
+        # "nó" = Anyscale Service. Đứng một mình thì lẫn với log của Anyscale Job
+        # (`job-driver-raysubmit_XYZ.log`, cùng file) — ngữ cảnh quyết định đáp án.
+        expect_any: ["combined_worker"]
+        source: "08-production/20-jobs-and-services.md"
+        quote: "Mở thư mục `worker-XYZ` > Xem file `combined_worker.log`"
+
+  - id: H04
+    group: multi_turn
+    since: 4
+    turns:
+      - question: "Các hàm khối lượng công việc như train_model được biến thành lệnh CLI bằng thư viện nào, với decorator gì?"
+        expect_all: ["Typer", "app.command"]
+        source: "04-developing/13-cli.md"
+        quote: "Chúng ta sẽ tạo CLI của mình bằng cách sử dụng [Typer](https://typer.tiangolo.com/). ... @app.command()"
+      - question: "Thế còn script phục vụ mô hình thì sao — có dùng nó không, nếu không thì dùng thư viện nào và vì sao?"
+        # argparse chỉ xuất hiện ở 04-developing/13-cli.md; 12-scripting không nói gì khác.
+        expect_all: ["argparse"]
+        source: "04-developing/13-cli.md"
+        quote: "Chúng ta sử dụng [argparse](https://docs.python.org/3/library/argparse.html) trong script `madewithml/serve.py` của mình vì đây là khối lượng công việc duy nhất trong tập lệnh và nó là lệnh gọi hàm một dòng (`serve.run()`)."
+
+  - id: H05
+    group: multi_turn
+    since: 4
+    turns:
+      - question: "Trang tài liệu của dự án được dựng bằng công cụ nào, và plugin nào đọc docstring trong code để điền nội dung cho từng trang?"
+        # "mkdocs" là chuỗi con của "mkdocstrings" nên chỉ cần chấm một chuỗi.
+        expect_all: ["mkdocstrings"]
+        source: "05-utilities/15-documentation.md"
+        quote: "1. Khởi tạo mkdocs ... nhờ vào plugin `mkdocstrings`"
+      - question: "Khi CI tự động xuất bản trang, plugin đó được ghim ở phiên bản nào?"
+        # "plugin đó" = mkdocstrings (==0.21.2), không phải mkdocs (==1.4.2, là công cụ);
+        # `"mkdocstrings[python]>=0.18"` là cận dưới, không phải bản ghim.
+        expect_any: ["0.21.2"]
+        source: "08-production/21-cicd.md"
+        quote: 'python3 -m pip install mkdocs==1.4.2 mkdocstrings==0.21.2 "mkdocstrings[python]>=0.18"'
+
+  - id: H06
+    group: multi_turn
+    since: 4
+    turns:
+      - question: "Khi chạy bộ kiểm thử dữ liệu bằng pytest, vị trí tập dữ liệu được truyền vào qua cờ nào?"
+        expect_any: ["dataset-loc"]
+        source: "06-testing/18-testing.md"
+        quote: "pytest --dataset-loc=$DATASET_LOC tests/data --verbose --disable-warnings"
+      - question: "Fixture nhận cờ đó rồi bọc dữ liệu đọc được vào lớp nào?"
+        # 22-monitoring cũng bọc dữ liệu bằng ge.dataset.PandasDataset — nhất quán.
+        # Đứng một mình thì lẫn với các fixture của tests/code (CustomPreprocessor…).
+        expect_any: ["PandasDataset"]
+        source: "06-testing/18-testing.md"
+        quote: 'dataset_loc = request.config.getoption("--dataset-loc") df = ge.dataset.PandasDataset(pd.read_csv(dataset_loc))'
+
+  - id: H07
+    group: multi_turn
+    since: 4
+    turns:
+      - question: "Trong bài lập phiên bản, khoá học nói khi lên production thì tập dữ liệu sẽ được lưu ở đâu thay vì để trên GitHub?"
+        expect_all: ["S3", "Snowflake"]
+        source: "07-reproducibility/19-versioning.md"
+        quote: "trong môi trường sản xuất, chúng ta sẽ sử dụng bộ lưu trữ blob từ xa (remote blob storage) như S3 hoặc kho dữ liệu (data warehouse) như Snowflake"
+      - question: "Theo bài kỹ thuật dữ liệu, hai lựa chọn đó lần lượt thuộc loại hệ thống dữ liệu nào?"
+        # Chỉ chấm vế S3 → data lake: vế Snowflake → data warehouse đã nằm sẵn trong
+        # quote lượt 1 ("kho dữ liệu (data warehouse)"), nhắc lại lượt 1 là đậu.
+        expect_any: ["data lake", "hồ dữ liệu"]
+        source: "08-production/23-data-engineering.md"
+        quote: "Hồ dữ liệu (data lake) là một hệ thống quản lý dữ liệu phẳng ... Các tùy chọn data lake phổ biến bao gồm [Amazon S3](https://aws.amazon.com/s3/) ... Các tùy chọn data warehouse phổ biến bao gồm [SnowFlake](https://www.snowflake.com/)"
+
+  - id: H08
+    group: multi_turn
+    since: 4
+    turns:
+      - question: "Để phát hiện trôi dạt trên một đặc trưng một chiều như số token của văn bản, khoá học dùng kiểm định nào?"
+        # Không khai "ks" trơ: sau khi hạ chữ thường nó khớp "tasks", "works".
+        expect_any: ["Kolmogorov", "KSDrift", "kiểm định KS", "KS test", "KS-test"]
+        source: "08-production/22-monitoring.md"
+        quote: "bài kiểm tra [Kolmogorov-Smirnov (KS)](https://en.wikipedia.org/wiki/Kolmogorov%E2%80%93Smirnov_test) nổi bật lên như một lựa chọn được ưa chuộng hàng đầu. ... from alibi_detect.cd import KSDrift"
+      - question: "Còn với dữ liệu phân loại thì sao?"
+        # Lượt yếu nhất theo luật 3: "phân loại → chi bình phương" là kiến thức giáo khoa.
+        # Giữ vì là lượt lược đối tượng thuần nhất của nhóm.
+        expect_any: ["chi-square", "chi square", "chisquare", "chi bình phương", "khi bình phương"]
+        source: "08-production/22-monitoring.md"
+        quote: "[Kiểm định Chi bình phương của Pearson (Pearson's chi-squared test)] ... from alibi_detect.cd import ChiSquareDrift"
+      - question: "Và khi dữ liệu là embedding văn bản nhiều chiều — phải làm gì trước, rồi đo bằng phương pháp nào?"
+        # Giảm chiều bằng autoencoder chưa huấn luyện (UAE, 32 chiều) rồi đo bằng MMD.
+        # Giới hạn đã biết: câu chỉ viết "Maximum Mean Discrepancy" không kèm "MMD" trượt.
+        expect_all: ["MMD"]
+        expect_any: ["autoencoder", "UAE", "tự mã hoá", "tự mã hóa"]
+        source: "08-production/22-monitoring.md"
+        quote: "# Untrained autoencoder (UAE) reducer ... from alibi_detect.cd import MMDDrift"

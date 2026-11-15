@@ -37,6 +37,16 @@ def test_structured_phu_du_bon_kieu():
     assert all(dem[k] >= 2 for k in KIEU_CO_CAU_TRUC), dem
 
 
+def test_multi_turn_tam_chuoi_hai_muoi_luot():
+    """H01–H08, `since: 4`; 4 chuỗi 3 lượt + 4 chuỗi 2 lượt = 20 lượt."""
+    chuoi = _cau("multi_turn")
+    assert [q["id"] for q in chuoi] == [f"H{i:02d}" for i in range(1, 9)]
+    assert all(q.get("since") == 4 for q in chuoi)
+    so_luot = [len(q.get("turns") or []) for q in chuoi]
+    assert Counter(so_luot) == Counter({3: 4, 2: 4}), so_luot
+    assert sum(so_luot) == 20
+
+
 def test_id_va_since_cua_nhom_moi():
     """K01–K10 và U01–U08, đều `since: 4`."""
     assert [q["id"] for q in _cau("structured")] == [f"K{i:02d}" for i in range(1, 11)]
