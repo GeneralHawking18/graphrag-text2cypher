@@ -949,6 +949,33 @@ def dung_giam_khao() -> GiamKhao:
     return GiamKhao(init_chat_model(JUDGE_MODEL, temperature=0.0))
 
 
+async def cham_don_vi(u: dict[str, Any], text: str, sources: list[str],
+                      judge=None) -> dict[str, Any]:
+    """Chấm MỘT đơn vị từ một câu trả lời — dùng chung cho `chay_de` và `cham_lai`.
+
+    Đơn vị `cham == "giam_khao"` chấm bằng `judge`; không có giám khảo hoặc phán quyết
+    hỏng thì "chưa chấm" (trượt). Trả các trường do khâu chấm tính ra.
+    """
+    phan_quyet = None
+    if u["cham"] == "giam_khao":
+        if judge is not None:
+            phan_quyet = await judge.cham(u, text)
+        if phan_quyet is None:
+            passed, reason, missing = False, "chưa chấm", []
+        else:
+            passed = phan_quyet["passed"]
+            reason, missing = (ly_do_truot(phan_quyet) or "đạt"), []
+    else:
+        passed, reason, missing = grade(u, text)
+    return {
+        "passed": passed, "reason": reason, "missing": missing,
+        "grounded": grounded_of(u, passed, sources),
+        "source_hit": dan_dung(u, sources),
+        "outcome": ket_cuc_mo_ho(text) if u.get("expect_clarify") else "",
+        "judge": phan_quyet,
+    }
+
+
 async def chay_de(system, questions: list[dict[str, Any]], client,
                   splits: dict[str, str], split: str = "dev",
                   judge=None) -> list[QuestionResult]:
@@ -982,29 +1009,101 @@ async def chay_de(system, questions: list[dict[str, Any]], client,
                 gay[chain] = u["turn"]
             history.setdefault(chain, []).append((u["question"], ans.text))
 
-        phan_quyet = None
-        if u["cham"] == "giam_khao":
-            if judge is not None:
-                phan_quyet = await judge.cham(u, ans.text)
-            if phan_quyet is None:
-                passed, reason, missing = False, "chưa chấm", []
-            else:
-                passed = phan_quyet["passed"]
-                reason, missing = (ly_do_truot(phan_quyet) or "đạt"), []
-        else:
-            passed, reason, missing = grade(u, ans.text)
-        outcome = ket_cuc_mo_ho(ans.text) if u.get("expect_clarify") else ""
+        c = await cham_don_vi(u, ans.text, ans.sources, judge)
+        passed, reason = c["passed"], c["reason"]
         results.append(QuestionResult(
-            u["id"], u["group"], passed, reason, ans.latency_ms, ans.text, missing,
-            ans.debug.get("cypher", ""), ans.sources, grounded_of(u, passed, ans.sources),
+            u["id"], u["group"], passed, reason, ans.latency_ms, ans.text, c["missing"],
+            ans.debug.get("cypher", ""), ans.sources, c["grounded"],
             split=tap, chain=chain, turn=u["turn"], variant_of=u["variant_of"],
-            variant=u["variant"], cham=u["cham"], source_hit=dan_dung(u, ans.sources),
-            outcome=outcome, judge=phan_quyet))
+            variant=u["variant"], cham=u["cham"], source_hit=c["source_hit"],
+            outcome=c["outcome"], judge=c["judge"]))
         if giau_id and tap == "holdout":
             print(f"  [{i}/{n}]")
         else:
             print(f"  {'✓' if passed else '✗'} [{i:>2}/{n}] {u['id']:<5} {reason}")
     return results
+
+
+async def cham_lai(run: dict[str, Any], questions: list[dict[str, Any]],
+                   splits: dict[str, str], judge=None) -> dict[str, Any]:
+    """Chấm lại từng kết quả của một file v4 bằng đề hiện hành, trên `answer` đã lưu.
+
+    Giữ nguyên `answer`, `latency_ms`, `sources`, `cypher`, `split`, `chain`, `turn`;
+    tính lại phần còn lại. Id không còn trong đề thì bị bỏ. Câu trả lời `__ERROR__` là
+    lỗi vận chuyển: không gọi giám khảo.
+    """
+    if (run.get("questions_version") or 1) < 4:
+        raise ValueError("File kết quả trước đề v4 không lưu nguyên văn câu trả lời "
+                         "(đã bị cắt) nên không chấm lại được.")
+    don_vi = {u["id"]: u for u in mo_don_vi(questions)}
+    moi: list[QuestionResult] = []
+    for r in run["results"]:
+        u = don_vi.get(r["id"])
+        if u is None:
+            continue
+        c = await cham_don_vi(u, r["answer"], r.get("sources", []),
+                              None if r["answer"].startswith("__ERROR__") else judge)
+        moi.append(QuestionResult(**{
+            **r, **c, "group": u["group"], "cham": u["cham"],
+            "variant_of": u["variant_of"], "variant": u["variant"]}))
+    calibrated = da_hieu_chuan() if judge is not None else False
+    return build_result_doc(
+        run_id=f"{run['run_id']}-regrade",
+        system=run["system"],
+        questions_version=run["questions_version"],
+        git=git_rev(),
+        summary=summarize(moi, judge_calibrated=calibrated),
+        results=[asdict(r) for r in moi],
+        exp=run.get("exp"),
+        baseline=run.get("baseline"),
+        split=run.get("split"),
+        corpus_manifest_sha=run.get("corpus_manifest_sha"),
+        judge=({"model": JUDGE_MODEL, "version": JUDGE_VERSION, "calibrated": calibrated}
+               if judge is not None else None),
+    ) | {"regraded_from": run["run_id"]}
+
+
+async def _chay_cham_lai(args_regrade: str, no_judge: bool) -> int:
+    """CLI `--regrade FILE`: chấm lại, ghi `<tên>-regrade.json`, in số đơn vị đổi."""
+    nguon = Path(args_regrade)
+    try:
+        run = json.loads(nguon.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        print(f"Không đọc được {nguon}: {e}")
+        return 1
+    doc = yaml.safe_load(QUESTIONS.read_text(encoding="utf-8"))
+    questions = loc_retired(doc["questions"], doc["meta"]["version"])
+    splits = nap_split()
+    errs = validate(questions, splits if doc["meta"]["version"] >= 4 and splits else None)
+    if errs:
+        print("BỘ ĐỀ CÓ LỖI — sửa trước khi chấm lại:")
+        for e in errs:
+            print(f"  {e}")
+        return 1
+    giam_khao = None
+    if not no_judge and any(u["cham"] == "giam_khao" for u in mo_don_vi(questions)
+                            if u["id"] in {r["id"] for r in run.get("results", [])}):
+        giam_khao = dung_giam_khao()
+    try:
+        moi = await cham_lai(run, questions, splits, judge=giam_khao)
+    except ValueError as e:
+        print(e)
+        return 1
+    cu = {r["id"]: r for r in run["results"]}
+    giau = run.get("system") == "chatbot"
+    doi = [r["id"] for r in moi["results"] if r["passed"] != cu[r["id"]]["passed"]]
+    bi_bo = len(run["results"]) - len(moi["results"])
+    out = nguon.with_name(re.sub(r"\.json$", "", nguon.name) + "-regrade.json")
+    if out.exists():
+        print(f"Ghi đè {out.name} (đã tồn tại).")
+    out.write_text(json.dumps(moi, ensure_ascii=False, indent=2), encoding="utf-8")
+    print_table(moi["summary"])
+    print(f"\nĐơn vị đổi trạng thái: {len(doi)}; đơn vị bị bỏ khỏi đề: {bi_bo}")
+    hien = [i for i in doi if not (giau and cu[i].get("split") == "holdout")]
+    if hien:
+        print("  Đổi: " + ", ".join(hien))
+    print(f"Đã ghi: {out}")
+    return 0
 
 
 def _nap_cac_luot(paths: list[str], split: str | None) -> list[dict[str, Any]]:
@@ -1045,9 +1144,14 @@ async def main() -> int:
                     help="file kết quả dùng làm mốc — chọn theo docs/experiments/README.md")
     ap.add_argument("--no-judge", action="store_true",
                     help="không dùng giám khảo LLM: câu explain ghi 'chưa chấm'")
+    ap.add_argument("--regrade", metavar="FILE",
+                    help="chấm lại file kết quả v4 từ câu trả lời đã lưu bằng đề hiện hành, "
+                         "không gọi lại hệ; ghi <tên>-regrade.json")
     ap.add_argument("--dry-run", action="store_true", help="chỉ kiểm bộ đề, không gọi API")
     args = ap.parse_args()
 
+    if args.regrade:
+        return await _chay_cham_lai(args.regrade, args.no_judge)
     if args.confirm:
         try:
             a, b = _nap_cac_luot(args.confirm, "holdout")
