@@ -1279,7 +1279,9 @@ questions:
         expect_all: ["Typer", "app.command"]
         source: "04-developing/13-cli.md"
         quote: "Chúng ta sẽ tạo CLI của mình bằng cách sử dụng [Typer](https://typer.tiangolo.com/). ... @app.command()"
-      - question: "Thế còn script phục vụ mô hình thì sao — có dùng nó không, nếu không thì dùng thư viện nào và vì sao?"
+      - question: "Có khối lượng công việc nào trong dự án không dùng nó không? Nếu có thì nó dùng gì thay?"
+        # Vòng sửa 1: câu cũ tự nêu "script phục vụ mô hình … dùng thư viện nào" nên đứng
+        # riêng truy hồi thẳng ra 13-cli:45. Câu mới để ngữ cảnh mang đối tượng ("nó" = Typer).
         # argparse chỉ xuất hiện ở 04-developing/13-cli.md; 12-scripting không nói gì khác.
         expect_all: ["argparse"]
         source: "04-developing/13-cli.md"
@@ -1289,14 +1291,17 @@ questions:
     group: multi_turn
     since: 4
     turns:
-      - question: "Trang tài liệu của dự án được dựng bằng công cụ nào, và plugin nào đọc docstring trong code để điền nội dung cho từng trang?"
-        # "mkdocs" là chuỗi con của "mkdocstrings" nên chỉ cần chấm một chuỗi.
+      - question: "Plugin nào đọc docstring trong code để điền nội dung cho trang tài liệu của dự án?"
         expect_all: ["mkdocstrings"]
         source: "05-utilities/15-documentation.md"
         quote: "1. Khởi tạo mkdocs ... nhờ vào plugin `mkdocstrings`"
-      - question: "Khi CI tự động xuất bản trang, plugin đó được ghim ở phiên bản nào?"
-        # "plugin đó" = mkdocstrings (==0.21.2), không phải mkdocs (==1.4.2, là công cụ);
+      - question: "Trong CI, cái đó được ghim ở bản nào?"
+        # Vòng sửa 1: câu cũ nêu "CI tự động xuất bản trang" và "plugin" nên neo thẳng vào
+        # 21-cicd:227. Câu mới đứng riêng lẫn giữa mọi bản ghim của CI (anyscale==0.5.128,
+        # typer==0.9.0, mkdocs==1.4.2 — xem U04). "cái đó" = mkdocstrings (==0.21.2);
         # `"mkdocstrings[python]>=0.18"` là cận dưới, không phải bản ghim.
+        # Rủi ro còn lại: mkdocstrings cũng có ở 21-cicd:227, nên câu trả lời lượt 1 lỡ
+        # trích dòng pip đó thì lượt 2 đậu nhờ nhắc lại.
         expect_any: ["0.21.2"]
         source: "08-production/21-cicd.md"
         quote: 'python3 -m pip install mkdocs==1.4.2 mkdocstrings==0.21.2 "mkdocstrings[python]>=0.18"'
@@ -1309,12 +1314,17 @@ questions:
         expect_any: ["dataset-loc"]
         source: "06-testing/18-testing.md"
         quote: "pytest --dataset-loc=$DATASET_LOC tests/data --verbose --disable-warnings"
-      - question: "Fixture nhận cờ đó rồi bọc dữ liệu đọc được vào lớp nào?"
-        # 22-monitoring cũng bọc dữ liệu bằng ge.dataset.PandasDataset — nhất quán.
-        # Đứng một mình thì lẫn với các fixture của tests/code (CustomPreprocessor…).
-        expect_any: ["PandasDataset"]
-        source: "06-testing/18-testing.md"
-        quote: 'dataset_loc = request.config.getoption("--dataset-loc") df = ge.dataset.PandasDataset(pd.read_csv(dataset_loc))'
+      - question: "Khi lệnh đó chạy trong tập lệnh khối lượng công việc, đầu ra của nó được ghi vào tệp nào?"
+        # Vòng sửa 1: thay `PandasDataset` (18-testing:330, ngay dưới getoption của cờ ở
+        # :329 — câu trả lời lượt 1 trích conftest là đậu lượt 2). "lệnh đó" = lệnh pytest
+        # kiểm thử dữ liệu. Đứng riêng thì lẫn giữa các tệp kết quả khác của workloads
+        # (results/training_results.json qua --results-fp ở 13-cli, evaluation_results.json
+        # ở 21-cicd). Rủi ro còn lại: 20-jobs:26–28 đặt tên tệp hai dòng trên một bản sao
+        # lệnh pytest của lượt 1 — hệ trả lời lượt 1 từ 20-jobs thay vì 18-testing có thể
+        # trích luôn dòng :26.
+        expect_any: ["test_data_results"]
+        source: "08-production/20-jobs-and-services.md"
+        quote: "export RESULTS_FILE=results/test_data_results.txt ... pytest --dataset-loc=$DATASET_LOC tests/data --verbose --disable-warnings > $RESULTS_FILE"
 
   - id: H07
     group: multi_turn
@@ -1346,10 +1356,13 @@ questions:
         expect_any: ["chi-square", "chi square", "chisquare", "chi bình phương", "khi bình phương"]
         source: "08-production/22-monitoring.md"
         quote: "[Kiểm định Chi bình phương của Pearson (Pearson's chi-squared test)] ... from alibi_detect.cd import ChiSquareDrift"
-      - question: "Và khi dữ liệu là embedding văn bản nhiều chiều — phải làm gì trước, rồi đo bằng phương pháp nào?"
+      - question: "Và khi dữ liệu là embedding văn bản nhiều chiều — giảm chiều bằng mô hình gì, rồi đo bằng phương pháp nào?"
         # Giảm chiều bằng autoencoder chưa huấn luyện (UAE, 32 chiều) rồi đo bằng MMD.
+        # Vòng sửa 1: hỏi thẳng "bằng mô hình gì" (câu cũ "phải làm gì trước" có câu trả lời
+        # tự nhiên "giảm số chiều" không chứa tên mô hình) và nhận tên tiếng Việt của tài
+        # liệu "Mạng nén (Autoencoders - AE)" (22-monitoring:401).
         # Giới hạn đã biết: câu chỉ viết "Maximum Mean Discrepancy" không kèm "MMD" trượt.
         expect_all: ["MMD"]
-        expect_any: ["autoencoder", "UAE", "tự mã hoá", "tự mã hóa"]
+        expect_any: ["autoencoder", "UAE", "mạng nén", "tự mã hoá", "tự mã hóa"]
         source: "08-production/22-monitoring.md"
         quote: "# Untrained autoencoder (UAE) reducer ... from alibi_detect.cd import MMDDrift"
