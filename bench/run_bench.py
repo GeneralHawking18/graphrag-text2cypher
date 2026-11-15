@@ -43,6 +43,7 @@ import adapters
 from adapters import noi_lich_su
 from build_corpus_v4 import MANIFEST as CORPUS_MANIFEST
 from build_corpus_v4 import corpus_sha, kiem_corpus
+from confirm import MA_LOI_SU_DUNG, MA_THOAT, in_xac_nhan, xac_nhan
 from quote_check import validate_quotes
 from robustness import kiem_bien_the
 from splits import nap_split, split_cua
@@ -1008,6 +1009,10 @@ async def main() -> int:
     ap.add_argument("--gate", nargs=2, metavar=("TRƯỚC", "SAU"),
                     help="so hai lần chạy và phán quyết PASS/NEUTRAL/FAIL; mỗi phía là một "
                          "hoặc nhiều file cách nhau bằng dấu phẩy (nhiều file thì lấy trung bình)")
+    ap.add_argument("--confirm", nargs=2, metavar=("TRƯỚC", "SAU"),
+                    help="xác nhận trên holdout bằng phép thử dấu ghép cặp; luôn chiếu hai "
+                         "lượt về holdout. Thoát 0 xác nhận / 1 chưa đủ bằng chứng / "
+                         "2 không xác nhận / 3 lỗi sử dụng")
     ap.add_argument("--split", choices=["dev", "holdout", "all"], default=None,
                     help="tập câu cần chạy (mặc định dev; đề cũ chưa chia tập luôn chạy hết). "
                          "Với --compare/--compare-systems/--gate/--noise-band: chiếu mọi "
@@ -1019,6 +1024,21 @@ async def main() -> int:
     ap.add_argument("--dry-run", action="store_true", help="chỉ kiểm bộ đề, không gọi API")
     args = ap.parse_args()
 
+    if args.confirm:
+        try:
+            a, b = _nap_cac_luot(args.confirm, "holdout")
+            for ten, r in zip(args.confirm, (a, b)):
+                if (r.get("questions_version") or 1) < 4 or r.get("split") != "holdout":
+                    raise ValueError(f"{ten} không phải lượt holdout của đề v4.")
+            err = check_same_version([a, b])
+            if err:
+                raise ValueError(err)
+            kq = xac_nhan(a, b)
+        except ValueError as e:
+            print(e)
+            return MA_LOI_SU_DUNG
+        in_xac_nhan(Path(args.confirm[0]).name, Path(args.confirm[1]).name, kq)
+        return MA_THOAT[kq["ket_cuc"]]
     if args.compare:
         try:
             a, b = _nap_cac_luot(args.compare, args.split)
