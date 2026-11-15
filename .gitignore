@@ -24,3 +24,4 @@ bench/corpus_v3/
 # Corpus v4 — lõi 23 file, đóng băng bằng manifest (commit), nội dung và cache giám khảo thì không
 bench/corpus_v4/
 bench/.judge_cache.json
+bench/.judge_cache.json.*

@@ -20,6 +20,7 @@ import argparse
 import asyncio
 import hashlib
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -92,12 +93,24 @@ def parse_phan_quyet(text: str, so_y: int) -> dict | None:
             return None
     if not isinstance(d, dict):
         return None
-    claims, mt = d.get("claims"), d.get("contradiction")
-    if not isinstance(claims, list) or len(claims) != so_y:
+    if not phan_quyet_hop_le(d, so_y):
         return None
-    if not all(isinstance(c, bool) for c in claims) or not isinstance(mt, bool):
-        return None
-    return {"claims": list(claims), "contradiction": mt}
+    return {"claims": list(d["claims"]), "contradiction": d["contradiction"]}
+
+
+def phan_quyet_hop_le(pq: Any, so_y: int) -> bool:
+    """`claims` là list bool đúng `so_y` phần tử và `contradiction` là bool.
+
+    Dùng chung cho phán quyết mới bóc và mục cache đọc từ đĩa."""
+    if not isinstance(pq, dict):
+        return False
+    claims, mt = pq.get("claims"), pq.get("contradiction")
+    return (isinstance(claims, list) and len(claims) == so_y
+            and all(isinstance(c, bool) for c in claims) and isinstance(mt, bool))
+
+
+def _canh_bao(msg: str) -> None:
+    print(f"[giám khảo] {msg}", file=sys.stderr)
 
 
 def ly_do_truot(phan_quyet: dict) -> str:
@@ -118,6 +131,7 @@ class GiamKhao:
         self._llm = llm
         self._path = Path(cache_path) if cache_path is not None else CACHE_PATH
         self._cache: dict[str, dict] = {}
+        self._da_bao_loi_ghi = False
         try:
             if self._path.exists():
                 nap = json.loads(self._path.read_text(encoding="utf-8"))
@@ -138,11 +152,24 @@ class GiamKhao:
         ).hexdigest()
 
     def _luu(self) -> None:
-        """Ghi qua file tạm rồi replace — nửa đường bị kill không để lại JSON hỏng."""
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self._path.with_name(self._path.name + ".tmp")
-        tmp.write_text(json.dumps(self._cache, ensure_ascii=False), encoding="utf-8")
-        tmp.replace(self._path)
+        """Ghi qua file tạm rồi replace — nửa đường bị kill không để lại JSON hỏng.
+
+        File tạm mang pid để hai tiến trình chạy song song không giẫm lên nhau. Lỗi ghi
+        (đầy đĩa, thiếu quyền) chỉ mất cache — cảnh báo một lần, không ném."""
+        tmp = self._path.with_name(f"{self._path.name}.{os.getpid()}.tmp")
+        try:
+            self._path.parent.mkdir(parents=True, exist_ok=True)
+            tmp.write_text(json.dumps(self._cache, ensure_ascii=False), encoding="utf-8")
+            tmp.replace(self._path)
+        except OSError as e:
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
+            if not self._da_bao_loi_ghi:
+                self._da_bao_loi_ghi = True
+                _canh_bao(f"không ghi được cache {self._path}: {e!r} (vẫn chấm tiếp, "
+                          "chỉ mất cache)")
 
     @staticmethod
     def _dong_goi(pq: dict) -> dict:
@@ -155,16 +182,19 @@ class GiamKhao:
         if answer.startswith("__ERROR__"):
             return None
         khoa = self._khoa(unit, answer)
-        if khoa in self._cache:
-            return self._dong_goi(self._cache[khoa])
         claims = unit["claims"]
+        if phan_quyet_hop_le(self._cache.get(khoa), len(claims)):
+            return self._dong_goi(self._cache[khoa])  # mục cache hỏng thì coi như trượt
         prompt = build_judge_prompt(unit["question"], unit.get("reference", ""), claims, answer)
         try:
             resp = await ainvoke_retry(self._llm, prompt)
-            pq = parse_phan_quyet(content_text(resp.content), len(claims))
-        except Exception:  # noqa: BLE001 — giám khảo hỏng không được làm hỏng lượt đo
+            chu = content_text(resp.content)
+        except Exception as e:  # noqa: BLE001 — giám khảo hỏng không được làm hỏng lượt đo
+            _canh_bao(f"{unit['id']}: lời gọi lỗi {type(e).__name__}: {str(e)[:200]}")
             return None
+        pq = parse_phan_quyet(chu, len(claims))
         if pq is None:
+            _canh_bao(f"{unit['id']}: phán quyết hỏng, chữ thô: {chu[:200]!r}")
             return None
         self._cache[khoa] = pq
         self._luu()
@@ -191,13 +221,32 @@ def da_hieu_chuan(status_path: Path | None = None) -> bool:
             and d.get("approved") is True)
 
 
+def kiem_item(item: dict) -> None:
+    """Item ĐÃ gán nhãn phải có `labels` đúng số ý và `contradiction` là bool, không thì
+    `ValueError` nêu id + system — nhãn sai dạng không được lọt vào độ khớp."""
+    ten = f"item {item.get('id', '?')} (system {item.get('system', '?')})"
+    labels, claims = item.get("labels"), item.get("claims")
+    if not isinstance(labels, list) or not all(isinstance(x, bool) for x in labels):
+        raise ValueError(f"{ten}: `labels` phải là danh sách true/false")
+    if not isinstance(claims, list) or len(labels) != len(claims):
+        raise ValueError(f"{ten}: {len(labels)} nhãn nhưng "
+                         f"{len(claims) if isinstance(claims, list) else 0} ý")
+    if not isinstance(item.get("contradiction"), bool):
+        raise ValueError(f"{ten}: `contradiction` phải là true/false, đang là "
+                         f"{item.get('contradiction')!r}")
+
+
 def _cap_nhan(item: dict, pq: dict | None) -> tuple[int, int]:
     """(số ý trùng, tổng ý) của một item đã gán nhãn; cờ mâu thuẫn tính như một ý.
 
-    Phán quyết hỏng (`None`) thì mọi ý đều tính là lệch."""
-    nhan = list(item["labels"]) + [bool(item.get("contradiction"))]
+    Phán quyết hỏng (`None`) thì mọi ý đều tính là lệch. Item sai dạng ném `ValueError`."""
+    kiem_item(item)
+    nhan = list(item["labels"]) + [item["contradiction"]]
     if pq is None:
         return 0, len(nhan)
+    if len(pq["claims"]) != len(item["labels"]):
+        raise ValueError(f"item {item.get('id', '?')} (system {item.get('system', '?')}): "
+                         "phán quyết không cùng số ý với nhãn")
     gk = list(pq["claims"]) + [pq["contradiction"]]
     return sum(1 for a, b in zip(nhan, gk) if a == b), len(nhan)
 
@@ -219,6 +268,8 @@ def do_khop(items: list[dict], phan_quyet: list[dict | None]) -> float:
 async def hieu_chuan(items: list[dict], giam_khao: GiamKhao, approved: bool) -> dict:
     """Chấm các item đã gán nhãn, trả nội dung `judge_status.json`."""
     da_gan = [it for it in items if it.get("labels")]
+    for it in da_gan:
+        kiem_item(it)  # kiểm hết TRƯỚC khi gọi LLM: nhãn sai thì khỏi tốn hạn mức
     pqs = []
     for it in da_gan:
         unit = {"id": it["id"], "question": it.get("question", ""),
@@ -276,8 +327,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Không có {CALIB_PATH}; chạy --draft trước.")
         return 1
     doc = yaml.safe_load(CALIB_PATH.read_text(encoding="utf-8")) or {}
-    st = asyncio.run(hieu_chuan(doc.get("items", []), GiamKhao(_dung_llm()),
-                                bool(doc.get("approved_by_user"))))
+    try:
+        st = asyncio.run(hieu_chuan(doc.get("items", []), GiamKhao(_dung_llm()),
+                                    bool(doc.get("approved_by_user"))))
+    except ValueError as e:
+        print(f"Nhãn không hợp lệ — không ghi {STATUS_PATH.name}: {e}")
+        return 2
     STATUS_PATH.write_text(json.dumps(st, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Khớp {st['agreement']:.1%} trên {st['so_y']} ý "
           f"(bỏ qua {st['bo_qua']} item chưa gán nhãn); "

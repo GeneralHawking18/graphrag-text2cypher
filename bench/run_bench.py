@@ -1249,6 +1249,10 @@ async def main() -> int:
 
     summary = summarize(results, judge_calibrated=judge_calibrated)
     print_table(summary)
+    chua_cham = [r for r in results if r.cham == "giam_khao" and r.judge is None]
+    if chua_cham:
+        print(f"\n⚠️  {len(chua_cham)} đơn vị giám khảo chưa chấm được (xem dòng "
+              f"[giám khảo] ở stderr) — tính là trượt.")
     if errored:
         print(f"\n⚠️  {len(errored)}/{len(results)} câu lỗi tầng vận chuyển, "
               f"đã tính là trượt.")

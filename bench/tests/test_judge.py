@@ -149,15 +149,16 @@ def test_cache_hong_thi_bat_dau_lai_khong_ném(tmp_path):
 
 
 def test_do_khop():
-    items = [{"labels": [True, True, False], "contradiction": False}]
+    items = [{"id": "E01", "claims": ["a", "b", "c"], "labels": [True, True, False],
+              "contradiction": False}]
     pq = [{"claims": [True, False, False], "contradiction": False}]
     assert do_khop(items, pq) == 0.75
 
 
 def test_do_khop_bo_qua_item_chua_gan_nhan_va_tinh_phan_quyet_hong_la_lech():
     items = [{"labels": [], "contradiction": None},
-             {"labels": [True], "contradiction": False},
-             {"labels": [True], "contradiction": False}]
+             {"id": "E02", "claims": ["a"], "labels": [True], "contradiction": False},
+             {"id": "E03", "claims": ["a"], "labels": [True], "contradiction": False}]
     pq = [{"claims": [False], "contradiction": True},
           {"claims": [True], "contradiction": False},
           None]
@@ -315,3 +316,92 @@ def test_main_co_cau_explain_thi_dung_giam_khao_va_ghi_khoa_judge(tmp_path, monk
                           "calibrated": True}
     assert d["summary"]["explain"]["calibrated"] is True
     assert d["results"][0]["passed"] is True
+
+
+# --- vòng sửa 1 ---------------------------------------------------------------
+
+import pytest  # noqa: E402
+
+
+def test_do_khop_tu_choi_nhan_lech_so_y_va_contradiction_null():
+    with pytest.raises(ValueError, match="E01.*vector.*2 nhãn nhưng 3 ý"):
+        do_khop([_item([True, True], claims=["a", "b", "c"])],
+                [{"claims": [True, True, False], "contradiction": False}])
+    with pytest.raises(ValueError, match="contradiction"):
+        do_khop([_item([True, True], contradiction=None)],
+                [{"claims": [True, True], "contradiction": False}])
+
+
+def test_hieu_chuan_nem_loi_truoc_khi_goi_llm_va_cli_khong_ghi_status(tmp_path, monkeypatch, capsys):
+    llm = LlmGia(OK)
+    gk = GiamKhao(llm, tmp_path / "c.json")
+    with pytest.raises(ValueError):
+        chay(hieu_chuan([_item([True, True]), _item([True], system="long_context")], gk, True))
+    assert llm.goi == 0
+    calib, status = tmp_path / "cal.yaml", tmp_path / "st.json"
+    calib.write_text(yaml.safe_dump({"approved_by_user": True,
+                                     "items": [_item([True], system="long_context")]},
+                                    allow_unicode=True), encoding="utf-8")
+    monkeypatch.setattr(judge, "CALIB_PATH", calib)
+    monkeypatch.setattr(judge, "STATUS_PATH", status)
+    monkeypatch.setattr(judge, "_dung_llm", lambda: llm)
+    assert judge.main(["--calibrate"]) != 0
+    assert not status.exists()
+    assert "long_context" in capsys.readouterr().out
+
+
+def test_loi_ghi_cache_khong_lam_sap_va_canh_bao_mot_lan(tmp_path, monkeypatch, capsys):
+    gk = GiamKhao(LlmGia(OK), tmp_path / "c.json")
+
+    def hong(self, *a, **k):
+        raise OSError("đầy đĩa")
+    monkeypatch.setattr(type(tmp_path), "replace", hong)
+    assert chay(gk.cham(UNIT, "a"))["passed"] is True
+    assert chay(gk.cham(UNIT, "b"))["passed"] is True
+    assert capsys.readouterr().err.count("không ghi được cache") == 1
+
+
+def test_file_tam_cache_mang_pid(tmp_path, monkeypatch):
+    import os
+    thay = []
+    orig = type(tmp_path).replace
+    monkeypatch.setattr(type(tmp_path), "replace",
+                        lambda self, dst: (thay.append(self.name), orig(self, dst))[1])
+    chay(GiamKhao(LlmGia(OK), tmp_path / "c.json").cham(UNIT, "a"))
+    assert thay == [f"c.json.{os.getpid()}.tmp"]
+
+
+def test_muc_cache_hong_thi_coi_nhu_truot_khong_ném(tmp_path):
+    gk0 = GiamKhao(LlmGia(OK), tmp_path / "c.json")
+    chay(gk0.cham(UNIT, "x"))
+    khoa = next(iter(gk0._cache))
+    for hong in ({}, {"claims": []}, {"claims": [1, 0], "contradiction": False},
+                 {"claims": [True], "contradiction": False}, "rác"):
+        (tmp_path / "c.json").write_text(json.dumps({khoa: hong}), encoding="utf-8")
+        llm = LlmGia(OK)
+        r = chay(GiamKhao(llm, tmp_path / "c.json").cham(UNIT, "x"))
+        assert r["passed"] is True and llm.goi == 1
+
+
+def test_gk_hong_in_stderr_kem_loai_loi_va_chu_tho(tmp_path, capsys):
+    chay(GiamKhao(LlmGia(RuntimeError("API key sai")), tmp_path / "a.json").cham(UNIT, "x"))
+    chay(GiamKhao(LlmGia("rác " * 100), tmp_path / "b.json").cham(UNIT, "x"))
+    err = capsys.readouterr().err
+    assert "RuntimeError" in err and "API key sai" in err and "E01" in err
+    dong = [d for d in err.splitlines() if "chữ thô" in d][0]
+    assert len(dong) < 300
+
+
+def test_main_in_tong_so_don_vi_giam_khao_chua_cham(tmp_path, monkeypatch, capsys):
+    _main_voi_de(tmp_path, monkeypatch, [UNIT])
+    monkeypatch.setattr(run_bench, "dung_giam_khao",
+                        lambda: GiamKhao(LlmGia("rác"), tmp_path / "c.json"))
+    assert chay(run_bench.main()) == 0
+    assert "1 đơn vị giám khảo chưa chấm được" in capsys.readouterr().out
+    # Chấm được hết thì không in dòng tổng kết.
+    for f in (tmp_path / "res").glob("*.json"):
+        f.unlink()
+    monkeypatch.setattr(run_bench, "dung_giam_khao",
+                        lambda: GiamKhao(LlmGia(OK), tmp_path / "d.json"))
+    assert chay(run_bench.main()) == 0
+    assert "chưa chấm được" not in capsys.readouterr().out
