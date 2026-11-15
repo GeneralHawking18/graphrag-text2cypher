@@ -1203,7 +1203,7 @@ questions:
   #      hơn kiến thức MLOps phổ thông.
   # Kiểu nối lượt: đại từ (H02, H03, H05, H06), lược đối tượng (H01, H08), đổi khía
   # cạnh trên cùng đối tượng (H02, H06, H07), so sánh với thứ vừa nhắc (H04).
-  # Lượt sau cần file khác lượt trước: H01, H03, H05, H07. Phủ 7/8 thư mục (trừ 01-design).
+  # Lượt sau cần file khác lượt trước: H01, H03, H05, H06, H07. Phủ 7/8 thư mục (trừ 01-design).
   # ─────────────────────────────────────────────────────────────────────────────
 
   - id: H01
@@ -1309,22 +1309,27 @@ questions:
   - id: H06
     group: multi_turn
     since: 4
+    # Vòng sửa 2: thay cả chuỗi. Chuỗi cũ xoay quanh cờ `--dataset-loc`, mà mọi dữ kiện
+    # kế tiếp của nó (fixture 18-testing:327–331, bộ kỳ vọng, tệp kết quả 20-jobs:26)
+    # đều nằm sát bằng chứng lượt 1. Chuỗi mới: chuỗi chấm lượt 1 (`test_behavioral`)
+    # chỉ có ở 18-testing:64, chuỗi chấm lượt 2 (`run-id`) chỉ có ở 20-jobs:11–12 —
+    # không file nào chứa cả hai.
     turns:
-      - question: "Khi chạy bộ kiểm thử dữ liệu bằng pytest, vị trí tập dữ liệu được truyền vào qua cờ nào?"
-        expect_any: ["dataset-loc"]
+      - question: "Các bài kiểm thử hành vi của mô hình được đặt ở tệp nào trong thư mục tests?"
+        expect_all: ["test_behavioral"]
         source: "06-testing/18-testing.md"
-        quote: "pytest --dataset-loc=$DATASET_LOC tests/data --verbose --disable-warnings"
-      - question: "Khi lệnh đó chạy trong tập lệnh khối lượng công việc, đầu ra của nó được ghi vào tệp nào?"
-        # Vòng sửa 1: thay `PandasDataset` (18-testing:330, ngay dưới getoption của cờ ở
-        # :329 — câu trả lời lượt 1 trích conftest là đậu lượt 2). "lệnh đó" = lệnh pytest
-        # kiểm thử dữ liệu. Đứng riêng thì lẫn giữa các tệp kết quả khác của workloads
-        # (results/training_results.json qua --results-fp ở 13-cli, evaluation_results.json
-        # ở 21-cicd). Rủi ro còn lại: 20-jobs:26–28 đặt tên tệp hai dòng trên một bản sao
-        # lệnh pytest của lượt 1 — hệ trả lời lượt 1 từ 20-jobs thay vì 18-testing có thể
-        # trích luôn dòng :26.
-        expect_any: ["test_data_results"]
+        quote: "└── models/ │   ├── conftest.py │   └── test_behavioral.py"
+      - question: "Khi chạy nó bằng pytest thì phải truyền cờ nào?"
+        # "nó" = bộ kiểm thử mô hình. Đứng riêng thì lẫn với bộ kiểm thử dữ liệu (cờ
+        # `--dataset-loc`, 18-testing và 20-jobs:8) và bộ kiểm thử code (không cờ riêng,
+        # 20-jobs:9). Cây thư mục ở 18-testing ghi `tests/models/`, lệnh ở 20-jobs:12 ghi
+        # `tests/model` — khác chữ, không ảnh hưởng đáp án. `evaluate.py --run-id` ở
+        # 20-jobs:11 cùng tên cờ nên cũng khớp; serve.py dùng `--run_id` (gạch dưới) không khớp.
+        # Rủi ro còn lại: 20-jobs:8–13 liệt kê cả cờ của bốn lệnh; hệ không ngữ cảnh đổ cả
+        # khối đó cũng chứa `run-id` (giới hạn chung của chấm chuỗi, không phải kề lượt 1).
+        expect_any: ["run-id"]
         source: "08-production/20-jobs-and-services.md"
-        quote: "export RESULTS_FILE=results/test_data_results.txt ... pytest --dataset-loc=$DATASET_LOC tests/data --verbose --disable-warnings > $RESULTS_FILE"
+        quote: "pytest --run-id=$RUN_ID tests/model ... # test model"
 
   - id: H07
     group: multi_turn
