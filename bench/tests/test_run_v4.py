@@ -116,7 +116,7 @@ def test_cau_mo_ho_co_outcome_va_giam_khao_chua_cham():
     rs = chay(run_bench.chay_de(he, [mo_ho, gk], None, {"U01": "dev", "E01": "dev"}, "dev"))
     assert rs[0].outcome == "hoi_lai" and rs[0].passed
     assert rs[1].cham == "giam_khao" and rs[1].passed is False
-    assert rs[1].reason == "chưa chấm (chưa có giám khảo)"
+    assert rs[1].reason == "chưa chấm"
 
 
 def _chuan_bi_main(tmp_path, monkeypatch, version, splits, he, corpus=None):

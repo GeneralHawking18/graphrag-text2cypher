@@ -1,0 +1,303 @@
+"""Giám khảo nhóm explain. LLM giả trả chuỗi định sẵn và đếm số lần gọi — không gọi mạng."""
+from __future__ import annotations
+
+import asyncio
+import json
+
+import yaml
+
+import adapters
+import judge
+import run_bench
+from judge import (GiamKhao, build_judge_prompt, da_hieu_chuan, do_khop, gom_ban_nhap,
+                   hieu_chuan, ly_do_truot, parse_phan_quyet)
+
+
+class Msg:
+    def __init__(self, content):
+        self.content = content
+
+
+class LlmGia:
+    """Trả lần lượt các chuỗi định sẵn (hết thì lặp cái cuối); chuỗi là Exception thì ném."""
+
+    def __init__(self, *tra):
+        self.tra = list(tra)
+        self.goi = 0
+        self.prompts = []
+
+    async def ainvoke(self, prompt):
+        self.prompts.append(prompt)
+        i = min(self.goi, len(self.tra) - 1)
+        self.goi += 1
+        t = self.tra[i]
+        if isinstance(t, Exception):
+            raise t
+        return Msg(t)
+
+
+def chay(coro):
+    return asyncio.run(coro)
+
+
+UNIT = {"id": "E01", "group": "explain", "question": "Vì sao cần MLflow?",
+        "reference": "MLflow theo dõi thí nghiệm để tái lập kết quả.",
+        "claims": ["theo dõi thí nghiệm", "tái lập kết quả"]}
+OK = '{"claims": [true, true], "contradiction": false}'
+
+
+def test_parse_json_sach_va_json_trong_khoi_code():
+    assert parse_phan_quyet(OK, 2) == {"claims": [True, True], "contradiction": False}
+    khoi = 'Đây là kết quả:\n```json\n{"claims": [true, false], "contradiction": true}\n```'
+    assert parse_phan_quyet(khoi, 2) == {"claims": [True, False], "contradiction": True}
+
+
+def test_parse_sai_so_y_hoac_json_hong_thi_none():
+    assert parse_phan_quyet('{"claims": [true], "contradiction": false}', 2) is None
+    assert parse_phan_quyet("xin lỗi, tôi không chắc", 2) is None
+    assert parse_phan_quyet('{"claims": [true, true]}', 2) is None
+    assert parse_phan_quyet('{"claims": ["có", true], "contradiction": false}', 2) is None
+    assert parse_phan_quyet('{"claims": [true, true], "contradiction": "không"}', 2) is None
+
+
+def test_prompt_chua_du_thanh_phan_va_doi_chi_json():
+    p = build_judge_prompt("Hỏi gì?", "Đáp án mẫu X", ["ý một", "ý hai"], "Trả lời Y")
+    for s in ("Hỏi gì?", "Đáp án mẫu X", "1. ý một", "2. ý hai", "Trả lời Y", "contradiction"):
+        assert s in p
+
+
+def test_dat_khi_du_y_va_khong_mau_thuan(tmp_path):
+    gk = GiamKhao(LlmGia(OK), tmp_path / "c.json")
+    r = chay(gk.cham(UNIT, "câu trả lời"))
+    assert r["passed"] is True
+    assert r["claims"] == [True, True] and r["contradiction"] is False
+    assert r["model"] == judge.JUDGE_MODEL and r["version"] == judge.JUDGE_VERSION
+
+
+def test_thieu_mot_y_hoac_mau_thuan_thi_truot(tmp_path):
+    gk = GiamKhao(LlmGia('{"claims": [true, false], "contradiction": false}'), tmp_path / "a.json")
+    r = chay(gk.cham(UNIT, "x"))
+    assert r["passed"] is False
+    assert ly_do_truot(r) == "thiếu ý 2"
+    gk = GiamKhao(LlmGia('{"claims": [true, true], "contradiction": true}'), tmp_path / "b.json")
+    r = chay(gk.cham(UNIT, "x"))
+    assert r["passed"] is False
+    assert ly_do_truot(r) == "mâu thuẫn với đáp án mẫu"
+    gk = GiamKhao(LlmGia('{"claims": [false, false], "contradiction": true}'), tmp_path / "c.json")
+    assert ly_do_truot(chay(gk.cham(UNIT, "x"))) == "thiếu ý 1, 2; mâu thuẫn với đáp án mẫu"
+
+
+def test_cache_cung_cau_tra_loi_khong_goi_lai(tmp_path):
+    llm = LlmGia(OK)
+    p = tmp_path / "c.json"
+    gk = GiamKhao(llm, p)
+    a = chay(gk.cham(UNIT, "cùng một câu"))
+    b = chay(gk.cham(UNIT, "cùng một câu"))
+    assert llm.goi == 1 and a == b
+    # Một GiamKhao mới đọc lại cache từ đĩa.
+    gk2 = GiamKhao(LlmGia("không dùng"), p)
+    assert chay(gk2.cham(UNIT, "cùng một câu")) == a
+    # Câu trả lời khác thì phải chấm lại.
+    chay(gk.cham(UNIT, "câu khác"))
+    assert llm.goi == 2
+
+
+def test_phan_quyet_hong_khong_duoc_cache(tmp_path):
+    llm = LlmGia("lời rác", OK)
+    p = tmp_path / "c.json"
+    gk = GiamKhao(llm, p)
+    assert chay(gk.cham(UNIT, "x")) is None
+    assert not p.exists()
+    assert chay(gk.cham(UNIT, "x")) is not None
+    assert llm.goi == 2
+
+
+def test_llm_nem_ngoai_le_thi_none_va_khong_cache(tmp_path):
+    llm = LlmGia(RuntimeError("mạng đứt"), OK)
+    gk = GiamKhao(llm, tmp_path / "c.json")
+    assert chay(gk.cham(UNIT, "x")) is None
+    assert chay(gk.cham(UNIT, "x")) is not None
+    assert llm.goi == 2
+
+
+def test_cau_tra_loi_loi_van_chuyen_khong_duoc_cham(tmp_path):
+    llm = LlmGia(OK)
+    gk = GiamKhao(llm, tmp_path / "c.json")
+    assert chay(gk.cham(UNIT, "__ERROR__ timeout")) is None
+    assert llm.goi == 0
+
+
+def test_cache_hong_thi_bat_dau_lai_khong_ném(tmp_path):
+    p = tmp_path / "c.json"
+    p.write_text("{không phải json", encoding="utf-8")
+    gk = GiamKhao(LlmGia(OK), p)
+    assert chay(gk.cham(UNIT, "x"))["passed"] is True
+
+
+def test_do_khop():
+    items = [{"labels": [True, True, False], "contradiction": False}]
+    pq = [{"claims": [True, False, False], "contradiction": False}]
+    assert do_khop(items, pq) == 0.75
+
+
+def test_do_khop_bo_qua_item_chua_gan_nhan_va_tinh_phan_quyet_hong_la_lech():
+    items = [{"labels": [], "contradiction": None},
+             {"labels": [True], "contradiction": False},
+             {"labels": [True], "contradiction": False}]
+    pq = [{"claims": [False], "contradiction": True},
+          {"claims": [True], "contradiction": False},
+          None]
+    assert do_khop(items, pq) == 2 / 4
+    assert do_khop([{"labels": [], "contradiction": None}], [None]) == 0.0
+
+
+def test_da_hieu_chuan_can_du_ba_dieu_kien(tmp_path):
+    p = tmp_path / "s.json"
+    assert da_hieu_chuan(p) is False  # chưa có file
+
+    def ghi(**kw):
+        d = {"version": judge.JUDGE_VERSION, "agreement": 0.95, "approved": True}
+        d.update(kw)
+        p.write_text(json.dumps(d), encoding="utf-8")
+        return da_hieu_chuan(p)
+
+    assert ghi() is True
+    assert ghi(version="0") is False
+    assert ghi(agreement=0.89) is False
+    assert ghi(agreement=0.90) is True
+    assert ghi(approved=False) is False
+    assert ghi(approved="true") is False
+    p.write_text("hỏng", encoding="utf-8")
+    assert da_hieu_chuan(p) is False
+
+
+def _item(labels, **kw):
+    d = {"id": "E01", "system": "vector", "answer": "a", "question": UNIT["question"],
+         "reference": UNIT["reference"], "claims": UNIT["claims"], "labels": labels,
+         "contradiction": False if labels else None}
+    d.update(kw)
+    return d
+
+
+def test_hieu_chuan_ghi_status_va_dem_item_chua_gan(tmp_path):
+    items = [_item([True, True]), _item([]), _item([True, False], answer="b")]
+    gk = GiamKhao(LlmGia(OK), tmp_path / "c.json")
+    st = chay(hieu_chuan(items, gk, approved=True))
+    # Item 3: nhãn [T,F,contra=F] so với giám khảo [T,T,F]: lệch 1/3; item 1 khớp 3/3.
+    assert st["so_y"] == 6 and st["agreement"] == 5 / 6 and st["approved"] is True
+    assert st["version"] == judge.JUDGE_VERSION and st["model"] == judge.JUDGE_MODEL
+    assert st["bo_qua"] == 1
+
+
+def test_hieu_chuan_khong_co_item_da_gan_thi_khong_duyet(tmp_path):
+    gk = GiamKhao(LlmGia(OK), tmp_path / "c.json")
+    st = chay(hieu_chuan([_item([])], gk, approved=True))
+    assert st["agreement"] == 0.0 and st["approved"] is False and st["so_y"] == 0
+
+
+def test_gom_ban_nhap_chep_reference_va_claims_labels_rong(tmp_path):
+    qs = [{"id": "E01", "group": "explain", "question": "Vì sao?", "reference": "R",
+           "claims": ["a", "b"]},
+          {"id": "S01", "group": "single_hop", "question": "?", "expect_any": ["x"]}]
+    f = tmp_path / "r1.json"
+    f.write_text(json.dumps({"system": "vector", "results": [
+        {"id": "E01", "group": "explain", "answer": "Trả lời 1"},
+        {"id": "E01", "group": "explain", "answer": "__ERROR__ hỏng"},
+        {"id": "S01", "group": "single_hop", "answer": "bỏ"}]}), encoding="utf-8")
+    g = tmp_path / "r2.json"
+    g.write_text(json.dumps({"system": "long_context", "results": [
+        {"id": "E01", "group": "explain", "answer": "Trả lời 2"}]}), encoding="utf-8")
+    doc = gom_ban_nhap([f, g], qs)
+    assert doc["approved_by_user"] is False
+    assert [(i["id"], i["system"], i["answer"]) for i in doc["items"]] == [
+        ("E01", "vector", "Trả lời 1"), ("E01", "long_context", "Trả lời 2")]
+    it = doc["items"][0]
+    assert it["reference"] == "R" and it["claims"] == ["a", "b"] and it["question"] == "Vì sao?"
+    assert it["labels"] == [] and it["contradiction"] is None
+    yaml.safe_dump(doc, allow_unicode=True)  # ghi được ra yaml
+
+
+# --- nối vào chay_de / main ---------------------------------------------------
+
+class HeGia:
+    name = "vector"
+    stateful = False
+
+    async def ask(self, client, qid, question):
+        return adapters.Answer(text="câu trả lời", latency_ms=1)
+
+
+def test_chay_de_dung_giam_khao_cho_don_vi_giam_khao(tmp_path):
+    gk = GiamKhao(LlmGia('{"claims": [true, false], "contradiction": false}'), tmp_path / "c.json")
+    rs = chay(run_bench.chay_de(HeGia(), [UNIT], None, {"E01": "dev"}, "dev", judge=gk))
+    r = rs[0]
+    assert r.passed is False and r.reason == "thiếu ý 2"
+    assert r.judge["claims"] == [True, False]
+    gk = GiamKhao(LlmGia(OK), tmp_path / "d.json")
+    r = chay(run_bench.chay_de(HeGia(), [UNIT], None, {"E01": "dev"}, "dev", judge=gk))[0]
+    assert r.passed is True and r.judge["passed"] is True
+
+
+def test_luot_do_van_chay_het_khi_giam_khao_hong(tmp_path):
+    thuong = {"id": "S01", "group": "single_hop", "question": "?", "expect_any": ["câu trả lời"],
+              "source": "a.md"}
+    gk = GiamKhao(LlmGia("rác"), tmp_path / "c.json")
+    rs = chay(run_bench.chay_de(HeGia(), [UNIT, thuong], None,
+                                {"E01": "dev", "S01": "dev"}, "dev", judge=gk))
+    assert len(rs) == 2
+    assert rs[0].passed is False and rs[0].reason == "chưa chấm" and rs[0].judge is None
+    assert rs[1].passed is True
+
+
+def test_khong_co_giam_khao_thi_chua_cham():
+    r = chay(run_bench.chay_de(HeGia(), [UNIT], None, {"E01": "dev"}, "dev"))[0]
+    assert r.passed is False and r.reason == "chưa chấm" and r.judge is None
+
+
+def _main_voi_de(tmp_path, monkeypatch, cau_hoi, argv_them=()):
+    doc = {"meta": {"version": 3, "frozen_at": "2026-11-15"}, "questions": cau_hoi}
+    qf = tmp_path / "questions.yaml"
+    qf.write_text(yaml.safe_dump(doc, allow_unicode=True), encoding="utf-8")
+    monkeypatch.setattr(run_bench, "QUESTIONS", qf)
+    monkeypatch.setattr(run_bench, "RESULTS_DIR", tmp_path / "res")
+    monkeypatch.setattr(run_bench, "nap_split", lambda: {})
+    monkeypatch.setattr(run_bench, "validate", lambda qs, splits=None: [])
+    monkeypatch.setattr(run_bench.adapters, "build", lambda name: HeGia())
+    monkeypatch.setattr(run_bench.sys, "argv", ["run_bench.py", "--system", "chatbot", *argv_them])
+
+
+def _doc_ket_qua(tmp_path):
+    return json.loads(next((tmp_path / "res").glob("*.json")).read_text(encoding="utf-8"))
+
+
+def test_main_khong_dung_llm_khi_de_khong_co_cau_explain(tmp_path, monkeypatch):
+    thuong = {"id": "S01", "group": "single_hop", "question": "?", "expect_any": ["câu trả lời"],
+              "source": "a.md"}
+    _main_voi_de(tmp_path, monkeypatch, [thuong])
+    monkeypatch.setattr(run_bench, "dung_giam_khao",
+                        lambda: (_ for _ in ()).throw(AssertionError("không được dựng giám khảo")))
+    assert chay(run_bench.main()) == 0
+    assert "judge" not in _doc_ket_qua(tmp_path)
+
+
+def test_main_no_judge_khong_dung_llm_va_khong_ghi_khoa_judge(tmp_path, monkeypatch):
+    _main_voi_de(tmp_path, monkeypatch, [UNIT], ["--no-judge"])
+    monkeypatch.setattr(run_bench, "dung_giam_khao",
+                        lambda: (_ for _ in ()).throw(AssertionError("không được dựng giám khảo")))
+    assert chay(run_bench.main()) == 0
+    d = _doc_ket_qua(tmp_path)
+    assert "judge" not in d
+    assert d["results"][0]["reason"] == "chưa chấm"
+
+
+def test_main_co_cau_explain_thi_dung_giam_khao_va_ghi_khoa_judge(tmp_path, monkeypatch):
+    _main_voi_de(tmp_path, monkeypatch, [UNIT])
+    monkeypatch.setattr(run_bench, "dung_giam_khao",
+                        lambda: GiamKhao(LlmGia(OK), tmp_path / "c.json"))
+    monkeypatch.setattr(run_bench, "da_hieu_chuan", lambda: True)
+    assert chay(run_bench.main()) == 0
+    d = _doc_ket_qua(tmp_path)
+    assert d["judge"] == {"model": judge.JUDGE_MODEL, "version": judge.JUDGE_VERSION,
+                          "calibrated": True}
+    assert d["summary"]["explain"]["calibrated"] is True
+    assert d["results"][0]["passed"] is True

@@ -43,6 +43,7 @@ import adapters
 from adapters import noi_lich_su
 from build_corpus_v4 import MANIFEST as CORPUS_MANIFEST
 from build_corpus_v4 import corpus_sha, kiem_corpus
+from judge import GiamKhao, JUDGE_MODEL, JUDGE_VERSION, da_hieu_chuan, ly_do_truot
 from confirm import MA_LOI_SU_DUNG, MA_THOAT, in_xac_nhan, xac_nhan
 from quote_check import validate_quotes
 from robustness import kiem_bien_the
@@ -931,19 +932,33 @@ def compare_systems(paths: list[Path], runs: list[dict[str, Any]] | None = None)
             print(f"  {n:<16} recall {d:>+6.1f}   nhiều bước {dm:>+6.1f}   từ chối {da:>+6.1f}")
 
 
-async def chay_de(system, questions: list[dict[str, Any]], client,
-                  splits: dict[str, str], split: str = "dev",
-                  judge=None) -> list[QuestionResult]:
-    """Chạy đề trên một hệ: mở thành đơn vị, lọc theo tập, giữ hội thoại, chấm.
-
-    `splits` rỗng nghĩa là đề cũ chưa chia tập: mọi đơn vị mang tập "all". `judge` để
-    dành chỗ cho giám khảo — đơn vị `cham == "giam_khao"` hiện chưa được chấm.
-    """
+def _don_vi_se_chay(questions: list[dict[str, Any]], splits: dict[str, str],
+                    split: str) -> list[tuple[dict[str, Any], str]]:
+    """Các (đơn vị, tập) mà một lượt chạy sẽ đo: mở đề rồi lọc theo tập."""
     don_vi = []
     for u in mo_don_vi(questions):
         tap = split_cua(u, splits) if splits else "all"
         if split == "all" or tap == split:
             don_vi.append((u, tap))
+    return don_vi
+
+
+def dung_giam_khao() -> GiamKhao:
+    """Dựng giám khảo thật (khởi tạo LLM, đòi API key) — chỉ gọi khi lượt chạy cần."""
+    from langchain.chat_models import init_chat_model  # nhập muộn
+    return GiamKhao(init_chat_model(JUDGE_MODEL, temperature=0.0))
+
+
+async def chay_de(system, questions: list[dict[str, Any]], client,
+                  splits: dict[str, str], split: str = "dev",
+                  judge=None) -> list[QuestionResult]:
+    """Chạy đề trên một hệ: mở thành đơn vị, lọc theo tập, giữ hội thoại, chấm.
+
+    `splits` rỗng nghĩa là đề cũ chưa chia tập: mọi đơn vị mang tập "all". `judge` là
+    `GiamKhao`: đơn vị `cham == "giam_khao"` được chấm bằng nó; không có giám khảo hoặc
+    phán quyết hỏng thì đơn vị ghi "chưa chấm" (trượt) và lượt đo vẫn chạy tiếp.
+    """
+    don_vi = _don_vi_se_chay(questions, splits, split)
 
     co_trang_thai = getattr(system, "stateful", False)
     giau_id = getattr(system, "name", "") == "chatbot"
@@ -967,8 +982,15 @@ async def chay_de(system, questions: list[dict[str, Any]], client,
                 gay[chain] = u["turn"]
             history.setdefault(chain, []).append((u["question"], ans.text))
 
+        phan_quyet = None
         if u["cham"] == "giam_khao":
-            passed, reason, missing = False, "chưa chấm (chưa có giám khảo)", []
+            if judge is not None:
+                phan_quyet = await judge.cham(u, ans.text)
+            if phan_quyet is None:
+                passed, reason, missing = False, "chưa chấm", []
+            else:
+                passed = phan_quyet["passed"]
+                reason, missing = (ly_do_truot(phan_quyet) or "đạt"), []
         else:
             passed, reason, missing = grade(u, ans.text)
         outcome = ket_cuc_mo_ho(ans.text) if u.get("expect_clarify") else ""
@@ -977,7 +999,7 @@ async def chay_de(system, questions: list[dict[str, Any]], client,
             ans.debug.get("cypher", ""), ans.sources, grounded_of(u, passed, ans.sources),
             split=tap, chain=chain, turn=u["turn"], variant_of=u["variant_of"],
             variant=u["variant"], cham=u["cham"], source_hit=dan_dung(u, ans.sources),
-            outcome=outcome))
+            outcome=outcome, judge=phan_quyet))
         if giau_id and tap == "holdout":
             print(f"  [{i}/{n}]")
         else:
@@ -1021,6 +1043,8 @@ async def main() -> int:
                     help="ID thí nghiệm, dạng EXP-004-chunk-window; chèn vào tên file kết quả")
     ap.add_argument("--baseline", metavar="FILE",
                     help="file kết quả dùng làm mốc — chọn theo docs/experiments/README.md")
+    ap.add_argument("--no-judge", action="store_true",
+                    help="không dùng giám khảo LLM: câu explain ghi 'chưa chấm'")
     ap.add_argument("--dry-run", action="store_true", help="chỉ kiểm bộ đề, không gọi API")
     args = ap.parse_args()
 
@@ -1194,8 +1218,17 @@ async def main() -> int:
         system = adapters.build(args.system)
     print(f"Hệ thống: {system.name}\n")
 
+    # Chỉ dựng giám khảo (và đòi API key) khi lượt này thật sự có câu cần nó.
+    giam_khao = None
+    if not args.no_judge and any(
+            u["cham"] == "giam_khao"
+            for u, _ in _don_vi_se_chay(questions, splits if de_v4 else {}, split)):
+        giam_khao = dung_giam_khao()
+    judge_calibrated = da_hieu_chuan() if giam_khao is not None else False
+
     async with httpx.AsyncClient() as client:
-        results = await chay_de(system, questions, client, splits if de_v4 else {}, split)
+        results = await chay_de(system, questions, client, splits if de_v4 else {}, split,
+                                judge=giam_khao)
 
     # Lượt đo không kết nối được hệ thì KHÔNG phải điểm 0 — nó là không có số đo.
     # Adapter đã đánh dấu `__ERROR__` nhưng trước đây không ai đọc, nên một lượt hỏng
@@ -1214,7 +1247,7 @@ async def main() -> int:
               f"xuất bản không (`docker compose ps`).")
         return 2
 
-    summary = summarize(results)
+    summary = summarize(results, judge_calibrated=judge_calibrated)
     print_table(summary)
     if errored:
         print(f"\n⚠️  {len(errored)}/{len(results)} câu lỗi tầng vận chuyển, "
@@ -1237,6 +1270,8 @@ async def main() -> int:
         baseline=Path(args.baseline).name if args.baseline else None,
         split=split,
         corpus_manifest_sha=corpus_sha_v4,
+        judge=({"model": JUDGE_MODEL, "version": JUDGE_VERSION, "calibrated": judge_calibrated}
+               if giam_khao is not None else None),
     ), ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"\nĐã ghi: {out}")
 
