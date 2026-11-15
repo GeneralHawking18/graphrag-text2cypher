@@ -41,6 +41,7 @@ import yaml
 
 import adapters
 from quote_check import validate_quotes
+from robustness import kiem_bien_the
 
 BENCH_DIR = Path(__file__).parent
 QUESTIONS = BENCH_DIR / "questions.yaml"
@@ -657,6 +658,7 @@ def validate(questions: list[dict[str, Any]],
         if not q.get("expect_abstain") and not q.get("source") and not q.get("sources"):
             errs.append(f"{qid}: có đáp án nhưng thiếu source/sources — không có bằng "
                         "chứng để đối chiếu")
+    errs += kiem_bien_the(questions)
     return errs
 
 
