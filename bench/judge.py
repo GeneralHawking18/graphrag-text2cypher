@@ -127,9 +127,15 @@ class GiamKhao:
             self._cache = {}  # cache hỏng chỉ là mất cache, không phải mất lượt đo
 
     @staticmethod
-    def _khoa(unit_id: str, answer: str) -> str:
+    def _khoa(unit: dict, answer: str) -> str:
+        """Khoá gồm cả nội dung câu (question, reference, claims theo thứ tự): sửa đề thì
+        phán quyết cũ — chấm theo danh sách ý cũ — không được dùng lại."""
+        noi_dung = json.dumps([unit.get("question", ""), unit.get("reference", ""),
+                               list(unit["claims"])], ensure_ascii=False)
+        bam = hashlib.sha1(noi_dung.encode("utf-8")).hexdigest()
         return hashlib.sha1(
-            f"{JUDGE_MODEL}|{JUDGE_VERSION}|{unit_id}|{answer}".encode("utf-8")).hexdigest()
+            f"{JUDGE_MODEL}|{JUDGE_VERSION}|{unit['id']}|{bam}|{answer}".encode("utf-8")
+        ).hexdigest()
 
     def _luu(self) -> None:
         """Ghi qua file tạm rồi replace — nửa đường bị kill không để lại JSON hỏng."""
@@ -148,7 +154,7 @@ class GiamKhao:
         """Phán quyết cho một câu trả lời, hoặc `None` nếu không chấm được (không cache)."""
         if answer.startswith("__ERROR__"):
             return None
-        khoa = self._khoa(unit["id"], answer)
+        khoa = self._khoa(unit, answer)
         if khoa in self._cache:
             return self._dong_goi(self._cache[khoa])
         claims = unit["claims"]

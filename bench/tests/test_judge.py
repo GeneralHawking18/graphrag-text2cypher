@@ -102,6 +102,20 @@ def test_cache_cung_cau_tra_loi_khong_goi_lai(tmp_path):
     assert llm.goi == 2
 
 
+def test_doi_noi_dung_cau_thi_khong_dung_lai_cache(tmp_path):
+    llm = LlmGia(OK)
+    gk = GiamKhao(llm, tmp_path / "c.json")
+    chay(gk.cham(UNIT, "cùng câu trả lời"))
+    chay(gk.cham({**UNIT, "claims": ["ý khác", "tái lập kết quả"]}, "cùng câu trả lời"))
+    assert llm.goi == 2
+    chay(gk.cham({**UNIT, "claims": list(reversed(UNIT["claims"]))}, "cùng câu trả lời"))
+    chay(gk.cham({**UNIT, "reference": "đáp án mẫu mới"}, "cùng câu trả lời"))
+    chay(gk.cham({**UNIT, "question": "câu hỏi mới?"}, "cùng câu trả lời"))
+    assert llm.goi == 5
+    chay(gk.cham(dict(UNIT), "cùng câu trả lời"))  # nội dung y hệt thì vẫn dùng cache
+    assert llm.goi == 5
+
+
 def test_phan_quyet_hong_khong_duoc_cache(tmp_path):
     llm = LlmGia("lời rác", OK)
     p = tmp_path / "c.json"
