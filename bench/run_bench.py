@@ -1465,7 +1465,11 @@ async def main() -> int:
             "band": band,
         }, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"\nBiên nhiễu qua {len(runs)} lần chạy:")
-        for key, label in [("answer_recall", "ANSWER RECALL"), *GROUPS]:
+        # Hai tiêu đề tầng trên (Trả lời đúng, Đúng có nguồn) là con số gate v4 phán và
+        # quyết định có phải dùng hai lượt mỗi phía hay không (spec §9) — phải in ra.
+        for key, label in [("answer_recall", "ANSWER RECALL"),
+                           ("overall_recall", "TRẢ LỜI ĐÚNG"),
+                           ("grounded_recall", "ĐÚNG CÓ NGUỒN"), *GROUPS]:
             if key not in band:
                 continue
             print(f"  {label:<24}±{band[key]:>5.1f}")

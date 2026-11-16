@@ -416,3 +416,16 @@ def test_compare_systems_bo_dong_explain_khi_khac_giam_khao(tmp_path, capsys):
     run_bench.compare_systems([], runs)
     out = capsys.readouterr().out
     assert "Giải thích" not in out.split("ANSWER RECALL")[0] and "giám khảo" in out
+
+
+# --- M1: bảng in của --noise-band có biên của hai tiêu đề tầng trên -----------------
+
+def test_noise_band_in_bien_tra_loi_dung_va_co_nguon(tmp_path, monkeypatch, capsys):
+    paths = []
+    for i, (ov, gr) in enumerate(((50.0, 40.0), (56.0, 43.0), (52.0, 41.0))):
+        paths.append(_ghi(tmp_path, f"r{i}.json", run(overall=ov, grounded=gr, run_id=f"r{i}")))
+    monkeypatch.setattr(run_bench, "NOISE_FILE", tmp_path / "noise.json")
+    assert _chay_gate(monkeypatch, "--noise-band", *paths) == 0
+    out = capsys.readouterr().out
+    assert [d for d in out.splitlines() if "TRẢ LỜI ĐÚNG" in d][0].endswith("±  6.0")
+    assert [d for d in out.splitlines() if "ĐÚNG CÓ NGUỒN" in d][0].endswith("±  3.0")
