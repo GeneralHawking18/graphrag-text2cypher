@@ -132,7 +132,7 @@ uv run --project services/chat-service python bench/run_bench.py \
 |---|---|---|
 | XÁC NHẬN | 0 | cải tiến thật → giữ |
 | CHƯA ĐỦ BẰNG CHỨNG | 1 | được giữ vì `dev` PASS; sổ ghi "chưa xác nhận" |
-| KHÔNG XÁC NHẬN | 2 | nghi khớp đề → không ghi là cải tiến, không giữ |
+| KHÔNG XÁC NHẬN | 2 | nghi khớp đề — không ghi là cải tiến |
 
 (Exit 3 là lỗi sử dụng — file vắng/hỏng/thiếu khoá, hai lượt khác phiên bản đề, corpus hay
 thước chấm, hoặc không còn đơn vị tiêu đề nào để so (n = 0) — sửa lệnh, không đo lại.)
@@ -142,7 +142,13 @@ chỉ in bảng tổng cho `holdout` của `chatbot` là có chủ đích; đọ
 thì `holdout` thành `dev` thứ hai. Chỉ chạy **một** lượt `holdout` cho mỗi thí nghiệm; không
 chạy lại cho tới khi "đẹp".
 
-Thí nghiệm được giữ thì lượt `holdout` mới này **trở thành mốc `holdout`** cho thí nghiệm sau.
+**KHÔNG XÁC NHẬN** thì ngoài việc không ghi là cải tiến: **không dùng lượt `holdout` đó làm
+mốc mới** (mốc `holdout` giữ nguyên lượt cũ). Giữ hay hoàn nguyên code là **quyết định của
+người dùng** — agent dừng lại, báo kết cục kèm b, c, p và **hỏi người dùng**; không tự giữ,
+không tự hoàn nguyên.
+
+Thí nghiệm được giữ với kết cục XÁC NHẬN hoặc CHƯA ĐỦ BẰNG CHỨNG thì lượt `holdout` mới này
+**trở thành mốc `holdout`** cho thí nghiệm sau.
 Nếu thay đổi đổi kiến trúc bên trong chatbot, đo lại **ba lượt `dev`** cho hệ mới trong chính
 thí nghiệm này (biên nhiễu thuộc về hệ đứng ở phía "trước" của gate — hệ mới là mốc kế tiếp).
 

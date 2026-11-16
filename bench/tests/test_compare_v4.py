@@ -322,3 +322,54 @@ def test_compare_systems_v4_in_ba_dong_tieu_de(tmp_path, capsys):
     out = capsys.readouterr().out
     head, _, _ = out.partition("Một bước")
     assert "60.0%" in head and "40.0%" in head and "80.0%" in head
+
+
+# --- I9(ii)(iii): Giải thích chưa hiệu chuẩn là "tham khảo"; --compare v4 in ba tiêu đề
+
+def _co_explain(r, calibrated, pct):
+    r["summary"]["explain"] = {"pass": 1, "total": 2, "pct": pct, "calibrated": calibrated}
+    r["judge"] = {"version": "2"}
+    return r
+
+
+def _dong(out, nhan):
+    return [d for d in out.splitlines() if d.startswith(nhan)]
+
+
+def test_gate_explain_chua_hieu_chuan_la_tham_khao_khong_nhan_dau(capsys):
+    d = diff(_co_explain(run(), False, 0.0), _co_explain(run(), False, 100.0))
+    print_gate(d, _band(), False, khoa_phan_quyet(4))
+    dong = _dong(capsys.readouterr().out, "Giải thích")
+    assert len(dong) == 1 and "(tham khảo)" in dong[0]
+    assert not any(m in dong[0] for m in ("✅", "❌", "⚠️"))
+
+
+def test_gate_explain_da_hieu_chuan_la_canh_bao(capsys):
+    d = diff(_co_explain(run(), True, 0.0), _co_explain(run(), True, 100.0))
+    print_gate(d, _band(), False, khoa_phan_quyet(4))
+    dong = _dong(capsys.readouterr().out, "Giải thích")
+    assert len(dong) == 1 and "(tham khảo)" not in dong[0] and "cảnh báo ✅" in dong[0]
+
+
+def test_gate_explain_mot_ben_chua_hieu_chuan_van_la_tham_khao(capsys):
+    d = diff(_co_explain(run(), True, 0.0), _co_explain(run(), False, 100.0))
+    print_gate(d, _band(), False, khoa_phan_quyet(4))
+    assert "(tham khảo)" in _dong(capsys.readouterr().out, "Giải thích")[0]
+
+
+def test_compare_v4_in_ba_tieu_de_khong_chot_answer_recall(capsys):
+    print_diff(diff(run(overall=50.0, abstention=80.0, grounded=40.0),
+                    run(overall=46.0, abstention=90.0, grounded=41.0)))
+    out = capsys.readouterr().out
+    assert "ANSWER RECALL" not in out
+    dong = [d for d in out.splitlines() if d.strip()]
+    i = next(k for k, d in enumerate(dong) if d.startswith("TRẢ LỜI ĐÚNG"))
+    assert "-4.0" in dong[i]
+    assert dong[i + 1].startswith("TỪ CHỐI ĐÚNG") and "+10.0" in dong[i + 1]
+    assert dong[i + 2].startswith("ĐÚNG CÓ NGUỒN") and "+1.0" in dong[i + 2]
+
+
+def test_compare_de_cu_van_chot_answer_recall(capsys):
+    print_diff(diff(make_run(questions_version=3), make_run(questions_version=3, recall=60.0)))
+    out = capsys.readouterr().out
+    assert "ANSWER RECALL" in out and "TRẢ LỜI ĐÚNG" not in out

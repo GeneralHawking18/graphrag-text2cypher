@@ -587,6 +587,10 @@ def diff(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
         "fixed": sorted(i for i in pb if pb[i] and not pa.get(i, False)),
         "broke": sorted(i for i in pb if not pb[i] and pa.get(i, False)),
         "bo_explain": khac_judge,
+        # Spec §6.4: Giải thích chưa hiệu chuẩn (ở bất kỳ phía nào) chỉ là tham khảo.
+        "explain_calibrated": all(((r["summary"].get("explain") or {}).get("calibrated")
+                                   is True) for r in (a, b)),
+        "questions_version": a.get("questions_version") or 1,
         "holdout": holdout,
         "giau_holdout": "chatbot" in (a.get("system"), b.get("system")),
     }
@@ -610,19 +614,45 @@ def _dong_doi(d: dict[str, Any], key: str, nhan: str) -> str:
     return f"{nhan} ({len(ids)}): {', '.join(ids)}"
 
 
+def _nhan(d: dict[str, Any], key: str, label: str) -> str:
+    """Nhãn một dòng: Giải thích chưa hiệu chuẩn mang "(tham khảo)"."""
+    if key == "explain" and not d.get("explain_calibrated", False):
+        return label + " (tham khảo)"
+    return label
+
+
+# Ba con số tiêu đề của đề v4 ở đầu bảng so sánh. "Bịa" được so qua chiều nghịch của nó
+# (tỉ lệ từ chối đúng câu ngoài phạm vi) — đúng khoá gate phán.
+DONG_TIEU_DE = [("overall_recall", "TRẢ LỜI ĐÚNG"), ("abstention", "TỪ CHỐI ĐÚNG"),
+                ("grounded_recall", "ĐÚNG CÓ NGUỒN")]
+
+
 def print_diff(d: dict[str, Any]) -> None:
-    """In bảng chênh lệch giữa hai lần chạy."""
+    """In bảng chênh lệch giữa hai lần chạy.
+
+    Đề v4: ba con số tiêu đề đứng đầu, không chốt bằng ANSWER RECALL (spec §7: không còn là
+    tiêu đề). Đề cũ giữ nguyên bảng cũ.
+    """
+    v4 = d.get("questions_version", 1) >= 4
     print(f"\n{d['before_run']}  →  {d['after_run']}\n")
     print(f"{'chỉ số':<24}{'trước':>9}{'sau':>9}{'chênh':>9}")
     print("─" * 51)
+    if v4:
+        for key, label in DONG_TIEU_DE:
+            if key in d["metrics"]:
+                m = d["metrics"][key]
+                print(f"{label:<24}{m['before']:>8.1f}%{m['after']:>8.1f}%{m['delta']:>+8.1f}")
+        print("─" * 51)
     for key, label in GROUPS:
         if key not in d["metrics"]:
             continue
         m = d["metrics"][key]
-        print(f"{label:<24}{m['before']:>8.1f}%{m['after']:>8.1f}%{m['delta']:>+8.1f}")
+        print(f"{_nhan(d, key, label):<24}{m['before']:>8.1f}%{m['after']:>8.1f}%"
+              f"{m['delta']:>+8.1f}")
     print("─" * 51)
-    m = d["metrics"]["answer_recall"]
-    print(f"{'ANSWER RECALL':<24}{m['before']:>8.1f}%{m['after']:>8.1f}%{m['delta']:>+8.1f}")
+    if not v4:
+        m = d["metrics"]["answer_recall"]
+        print(f"{'ANSWER RECALL':<24}{m['before']:>8.1f}%{m['after']:>8.1f}%{m['delta']:>+8.1f}")
 
     # Câu nào đổi trạng thái — quan trọng hơn con số tổng, vì nó chỉ ra CHỖ nào đổi
     if d["fixed"]:
@@ -724,8 +754,11 @@ def print_gate(d: dict[str, Any], band: dict[str, float], dung_nguong_tam: bool,
             continue
         m = d["metrics"][key]
         nhan = classify(m["delta"], band[key])
-        doc = MARK[nhan] if keys is None or key in keys else f"cảnh báo {MARK[nhan]}"
-        print(f"{label:<22}{m['before']:>8.1f}%{m['after']:>8.1f}%"
+        if key == "explain" and not d.get("explain_calibrated", False):
+            doc = "tham khảo"   # spec §6.4: gate bỏ qua, không mang nhãn ✅/❌
+        else:
+            doc = MARK[nhan] if keys is None or key in keys else f"cảnh báo {MARK[nhan]}"
+        print(f"{_nhan(d, key, label):<22}{m['before']:>8.1f}%{m['after']:>8.1f}%"
               f"{m['delta']:>+9.1f}{band[key]:>8.1f}  {doc}")
 
     if d.get("bo_explain"):

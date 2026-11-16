@@ -173,7 +173,7 @@ dấu) và kết luận:
 |---|---|---|
 | XÁC NHẬN | cải tiến thật | 0 |
 | CHƯA ĐỦ BẰNG CHỨNG | nghiêng về tốt nhưng chưa đủ chắc — vẫn giữ được, sổ ghi "chưa xác nhận" | 1 |
-| KHÔNG XÁC NHẬN | không hơn — nghi khớp đề, không được ghi là cải tiến | 2 |
+| KHÔNG XÁC NHẬN | nghi khớp đề — không ghi là cải tiến | 2 |
 
 (Mã 3: dùng sai — file vắng/hỏng, hai lượt khác phiên bản đề, hay không còn câu nào để so.) Ghi kết cục vào sổ; lượt `holdout` mới
 trở thành mốc `holdout` cho thí nghiệm sau.

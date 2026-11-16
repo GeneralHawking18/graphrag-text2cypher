@@ -92,7 +92,9 @@ So hai lần chạy **cùng một hệ** (trước/sau một cải tiến):
 uv run --project services/chat-service python bench/run_bench.py --compare bench/results/A.json bench/results/B.json
 ```
 
-(A và B cùng tập; lượt `all` mà so với lượt `dev` thì thêm `--split dev`.)
+(A và B cùng tập; lượt `all` mà so với lượt `dev` thì thêm `--split dev`.) Trên đề v4
+bảng mở đầu bằng ba con số tiêu đề (Trả lời đúng, Từ chối đúng — chiều nghịch của Bịa, Đúng
+có nguồn) và không còn dòng chốt ANSWER RECALL; đề cũ giữ bảng cũ.
 
 Hai lượt chỉ so được khi cùng phiên bản đề, cùng `split`, cùng sha corpus, và cùng
 **thước chấm**: mỗi file ghi `de_sha` (băm lời hỏi + trường chấm của đề active, không gồm
