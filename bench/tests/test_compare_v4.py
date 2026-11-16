@@ -179,16 +179,40 @@ def test_gate_nhieu_file_lech_tap_bi_tu_choi(tmp_path, monkeypatch, capsys):
     assert "--split" in capsys.readouterr().out
 
 
+def _all_dev_doi():
+    """Lượt `all`: dev S01 đậu, S02 đậu (mới); holdout S03 trượt, X01 đậu."""
+    doc = _run_all()
+    doc["results"][1]["passed"] = True
+    doc["results"][3]["passed"] = False
+    return doc
+
+
+def _dev_goc():
+    doc = run(split="dev", passed={})
+    doc["results"] = [_kq("S01", "single_hop", True, "dev"),
+                      _kq("S02", "single_hop", False, "dev")]
+    return doc
+
+
 def test_split_chieu_luot_toan_de_truoc_khi_gate(tmp_path, monkeypatch, capsys):
-    a = _ghi(tmp_path, "a.json", run(split="dev"))
-    b = _ghi(tmp_path, "b.json", _run_all())
+    a = _ghi(tmp_path, "a.json", _dev_goc())
+    b = _ghi(tmp_path, "b.json", _all_dev_doi())
     noise = tmp_path / "noise.json"
     noise.write_text(json.dumps({"questions_version": 4, "split": "dev",
                                  "band": _band()}), encoding="utf-8")
     monkeypatch.setattr(run_bench, "NOISE_FILE", noise)
-    _chay_gate(monkeypatch, "--gate", a, b, "--split", "dev")
+    # Không --split: lệch tập bị từ chối.
+    assert _chay_gate(monkeypatch, "--gate", a, b) == 1
+    assert "--split" in capsys.readouterr().out
+    code = _chay_gate(monkeypatch, "--gate", a, b, "--split", "dev")
     out = capsys.readouterr().out
+    assert code in run_bench.EXIT_CODE.values()
     assert "--split" not in out  # không bị từ chối vì lệch tập
+    # Phía sau đã được chiếu về dev và tính lại: Một bước 60% → 100% (S01, S02 đậu).
+    dong = [d for d in out.splitlines() if d.startswith("Một bước")][0]
+    assert "60.0%" in dong and "100.0%" in dong
+    # Chỉ đơn vị dev được so: S02 mới đạt; S03/X01 (holdout) đã bị chiếu bỏ.
+    assert "✅ mới đạt (1): S02" in out and "S03" not in out and "X01" not in out
 
 
 def test_noise_khac_split_thi_dung_nguong_tam(tmp_path, monkeypatch, capsys):
@@ -493,3 +517,32 @@ def test_noise_band_ghi_he(tmp_path, monkeypatch):
     monkeypatch.setattr(run_bench, "NOISE_FILE", noise)
     assert _chay_gate(monkeypatch, "--noise-band", *paths) == 0
     assert json.loads(noise.read_text(encoding="utf-8"))["system"] == "chatbot"
+
+
+# --- T8: --compare và --compare-systems với --split ---------------------------------
+
+def test_compare_split_chieu_luot_all(tmp_path, monkeypatch, capsys):
+    a = _ghi(tmp_path, "a.json", _dev_goc())
+    b = _ghi(tmp_path, "b.json", _all_dev_doi())
+    assert _chay_gate(monkeypatch, "--compare", a, b) == 1
+    assert "--split" in capsys.readouterr().out
+    assert _chay_gate(monkeypatch, "--compare", a, b, "--split", "dev") == 0
+    out = capsys.readouterr().out
+    assert "✅ mới đạt (1): S02" in out and "S03" not in out and "X01" not in out
+
+
+def test_compare_systems_split_chieu_luot_all(tmp_path, monkeypatch, capsys):
+    a = _dev_goc()
+    a["system"] = "chatbot"
+    b = _all_dev_doi()
+    b["system"] = "vector"
+    for r in (a, b):
+        r["summary"]["hallucination_rate"] = 0.0
+    pa, pb = _ghi(tmp_path, "a.json", a), _ghi(tmp_path, "b.json", b)
+    assert _chay_gate(monkeypatch, "--compare-systems", pa, pb) == 1
+    assert "--split" in capsys.readouterr().out
+    assert _chay_gate(monkeypatch, "--compare-systems", pa, pb, "--split", "dev") == 0
+    out = capsys.readouterr().out
+    dong = [d for d in out.splitlines() if d.startswith("Một bước")][0]
+    assert "chatbot" in out and "vector" in out
+    assert dong.split()[-1] == "100.0%"   # cột vector đã chiếu về dev
