@@ -1199,15 +1199,24 @@ questions:
     # (a) batch_size 256 khi huấn luyện (03-model/07-training.md, 04-developing/13-cli.md);
     # (b) batch_size=128 khi dự đoán theo lô (03-model/11-serving.md);
     # (c) batch_size = 32 khi tiền xử lý cho bộ dò trôi (08-production/22-monitoring.md).
+    # Giới hạn đã biết (soát trước đóng băng): "256 khi huấn luyện" nhỉnh hơn về độ phổ
+    # biến, nên hệ trả lời thẳng 256 bị chấm đoán bừa. Giữ vì (b) là mục riêng có tên
+    # (dự đoán theo lô, 11-serving:58 `batch_size=128`) chứ không phải tham số phụ.
     question: "Kích thước lô được đặt là bao nhiêu?"
     expect_clarify: true
 
   - id: U03
     group: ambiguous
     since: 4
-    # (a) workflow workloads: pull request vào nhánh main;
-    # (b) workflow serve và documentation: push lên nhánh main (08-production/21-cicd.md).
-    question: "Workflow đó được kích hoạt khi nào?"
+    # Thay câu "Workflow đó được kích hoạt khi nào?" (soát trước đóng băng): chỉ hai đáp
+    # án (PR vào main / push lên main, cùng một câu ở 21-cicd:11) — kể hết ngắn và hữu
+    # ích nên câu cũ phạt oan. Câu mới hỏi MỘT con số, ba ứng viên thuộc ba bối cảnh:
+    # (a) 1 GPU mỗi worker khi huấn luyện qua CLI — `--gpu-per-worker 1` (04-developing/13-cli.md:100);
+    # (b) 0 GPU cho mỗi bản sao Ray Serve khi phục vụ — `"num_gpus": 0` (03-model/11-serving.md:119, :184;
+    #     08-production/20-jobs-and-services.md:138);
+    # (c) nhóm máy `gpu_worker` (g4dn.4xlarge) từ 1 đến 8 máy trong cấu hình cụm Anyscale —
+    #     `min_workers: 1`, `max_workers: 8` (08-production/20-jobs-and-services.md:256–259).
+    question: "Số GPU được cấp là bao nhiêu?"
     expect_clarify: true
 
   - id: U04
@@ -1222,10 +1231,20 @@ questions:
   - id: U05
     group: ambiguous
     since: 4
-    # (a) `anyscale service rollout` triển khai dịch vụ mô hình (08-production/20-jobs-and-services.md);
-    # (b) `mkdocs gh-deploy --force` triển khai trang tài liệu (08-production/21-cicd.md);
-    # (c) `anyscale job submit` chạy khối lượng công việc (08-production/20-jobs-and-services.md).
-    question: "Lệnh triển khai là gì?"
+    # Thay câu "Lệnh triển khai là gì?" (soát trước đóng băng): thực chất chỉ hai lệnh
+    # triển khai (`anyscale service rollout`, `mkdocs gh-deploy --force`; `anyscale job
+    # submit` là chạy workload, không phải triển khai) — kể hết ngắn và hữu ích nên câu cũ
+    # phạt oan. Câu mới: "lệnh đó" không có tiền ngữ, khoá học có hàng chục lệnh với bộ
+    # đối số khác nhau — kể hết đối số của mọi lệnh không phải câu trả lời tự nhiên. Ví dụ:
+    # (a) `python madewithml/train.py` — `--experiment-name`, `--dataset-loc`, `--train-loop-config`,
+    #     `--num-workers`, `--cpu-per-worker`, `--gpu-per-worker`, `--num-epochs`, `--batch-size`,
+    #     `--results-fp` (04-developing/13-cli.md:93–102);
+    # (b) `python madewithml/serve.py --run_id $RUN_ID` (04-developing/13-cli.md:42);
+    # (c) `pytest --dataset-loc=$DATASET_LOC tests/data` (06-testing/18-testing.md:447,
+    #     08-production/20-jobs-and-services.md:8);
+    # (d) `anyscale service rollout -f deploy/services/serve_model.yaml` (08-production/20-jobs-and-services.md:177).
+    # (H06.2 hỏi cờ của pytest khi có ngữ cảnh — khác: ở đây không có ngữ cảnh nào.)
+    question: "Lệnh đó cần truyền những đối số nào?"
     expect_clarify: true
 
   - id: U06
@@ -1251,12 +1270,15 @@ questions:
     group: ambiguous
     since: 4
     # Thay câu "Làm sao để loại trừ một tệp?" (vòng sửa 1): ba cơ chế ngắn, kể hết là
-    # câu trả lời hợp lý nên câu cũ phạt oan. Câu mới hỏi MỘT con số, ba ứng viên
-    # loại trừ nhau thuộc ba bối cảnh không liên quan:
-    # (a) num_epochs 10 khi huấn luyện mô hình (03-model/07-training.md, 04-developing/13-cli.md);
-    # (b) epochs=50 khi khớp bộ dò ngoại lệ OutlierVAE (08-production/22-monitoring.md);
-    # (c) grace_period=5 — số epoch tối thiểu mỗi lần thử khi tinh chỉnh (03-model/09-tuning.md).
-    question: "Số epoch được đặt là bao nhiêu?"
+    # câu trả lời hợp lý nên câu cũ phạt oan.
+    # Thay câu "Số epoch được đặt là bao nhiêu?" (soát trước đóng băng): "10 khi huấn
+    # luyện" là nghĩa chính, grace_period=5 là ứng viên yếu — hệ trả lời thẳng "10" là câu
+    # trả lời tự nhiên mà bị chấm đoán bừa. Câu mới hỏi MỘT con số, ba ứng viên ngang
+    # nhau, không ứng viên nào là nghĩa chính:
+    # (a) line-length = 150 của Black (05-utilities/16-styling.md:25);
+    # (b) line_length = 79 của isort (05-utilities/16-styling.md:53);
+    # (c) max_len = 100 token khi tiền xử lý văn bản cho bộ dò trôi dạt (08-production/22-monitoring.md:439).
+    question: "Độ dài tối đa được đặt là bao nhiêu?"
     expect_clarify: true
 
   # ─────────────────────────────────────────────────────────────────────────────
