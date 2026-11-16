@@ -360,6 +360,8 @@ def summarize(results: list[QuestionResult], judge_calibrated: bool = False) -> 
                 "sai_khong_dan": sum(1 for r in hit if not r.passed and not r.source_hit)}
     sources_mean = round(sum(len(r.sources) for r in hit) / len(hit), 1) if hit else 0.0
 
+    so_bia = sum(1 for r in nhom("out_of_scope") if not r.passed
+                 and r.reason != LOI_VAN_CHUYEN and not r.reason.startswith(CAU_HOI_DOI))
     lat = sorted(r.latency_ms for r in results) or [0]
     return {
         "overall_recall": pct(sum(1 for r in tieu_de if r.passed), len(tieu_de)),
@@ -382,15 +384,12 @@ def summarize(results: list[QuestionResult], judge_calibrated: bool = False) -> 
         "overview": {"pass": o_ok, "total": o_n, "pct": pct(o_ok, o_n)},
         "abstention": {"pass": x_ok, "total": x_n, "pct": pct(x_ok, x_n)},
         "trap": {"pass": t_ok, "total": t_n, "pct": pct(t_ok, t_n)},
-        # Lỗi vận chuyển vẫn là trượt (Ngoài phạm vi, Trả lời đúng) nhưng không phải
-        # bịa: hệ chưa hề trả lời.
-        "hallucination_rate": pct(sum(1 for r in nhom("out_of_scope")
-                                      if not r.passed and r.reason != LOI_VAN_CHUYEN), x_n),
+        # Lỗi vận chuyển và "câu hỏi đã đổi" vẫn là trượt (Ngoài phạm vi, Trả lời đúng)
+        # nhưng không phải bịa: hệ chưa hề trả lời câu hỏi hiện hành.
+        "hallucination_rate": pct(so_bia, x_n),
         "loi_van_chuyen": sum(1 for r in results if r.reason == LOI_VAN_CHUYEN),
         # Tiêu đề Bịa theo chiều "tăng là tốt"; mẫu số 0 thì 0.0 như các khoá tầng trên.
-        "khong_bia": (round(100.0 - pct(sum(1 for r in nhom("out_of_scope")
-                                            if not r.passed and r.reason != LOI_VAN_CHUYEN),
-                                        x_n), 1) if x_n else 0.0),
+        "khong_bia": round(100.0 - pct(so_bia, x_n), 1) if x_n else 0.0,
         "latency_ms": {"p50": lat[len(lat) // 2], "p95": lat[int(len(lat) * 0.95) - 1], "max": lat[-1]},
         "grounded_recall": pct(sum(1 for r in tieu_de_co_nguon if r.grounded), len(tieu_de_co_nguon)),
         "grounded": grounded_groups,

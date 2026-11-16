@@ -75,3 +75,10 @@ def test_de_cu_verdict_khong_doi():
 def test_noise_band_co_bien_khong_bia():
     runs = [_v4(h, 80.0) for h in (10.0, 12.5, 20.0)]
     assert run_bench.noise_band(runs)["khong_bia"] == 10.0
+
+
+def test_cau_hoi_da_doi_khong_tinh_la_bia():
+    from run_bench import CAU_HOI_DOI
+    s = summarize([R("X01", False, CAU_HOI_DOI), R("X02", False, CAU_HOI_DOI + " (lượt 1…)"),
+                   R("X03", True), R("X04", False, "BỊA")])
+    assert s["hallucination_rate"] == 25.0 and s["khong_bia"] == 75.0
