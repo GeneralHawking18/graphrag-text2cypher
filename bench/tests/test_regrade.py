@@ -43,7 +43,7 @@ class GKGia:
     def __init__(self, pq):
         self.pq, self.goi = pq, []
 
-    async def cham(self, unit, answer):
+    async def cham(self, unit, answer, giau=False):
         self.goi.append((unit["id"], answer))
         return self.pq
 

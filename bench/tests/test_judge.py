@@ -397,7 +397,9 @@ def test_muc_cache_hong_thi_coi_nhu_truot_khong_ném(tmp_path):
         assert r["passed"] is True and llm.goi == 1
 
 
-def test_gk_hong_in_stderr_kem_loai_loi_va_chu_tho(tmp_path, capsys):
+def test_gk_hong_khong_giau_in_stderr_kem_loai_loi_va_chu_tho(tmp_path, capsys):
+    """Chỉ khi KHÔNG giấu (hệ đối chứng, hoặc tập dev): id + chữ thô giúp người đo sửa.
+    Holdout của hệ được tối ưu thì không — xem test_gk_hong_che_do_giau_… (I6)."""
     chay(GiamKhao(LlmGia(RuntimeError("API key sai")), tmp_path / "a.json").cham(UNIT, "x"))
     chay(GiamKhao(LlmGia("rác " * 100), tmp_path / "b.json").cham(UNIT, "x"))
     err = capsys.readouterr().err
@@ -512,3 +514,46 @@ def test_draft_tu_choi_file_cua_chatbot(tmp_path, monkeypatch, capsys):
     assert rc != 0 and not calib.exists()
     out = capsys.readouterr().out
     assert "b.json" in out and "Trả lời" not in out
+
+
+# --- I6: cảnh báo của giám khảo không lộ id + chữ thô của holdout chatbot ----------
+
+def test_gk_hong_che_do_giau_khong_in_id_va_chu_tho(tmp_path, capsys):
+    chay(GiamKhao(LlmGia(RuntimeError("API key sai")), tmp_path / "a.json")
+         .cham(UNIT, "x", giau=True))
+    chay(GiamKhao(LlmGia('{"claims": [true, fal'), tmp_path / "b.json").cham(UNIT, "x", giau=True))
+    err = capsys.readouterr().err
+    assert err.count("một đơn vị giám khảo chưa chấm được") == 2
+    for lo in ("E01", "API key sai", "RuntimeError", "claims", "fal"):
+        assert lo not in err, lo
+
+
+class HeChatbot:
+    name = "chatbot"
+    stateful = True
+
+    async def ask(self, client, qid, question, thread=None):
+        return adapters.Answer(text="câu trả lời", latency_ms=1)
+
+
+def test_chay_de_chatbot_holdout_giau_canh_bao_giam_khao(tmp_path, capsys):
+    gk = GiamKhao(LlmGia("rác bí mật"), tmp_path / "c.json")
+    chay(run_bench.chay_de(HeChatbot(), [UNIT], None, {"E01": "holdout"}, "holdout", judge=gk))
+    err = capsys.readouterr().err
+    assert "E01" not in err and "rác bí mật" not in err
+    assert "một đơn vị giám khảo chưa chấm được" in err
+    # tập dev của chatbot vẫn in đủ để người đo sửa được
+    chay(run_bench.chay_de(HeChatbot(), [UNIT], None, {"E01": "dev"}, "dev",
+                           judge=GiamKhao(LlmGia("rác"), tmp_path / "d.json")))
+    assert "E01" in capsys.readouterr().err
+
+
+def test_cham_lai_chatbot_holdout_giau_canh_bao_giam_khao(tmp_path, capsys):
+    run = {"run_id": "r", "system": "chatbot", "questions_version": 4, "git": "g",
+           "split": "holdout", "results": [
+               {"id": "E01", "group": "explain", "passed": False, "reason": "chưa chấm",
+                "latency_ms": 1, "answer": "trả lời", "split": "holdout", "cham": "giam_khao"}]}
+    chay(run_bench.cham_lai(run, [UNIT], {"E01": "holdout"},
+                            judge=GiamKhao(LlmGia("rác bí mật"), tmp_path / "c.json")))
+    err = capsys.readouterr().err
+    assert "E01" not in err and "rác bí mật" not in err

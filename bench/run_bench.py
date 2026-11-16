@@ -62,7 +62,7 @@ from confirm import MA_LOI_SU_DUNG, MA_THOAT, in_xac_nhan, xac_nhan
 from quote_check import validate_quotes
 from robustness import kiem_bien_the
 from splits import nap_split, split_cua
-from units import LOI_VAN_CHUYEN, la_loi_van_chuyen, la_tieu_de, mo_don_vi
+from units import LOI_VAN_CHUYEN, la_he_duoc_toi_uu, la_loi_van_chuyen, la_tieu_de, mo_don_vi
 
 BENCH_DIR = Path(__file__).parent
 QUESTIONS = BENCH_DIR / "questions.yaml"
@@ -1088,11 +1088,12 @@ def dung_giam_khao() -> GiamKhao:
 
 
 async def cham_don_vi(u: dict[str, Any], text: str, sources: list[str],
-                      judge=None) -> dict[str, Any]:
+                      judge=None, giau: bool = False) -> dict[str, Any]:
     """Chấm MỘT đơn vị từ một câu trả lời — dùng chung cho `chay_de` và `cham_lai`.
 
     Đơn vị `cham == "giam_khao"` chấm bằng `judge`; không có giám khảo hoặc phán quyết
-    hỏng thì "chưa chấm" (trượt). Trả các trường do khâu chấm tính ra.
+    hỏng thì "chưa chấm" (trượt). Trả các trường do khâu chấm tính ra. `giau` (hệ được
+    tối ưu + tập `holdout`) chuyển cho giám khảo để cảnh báo không lộ id và chữ thô.
 
     Câu trả lời là lỗi vận chuyển hoặc rỗng thì KHÔNG chấm theo nội dung: trượt với lý
     do `LOI_VAN_CHUYEN`, ra khỏi bảng 2×2 (`source_hit=None`), không phải đoán bừa, không
@@ -1105,7 +1106,7 @@ async def cham_don_vi(u: dict[str, Any], text: str, sources: list[str],
     phan_quyet = None
     if u["cham"] == "giam_khao":
         if judge is not None:
-            phan_quyet = await judge.cham(u, text)
+            phan_quyet = await judge.cham(u, text, giau=giau)
         if phan_quyet is None:
             passed, reason, missing = False, "chưa chấm", []
         else:
@@ -1155,7 +1156,8 @@ async def chay_de(system, questions: list[dict[str, Any]], client,
                 gay[chain] = u["turn"]
             history.setdefault(chain, []).append((u["question"], ans.text))
 
-        c = await cham_don_vi(u, ans.text, ans.sources, judge)
+        c = await cham_don_vi(u, ans.text, ans.sources, judge,
+                              giau=giau_id and tap == "holdout")
         passed, reason = c["passed"], c["reason"]
         results.append(QuestionResult(
             u["id"], u["group"], passed, reason, ans.latency_ms, ans.text, c["missing"],
@@ -1210,7 +1212,8 @@ async def cham_lai(run: dict[str, Any], questions: list[dict[str, Any]],
                  "grounded": grounded_of(u, False, r.get("sources", [])),
                  "source_hit": None, "outcome": "", "judge": None}
         else:
-            c = await cham_don_vi(u, r["answer"], r.get("sources", []), judge)
+            c = await cham_don_vi(u, r["answer"], r.get("sources", []), judge,
+                                  giau=la_he_duoc_toi_uu(run) and r.get("split") == "holdout")
         moi.append(ket_qua_tu_dict({
             **r, **c, "group": u["group"], "cham": u["cham"],
             "variant_of": u["variant_of"], "variant": u["variant"]}))
@@ -1555,7 +1558,8 @@ async def main() -> int:
                  and r.reason != LOI_VAN_CHUYEN]
     if chua_cham:
         print(f"\n⚠️  {len(chua_cham)} đơn vị giám khảo chưa chấm được (xem dòng "
-              f"[giám khảo] ở stderr) — tính là trượt.")
+              f"[giám khảo] ở stderr; holdout của hệ được tối ưu không kèm id) — tính là "
+              f"trượt.")
     if errored:
         print(f"\n⚠️  {len(errored)}/{len(results)} câu lỗi tầng vận chuyển, "
               f"đã tính là trượt.")

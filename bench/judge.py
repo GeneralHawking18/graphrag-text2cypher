@@ -125,6 +125,9 @@ def phan_quyet_hop_le(pq: Any, so_y: int) -> bool:
             and all(isinstance(c, bool) for c in claims) and isinstance(mt, bool))
 
 
+CANH_BAO_GIAU = "một đơn vị giám khảo chưa chấm được"
+
+
 def _canh_bao(msg: str) -> None:
     print(f"[giám khảo] {msg}", file=sys.stderr)
 
@@ -194,8 +197,12 @@ class GiamKhao:
                 "passed": all(pq["claims"]) and not pq["contradiction"],
                 "model": JUDGE_MODEL, "version": JUDGE_VERSION}
 
-    async def cham(self, unit: dict, answer: str) -> dict | None:
-        """Phán quyết cho một câu trả lời, hoặc `None` nếu không chấm được (không cache)."""
+    async def cham(self, unit: dict, answer: str, giau: bool = False) -> dict | None:
+        """Phán quyết cho một câu trả lời, hoặc `None` nếu không chấm được (không cache).
+
+        `giau=True` (hệ được tối ưu, tập `holdout`): cảnh báo không kèm id đơn vị hay chữ
+        thô — phán quyết hỏng thường là JSON dở, lộ ý nào của câu holdout nào bị thiếu.
+        """
         if answer.startswith("__ERROR__"):
             return None
         khoa = self._khoa(unit, answer)
@@ -207,11 +214,13 @@ class GiamKhao:
             resp = await ainvoke_retry(self._llm, prompt)
             chu = content_text(resp.content)
         except Exception as e:  # noqa: BLE001 — giám khảo hỏng không được làm hỏng lượt đo
-            _canh_bao(f"{unit['id']}: lời gọi lỗi {type(e).__name__}: {str(e)[:200]}")
+            _canh_bao(CANH_BAO_GIAU if giau else
+                      f"{unit['id']}: lời gọi lỗi {type(e).__name__}: {str(e)[:200]}")
             return None
         pq = parse_phan_quyet(chu, len(claims))
         if pq is None:
-            _canh_bao(f"{unit['id']}: phán quyết hỏng, chữ thô: {chu[:200]!r}")
+            _canh_bao(CANH_BAO_GIAU if giau else
+                      f"{unit['id']}: phán quyết hỏng, chữ thô: {chu[:200]!r}")
             return None
         self._cache[khoa] = pq
         self._luu()
