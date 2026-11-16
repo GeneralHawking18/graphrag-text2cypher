@@ -35,3 +35,18 @@ def test_chi_expect_any_can_mot_chuoi_va_bo_qua_cau_khong_hop_le(tmp_path):
         {"id": "S5", "sources": ["a.md", "b.md"], "expect_any": ["MLflow"]},
     ]
     assert nguon_thay_the(qs, tmp_path) == [{"id": "S1", "source": "a.md", "ung_vien": ["b.md"]}]
+
+
+def test_xet_tung_luot_cua_chuoi_nhieu_luot(tmp_path):
+    """Mỗi lượt của chuỗi multi_turn xét như một câu một-nguồn, id dạng `H01.2`."""
+    _corpus(tmp_path, {"a.md": "Dùng MLflow.", "b.md": "Dùng MLflow và Typer.",
+                       "c.md": "Typer.", "d.md": "MLflow."})
+    qs = [{"id": "H01", "group": "multi_turn", "turns": [
+        {"question": "x", "expect_any": ["MLflow"], "source": "a.md", "source_any": ["d.md"]},
+        {"question": "y", "expect_all": ["Typer"], "source": "c.md"},
+        {"question": "z", "expect_clarify": True, "source": "(nhiều file)"},
+    ]}]
+    assert nguon_thay_the(qs, tmp_path) == [
+        {"id": "H01.1", "source": "a.md", "ung_vien": ["b.md"]},
+        {"id": "H01.2", "source": "c.md", "ung_vien": ["b.md"]},
+    ]

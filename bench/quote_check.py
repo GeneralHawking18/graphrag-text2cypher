@@ -79,6 +79,19 @@ def validate_quotes(questions: list[dict[str, Any]], corpus_root: Path) -> list[
             else:
                 errs.append(f"{uid}: có source nhưng thiếu quote")
 
+    def collect_any(uid: str, d: dict[str, Any], pairs: list[tuple[str, str, str]]) -> None:
+        """Nguồn thay thế: mỗi file khai phải có quote riêng, và không có quote thừa."""
+        source_any = d.get("source_any") or []
+        quote_any = d.get("quote_any") or {}
+        for rel in source_any:
+            if quote_any.get(rel) is None:
+                errs.append(f"{uid}: thiếu quote_any cho {rel}")
+            else:
+                pairs.append((uid, rel, quote_any[rel]))
+        for rel in quote_any:
+            if rel not in source_any:
+                errs.append(f"{uid}: quote_any có {rel} nhưng source_any không khai")
+
     for q in questions:
         qid = q.get("id", "?")
         # Biến thể gõ lỗi dùng chung nguồn với câu gốc, không khai nguồn riêng.
@@ -86,23 +99,12 @@ def validate_quotes(questions: list[dict[str, Any]], corpus_root: Path) -> list[
             continue
         pairs: list[tuple[str, str, str]] = []
         collect(qid, q, pairs)
-        # Câu hội thoại: mỗi lượt có nguồn + quote riêng, id lượt dạng `H01.2`.
+        collect_any(qid, q, pairs)
+        # Câu hội thoại: mỗi lượt có nguồn + quote (và nguồn thay thế) riêng, id lượt
+        # dạng `H01.2`.
         for n, turn in enumerate(q.get("turns") or [], start=1):
             collect(f"{qid}.{n}", turn, pairs)
-        # Nguồn thay thế: mỗi file khai phải có quote riêng, và không có quote thừa.
-        if q.get("source_any"):
-            quote_any = q.get("quote_any") or {}
-            for rel in q["source_any"]:
-                if quote_any.get(rel) is None:
-                    errs.append(f"{qid}: thiếu quote_any cho {rel}")
-                else:
-                    pairs.append((qid, rel, quote_any[rel]))
-            for rel in quote_any:
-                if rel not in q["source_any"]:
-                    errs.append(f"{qid}: quote_any có {rel} nhưng source_any không khai")
-        elif q.get("quote_any"):
-            for rel in q["quote_any"]:
-                errs.append(f"{qid}: quote_any có {rel} nhưng source_any không khai")
+            collect_any(f"{qid}.{n}", turn, pairs)
         for uid, rel, quote in pairs:
             text = read(rel)
             if text is None:

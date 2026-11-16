@@ -29,11 +29,18 @@ def nguon_thay_the(questions: list[dict[str, Any]], corpus_root: Path) -> list[d
     thật và không có `sources`. File đã nằm trong `source_any` thì bỏ qua. Có
     `expect_all`: file phải chứa mọi chuỗi đó, và nếu có cả `expect_any` thì thêm
     ít nhất một chuỗi `expect_any`. Chỉ có `expect_any`: ít nhất một chuỗi.
+
+    Chuỗi `multi_turn`: mỗi lượt xét như một câu riêng, id lượt dạng `H01.2`.
     """
     files = {f.relative_to(corpus_root).as_posix(): norm(f.read_text(encoding="utf-8"))
              for f in sorted(corpus_root.rglob("*.md"))}
-    rows: list[dict] = []
+    cac_cau: list[dict[str, Any]] = []
     for q in questions:
+        cac_cau.append(q)
+        for n, turn in enumerate(q.get("turns") or [], start=1):
+            cac_cau.append({**turn, "id": f"{q['id']}.{n}"})
+    rows: list[dict] = []
+    for q in cac_cau:
         src = q.get("source")
         if (q.get("expect_abstain") or q.get("variant_of") or q.get("sources")
                 or not src or src.startswith("(")):

@@ -60,3 +60,17 @@ def test_la_tieu_de_loai_robustness_out_of_scope_ambiguous():
     assert la_tieu_de(QuestionResult("S01", "single_hop", True, "", 0)) is True
     assert la_tieu_de(QuestionResult("E01", "explain", True, "", 0)) is False
     assert la_tieu_de(QuestionResult("Q01", "real", True, "", 0, cham="giam_khao")) is False
+
+
+def test_source_any_cua_luot_chi_vao_don_vi_cua_luot_do():
+    """`source_any` khai ở cấp lượt vào đúng đơn vị lượt đó, không lan sang lượt khác."""
+    us = mo_don_vi([{"id": "H01", "group": "multi_turn", "turns": [
+        {"question": "a?", "expect_any": ["x"], "source": "f.md", "quote": "x"},
+        {"question": "b?", "expect_any": ["y"], "source": "g.md", "quote": "y",
+         "source_any": ["h.md"], "quote_any": {"h.md": "y"}},
+        {"question": "c?", "expect_any": ["z"], "source": "g.md", "quote": "z"}]}])
+    assert us[1]["source_any"] == ["h.md"]
+    assert "source_any" not in us[0] and "source_any" not in us[2]
+    from run_bench import dan_dung
+    assert dan_dung(us[1], ["h.md"]) is True
+    assert dan_dung(us[2], ["h.md"]) is False

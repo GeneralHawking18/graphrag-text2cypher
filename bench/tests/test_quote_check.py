@@ -101,3 +101,27 @@ def test_bien_the_duoc_bo_qua(tmp_path):
     q = {"id": "R-S1-kd", "group": "typo", "variant_of": "S1",
          "source": "khong_co.md", "quote": "bịa"}
     assert validate_quotes([q], tmp_path) == []
+
+
+def test_source_any_cua_tung_luot_duoc_kiem(tmp_path):
+    """Nguồn thay thế khai ở cấp LƯỢT theo cùng luật cấp câu; id lỗi dạng `H01.2`."""
+    (tmp_path / "a.md").write_text("Dùng MLflow.", encoding="utf-8")
+    (tmp_path / "b.md").write_text("Cũng dùng MLflow.", encoding="utf-8")
+    luot1 = {"question": "x", "expect_any": ["MLflow"], "source": "a.md", "quote": "Dùng MLflow"}
+    luot2 = {**luot1, "source_any": ["b.md"], "quote_any": {"b.md": "dùng MLflow"}}
+
+    def chuoi(*turns):
+        return [{"id": "H01", "group": "multi_turn", "turns": list(turns)}]
+
+    assert validate_quotes(chuoi(luot1, luot2), tmp_path) == []
+    thieu = {**luot1, "source_any": ["b.md"]}
+    assert validate_quotes(chuoi(luot1, thieu), tmp_path) == ["H01.2: thiếu quote_any cho b.md"]
+    sai = {**luot2, "quote_any": {"b.md": "dùng GCS"}}
+    assert validate_quotes(chuoi(luot1, sai), tmp_path) == \
+        ["H01.2: quote không phải trích dẫn nguyên văn của b.md"]
+    thua = {**luot2, "quote_any": {"b.md": "dùng MLflow", "c.md": "x"}}
+    assert validate_quotes(chuoi(luot1, thua), tmp_path) == \
+        ["H01.2: quote_any có c.md nhưng source_any không khai"]
+    mo_coi = {**luot1, "quote_any": {"b.md": "dùng MLflow"}}
+    assert validate_quotes(chuoi(mo_coi), tmp_path) == \
+        ["H01.1: quote_any có b.md nhưng source_any không khai"]
