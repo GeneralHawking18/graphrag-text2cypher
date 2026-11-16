@@ -119,8 +119,9 @@ class ChatServiceAdapter:
         """Hỏi một câu; mặc định mỗi câu một `thread_id` riêng.
 
         Dùng chung thread thì `condense_question` viết lại câu hỏi theo lịch sử câu
-        trước, và điểm số phụ thuộc thứ tự câu trong bộ đề — nên chỉ truyền `thread`
-        cho các câu hội thoại nhiều lượt (cố ý chung ngữ cảnh).
+        trước, và điểm số phụ thuộc thứ tự câu trong bộ đề — nên chỉ các lượt của cùng
+        một chuỗi hội thoại mới chung `thread`. `run_bench.chay_de` truyền thread cho mọi
+        câu: `bench-<id chuỗi hoặc id câu>-<giây thực lúc bắt đầu lượt đo>`.
         """
         t0 = time.perf_counter()
         parts: list[str] = []
@@ -128,7 +129,11 @@ class ChatServiceAdapter:
         sources: list[str] = []
         loi: str | None = None
         try:
-            payload = {"thread_id": thread or f"bench-{qid}-{int(t0)}", "question": question}
+            # time.time() chứ không phải perf_counter (tính từ lúc boot): chat-service nhớ
+            # thread bằng MongoDB bền qua các lượt, trùng thread thì condense_question viết
+            # lại câu hỏi theo lịch sử của lượt trước.
+            payload = {"thread_id": thread or f"bench-{qid}-{int(time.time())}",
+                       "question": question}
             async with client.stream("POST", self.url, json=payload, timeout=TIMEOUT) as r:
                 r.raise_for_status()
                 async for line in r.aiter_lines():

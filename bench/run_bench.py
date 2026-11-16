@@ -1226,8 +1226,10 @@ async def chay_de(system, questions: list[dict[str, Any]], client,
         if chain in gay:
             ans = adapters.Answer(text=f"__ERROR__ chuỗi gãy ở lượt {gay[chain]}", latency_ms=0)
         elif co_trang_thai:
+            # Mọi câu đều mang thread chứa t0 (giây thực): chat-service nhớ thread bền qua
+            # các lượt, nên hậu tố phải không lặp lại giữa hai lượt đo.
             ans = await system.ask(client, u["id"], u["question"],
-                                   thread=f"bench-{chain}-{t0}" if chain else None)
+                                   thread=f"bench-{chain or u['id']}-{t0}")
         else:
             hoi = noi_lich_su(history.get(chain, []), u["question"]) if chain else u["question"]
             ans = await system.ask(client, u["id"], hoi)

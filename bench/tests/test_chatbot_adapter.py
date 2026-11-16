@@ -91,3 +91,11 @@ def test_no_retrieval_dung_ainvoke_retry_va_content_text(monkeypatch):
     he._llm = object()
     a = asyncio.run(he.ask(None, "S01", "Công cụ nào?"))
     assert a.text == "MLflow" and len(goi) == 1 and "Công cụ nào?" in goi[0]
+
+
+def test_thread_mac_dinh_dung_thoi_gian_thuc_khong_phai_uptime():
+    import time
+    truoc = int(time.time())
+    _, guii = _ask({}, qid="S07")
+    hau_to = int(guii[0]["thread_id"].rsplit("-", 1)[1])
+    assert truoc <= hau_to <= int(time.time())

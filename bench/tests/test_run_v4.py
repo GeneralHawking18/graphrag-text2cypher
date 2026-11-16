@@ -263,3 +263,13 @@ def test_file_ket_qua_co_bam_de_va_bam_cham(tmp_path, monkeypatch):
     d = json.loads(next((tmp_path / "res").glob("*.json")).read_text(encoding="utf-8"))
     assert d["de_sha"] == run_bench.bam_de([don("S01")])
     assert d["cham_sha"] == run_bench.bam_cham()
+
+
+# --- M6: thread của câu đơn dùng thời gian thực, chung t0 với chuỗi ------------------
+
+def test_cau_don_cua_he_co_trang_thai_co_thread_rieng_theo_t0(monkeypatch):
+    monkeypatch.setattr(run_bench.time, "time", lambda: 1_790_000_000.7)
+    he = GiaCoTrangThai()
+    chay(run_bench.chay_de(he, [don("S01"), chuoi()], None, {"S01": "dev", "H01": "dev"}, "dev"))
+    threads = [t for _, _, t in he.goi]
+    assert threads == ["bench-S01-1790000000", "bench-H01-1790000000", "bench-H01-1790000000"]
