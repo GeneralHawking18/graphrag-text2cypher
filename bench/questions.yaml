@@ -69,6 +69,9 @@ questions:
     expect_all: ["natural-language-processing", "computer-vision", "mlops", "other"]
     source: "01-design/01-product-design.md"
     quote: "(`natural-language-processing`, `computer-vision`, `mlops` và `other`)"
+    source_any: ["01-design/02-systems-design.md"]
+    quote_any:
+      "01-design/02-systems-design.md": 'chúng ta đã giới hạn không gian nhãn thành các thẻ sau: `natural-language-processing`, `computer-vision`, `mlops` và `other`'
 
   - id: S03
     group: single_hop
@@ -76,6 +79,9 @@ questions:
     expect_any: ["MLflow", "MLFlow"]
     source: "03-model/08-experiment-tracking.md"
     quote: "chúng ta sẽ sử dụng [MLFlow] ... (miễn phí 100% và [mã nguồn mở]"
+    source_any: ["03-model/09-tuning.md"]
+    quote_any:
+      "03-model/09-tuning.md": 'Lưu ý rằng chúng ta sử dụng cùng một `mlflow_callback` từ bài học theo dõi thử nghiệm (experiment tracking) của chúng ta để tất cả các lần chạy sẽ tự động được theo dõi tới MLflow.'
 
   - id: S04
     group: single_hop
@@ -171,6 +177,9 @@ questions:
     expect_any: ["S3"]
     source: "03-model/08-experiment-tracking.md"
     quote: "trong môi trường sản xuất ... chúng sẽ là các dịch vụ từ xa như S3 cho artifact store"
+    source_any: ["07-reproducibility/19-versioning.md"]
+    quote_any:
+      "07-reproducibility/19-versioning.md": '[MLflow](https://madewithml.com/courses/mlops/experiment-tracking/#setup) artifact và kho lưu trữ phụ trợ (backend store) là các thư mục cục bộ ... Trong môi trường sản xuất, chúng sẽ là vùng từ xa (remote) chẳng hạn như S3 cho kho lưu trữ đồ tạo tác (artifact store)'
 
   - id: M04
     group: multi_hop
@@ -179,6 +188,9 @@ questions:
     expect_any: ["PostgreSQL"]
     source: "03-model/08-experiment-tracking.md"
     quote: "dịch vụ cơ sở dữ liệu (ví dụ: PostgreSQL RDS) làm backend store"
+    source_any: ["07-reproducibility/19-versioning.md"]
+    quote_any:
+      "07-reproducibility/19-versioning.md": '[MLflow](https://madewithml.com/courses/mlops/experiment-tracking/#setup) artifact và kho lưu trữ phụ trợ (backend store) là các thư mục cục bộ ... Trong môi trường sản xuất, chúng sẽ là vùng từ xa (remote) chẳng hạn như S3 cho kho lưu trữ đồ tạo tác (artifact store) và dịch vụ cơ sở dữ liệu (ví dụ: [PostgreSQL RDS](https://aws.amazon.com/rds/postgresql/)) làm kho lưu trữ phụ trợ của chúng ta.'
 
   - id: M05
     group: multi_hop
@@ -187,6 +199,9 @@ questions:
     expect_any: ["MLflowLoggerCallback", "MLflow callback"]
     source: "03-model/08-experiment-tracking.md"
     quote: "chúng ta sẽ sử dụng `MLflowLoggerCallback`"
+    source_any: ["03-model/09-tuning.md"]
+    quote_any:
+      "03-model/09-tuning.md": 'mlflow_callback = MLflowLoggerCallback( ... callbacks=[mlflow_callback], ... Lưu ý rằng chúng ta sử dụng cùng một `mlflow_callback` từ bài học theo dõi thử nghiệm (experiment tracking) của chúng ta để tất cả các lần chạy sẽ tự động được theo dõi tới MLflow.'
 
   - id: M06
     group: multi_hop
@@ -195,6 +210,9 @@ questions:
     expect_all: ["mlflow", "S3"]
     source: "03-model/08-experiment-tracking.md"
     quote: "MODEL_REGISTRY = Path(\"/tmp/mlflow\") ... trong môi trường sản xuất ... S3 cho artifact store"
+    source_any: ["07-reproducibility/19-versioning.md"]
+    quote_any:
+      "07-reproducibility/19-versioning.md": '[MLflow](https://madewithml.com/courses/mlops/experiment-tracking/#setup) artifact và kho lưu trữ phụ trợ (backend store) là các thư mục cục bộ (local directories). ... MODEL_REGISTRY = Path("/tmp/mlflow") ... Trong môi trường sản xuất, chúng sẽ là vùng từ xa (remote) chẳng hạn như S3 cho kho lưu trữ đồ tạo tác (artifact store)'
 
   - id: M07
     group: multi_hop
@@ -553,6 +571,9 @@ questions:
     expect_all: ["natural-language-processing", "310"]
     source: "02-data/03-preparation.md"
     quote: "natural-language-processing 310 computer-vision 285 other 106 mlops 63"
+    source_any: ["02-data/04-exploratory-data-analysis.md"]
+    quote_any:
+      "02-data/04-exploratory-data-analysis.md": '# Most common tags all_tags = Counter(df.tag) all_tags.most_common() ``` ```text [(''natural-language-processing'', 310), (''computer-vision'', 285), (''other'', 106), (''mlops'', 63)]'
 
   - id: F02
     group: single_hop
@@ -609,6 +630,9 @@ questions:
     expect_all: ["class_to_index", "index_to_class"]
     source: "02-data/05-preprocessing.md"
     quote: "class_to_index = {tag: i for i, tag in enumerate(tags)} ... index_to_class = {v:k for k, v in class_to_index.items()}"
+    source_any: ["03-model/07-training.md"]
+    quote_any:
+      "03-model/07-training.md": 'self.class_to_index = {tag: i for i, tag in enumerate(tags)} self.index_to_class = {v:k for k, v in self.class_to_index.items()}'
 
   # ─────────────────────────────────────────────────────────────────────────────
   # NHÓM 8 — BẪY TIỀN ĐỀ (5 câu, T01–T05)
@@ -830,6 +854,9 @@ questions:
     expect_any: ["_max_cpu_fraction_per_node=0.8", "_max_cpu_fraction_per_node=0,8"]
     source: "03-model/07-training.md"
     quote: "_max_cpu_fraction_per_node=0.8,"
+    source_any: ["04-developing/12-scripting.md"]
+    quote_any:
+      "04-developing/12-scripting.md": '# Scaling config scaling_config = ScalingConfig( ... _max_cpu_fraction_per_node=0.8,'
 
   - id: C09
     group: cross_doc
@@ -1220,6 +1247,11 @@ questions:
         expect_all: ["stratify_split"]
         source: "02-data/06-distributed-data.md"
         quote: 'Ray có một hàm `train_test_split` tích hợp sẵn nhưng chúng ta đang sử dụng một [phiên bản đã sửa đổi (modified version)] ... train_ds, val_ds = stratify_split(ds, stratify="tag", test_size=test_size)'
+        source_any: ["03-model/07-training.md", "03-model/08-experiment-tracking.md", "03-model/09-tuning.md"]
+        quote_any:
+          "03-model/07-training.md": '# Load and split data ds = load_data() train_ds, val_ds = stratify_split(ds, stratify="tag", test_size=test_size)'
+          "03-model/08-experiment-tracking.md": '# Dataset ds = load_data() train_ds, val_ds = stratify_split(ds, stratify="tag", test_size=test_size)'
+          "03-model/09-tuning.md": '# Dataset ds = load_data() train_ds, val_ds = stratify_split(ds, stratify="tag", test_size=test_size)'
       - question: "Ngoài ra, để các thao tác trên dữ liệu của nó cho kết quả tất định, tái tạo được, khoá học phải bật thiết lập nào?"
         # "nó" = Ray. Đứng một mình thì lẫn với set_seeds / random_state=1234 (07-training,
         # 03-preparation); trong ngữ cảnh Ray Data chỉ có preserve_order ("thiết lập duy nhất").
@@ -1259,11 +1291,17 @@ questions:
         expect_any: ["serve.ingress"]
         source: "03-model/11-serving.md"
         quote: "gói (wrapping) ứng dụng của chúng ta bằng decorator `serve.ingress`"
+        source_any: ["08-production/20-jobs-and-services.md"]
+        quote_any:
+          "08-production/20-jobs-and-services.md": '# madewithml/serve.py > @serve.deployment(route_prefix="/", num_replicas="1", ray_actor_options={"num_cpus": 8, "num_gpus": 0}) > @serve.ingress(app)'
       - question: "Khi đưa dịch vụ đó lên production, nó được triển khai bằng lệnh nào?"
         # 21-cicd gọi cùng lệnh (`anyscale service rollout --service-config-file …`) — nhất quán.
         expect_any: ["service rollout"]
         source: "08-production/20-jobs-and-services.md"
         quote: "anyscale service rollout -f deploy/services/serve_model.yaml"
+        source_any: ["08-production/21-cicd.md"]
+        quote_any:
+          "08-production/21-cicd.md": 'anyscale service rollout --service-config-file deploy/services/serve_model.yaml ``` Vì vậy, khi luồng công việc serve hoàn thành, mô hình của chúng ta sẽ được triển khai vào thực tiễn'
       - question: "Nếu nó chạy lỗi, khoá học hướng dẫn mở tệp log nào để gỡ lỗi?"
         # "nó" = Anyscale Service. Đứng một mình thì lẫn với log của Anyscale Job
         # (`job-driver-raysubmit_XYZ.log`, cùng file) — ngữ cảnh quyết định đáp án.
