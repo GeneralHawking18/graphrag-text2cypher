@@ -54,7 +54,8 @@ dẫn đúng file đáp án lấy từ đâu (đủ file đề khai, không th�
 
 `robustness` và `explain` không nằm trong ba số này (`robustness` trùng câu gốc; `explain`
 do giám khảo chấm). Cột **Giải thích** mang nhãn **"tham khảo"** cho tới khi giám khảo qua
-hiệu chuẩn (khớp nhãn tay ≥ 0,90 và người dùng duyệt) — lúc đó nó chưa được tính vào gate.
+hiệu chuẩn (mọi item đã gán nhãn, khớp nhãn tay ≥ 0,90 và người dùng duyệt) — lúc đó nó
+chưa được tính vào gate.
 
 ### Bảng chẩn đoán 2×2 — biết hỏng ở đâu
 
@@ -186,7 +187,8 @@ là bất biến; sửa chúng nghĩa là sang đề mới.) Câu nào đã đ�
 không chấm lại câu trả lời cũ — ghi "câu hỏi đã đổi — phải hỏi lại" và đếm riêng.
 
 Hiệu chuẩn giám khảo là việc riêng: `judge.py --draft <các file kết quả>` gom câu trả lời
-thành khung nhãn → gán nhãn tay → `judge.py --calibrate`.
+thành khung nhãn (không nhận file của `chatbot`; không ghi đè khung đã có nhãn nếu thiếu
+`--force`) → gán nhãn tay → `judge.py --calibrate`.
 
 ## Chúng nối với nhau thành quy trình
 

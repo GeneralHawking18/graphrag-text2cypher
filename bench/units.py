@@ -78,6 +78,12 @@ def ket_qua_loi_van_chuyen(r: dict[str, Any]) -> bool:
     return isinstance(r.get("answer"), str) and la_loi_van_chuyen(r["answer"])
 
 
+def la_he_duoc_toi_uu(run: dict[str, Any]) -> bool:
+    """File kết quả có phải của hệ được tối ưu không — bài làm của nó trên `holdout` không
+    được in hay đưa cho người đọc."""
+    return run.get("system") == "chatbot"
+
+
 def la_tieu_de(x: Any) -> bool:
     """Đơn vị (dict hoặc QuestionResult) có tính vào con số tiêu đề không."""
     get = x.get if isinstance(x, dict) else lambda k, d=None: getattr(x, k, d)

@@ -101,7 +101,7 @@ Mỗi phía là một hoặc nhiều file cách nhau bằng dấu phẩy (nhiề
 thì mỗi phía của gate phải là hai lượt lấy trung bình.** Gate chỉ phán theo **ba con số
 tiêu đề** (Trả lời đúng, Bịa, Đúng có nguồn); thay đổi theo nhóm và cột "Giải thích" chỉ là
 cảnh báo. Cột "Giải thích" mang nhãn "tham khảo" cho tới khi giám khảo qua hiệu chuẩn
-(khớp nhãn ≥ 0,90 và người dùng duyệt; xem `bench/README.md`).
+(mọi item đã gán nhãn, khớp nhãn ≥ 0,90 và người dùng duyệt; xem `bench/README.md`).
 
 | Kết quả | Exit | Nghĩa |
 |---|---|---|

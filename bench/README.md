@@ -197,7 +197,9 @@ Câu `explain` ("vì sao…", "…hoạt động thế nào") chấm bằng mộ
 (`gemini-3.5-flash-lite`, nhiệt độ 0, có cache): mỗi câu có danh sách ý bắt buộc, giám
 khảo chỉ trả lời từng ý có mặt không và có mâu thuẫn đáp án mẫu không. Cột này **không
 bao giờ trộn vào "Trả lời đúng"** và mang nhãn **"tham khảo"** (gate bỏ qua) cho tới khi
-giám khảo qua hiệu chuẩn: khớp nhãn tay ≥ 0,90 **và** người dùng duyệt.
+giám khảo qua hiệu chuẩn: **mọi** item đã gán nhãn, khớp nhãn tay ≥ 0,90 **và** người dùng
+duyệt (`approved_by_user: true` — đúng giá trị boolean). Trạng thái hiệu chuẩn gắn với model
+và băm khuôn prompt của giám khảo: sửa prompt hay đổi model thì phải hiệu chuẩn lại.
 
 ```bash
 # 1. gom câu trả lời explain của các hệ đối chứng (KHÔNG dùng của chatbot) thành khung nhãn
@@ -207,6 +209,9 @@ uv run --project services/chat-service python bench/judge.py --draft \
 # 3. chấm các item đã gán nhãn, ghi judge_status.json
 uv run --project services/chat-service python bench/judge.py --calibrate
 ```
+
+`--draft` từ chối file kết quả của `chatbot`, và từ chối ghi đè `judge_calibration.yaml`
+đã có item mang nhãn trừ khi thêm `--force`.
 
 `--no-judge` bỏ giám khảo (câu `explain` ghi "chưa chấm"). Hiệu chuẩn xong thì chấm lại
 từ file, không chạy lại hệ.

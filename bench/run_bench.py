@@ -57,7 +57,7 @@ import adapters
 from adapters import noi_lich_su
 from build_corpus_v4 import MANIFEST as CORPUS_MANIFEST
 from build_corpus_v4 import corpus_sha, kiem_corpus
-from judge import GiamKhao, JUDGE_MODEL, JUDGE_VERSION, da_hieu_chuan, ly_do_truot
+from judge import GiamKhao, JUDGE_MODEL, JUDGE_VERSION, PROMPT_SHA, da_hieu_chuan, ly_do_truot
 from confirm import MA_LOI_SU_DUNG, MA_THOAT, in_xac_nhan, xac_nhan
 from quote_check import validate_quotes
 from robustness import kiem_bien_the
@@ -1226,8 +1226,8 @@ async def cham_lai(run: dict[str, Any], questions: list[dict[str, Any]],
         baseline=run.get("baseline"),
         split=run.get("split"),
         corpus_manifest_sha=run.get("corpus_manifest_sha"),
-        judge=({"model": JUDGE_MODEL, "version": JUDGE_VERSION, "calibrated": calibrated}
-               if judge is not None else None),
+        judge=({"model": JUDGE_MODEL, "version": JUDGE_VERSION, "prompt_sha": PROMPT_SHA,
+                "calibrated": calibrated} if judge is not None else None),
         # Đóng dấu thước HIỆN HÀNH: file chấm lại so được với lượt mới chấm cùng thước.
         de_sha=bam_de(questions),
         cham_sha=bam_cham(),
@@ -1577,8 +1577,8 @@ async def main() -> int:
         baseline=Path(args.baseline).name if args.baseline else None,
         split=split,
         corpus_manifest_sha=corpus_sha_v4,
-        judge=({"model": JUDGE_MODEL, "version": JUDGE_VERSION, "calibrated": judge_calibrated}
-               if giam_khao is not None else None),
+        judge=({"model": JUDGE_MODEL, "version": JUDGE_VERSION, "prompt_sha": PROMPT_SHA,
+                "calibrated": judge_calibrated} if giam_khao is not None else None),
         de_sha=bam_de(questions),
         cham_sha=bam_cham(),
     ), ensure_ascii=False, indent=2), encoding="utf-8")
