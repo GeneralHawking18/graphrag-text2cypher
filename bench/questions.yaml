@@ -1267,11 +1267,9 @@ questions:
         expect_all: ["stratify_split"]
         source: "02-data/06-distributed-data.md"
         quote: 'Ray có một hàm `train_test_split` tích hợp sẵn nhưng chúng ta đang sử dụng một [phiên bản đã sửa đổi (modified version)] ... train_ds, val_ds = stratify_split(ds, stratify="tag", test_size=test_size)'
-        source_any: ["03-model/07-training.md", "03-model/08-experiment-tracking.md", "03-model/09-tuning.md"]
+        source_any: ["03-model/07-training.md"]
         quote_any:
           "03-model/07-training.md": '# Load and split data ds = load_data() train_ds, val_ds = stratify_split(ds, stratify="tag", test_size=test_size)'
-          "03-model/08-experiment-tracking.md": '# Dataset ds = load_data() train_ds, val_ds = stratify_split(ds, stratify="tag", test_size=test_size)'
-          "03-model/09-tuning.md": '# Dataset ds = load_data() train_ds, val_ds = stratify_split(ds, stratify="tag", test_size=test_size)'
       - question: "Ngoài ra, để các thao tác trên dữ liệu của nó cho kết quả tất định, tái tạo được, khoá học phải bật thiết lập nào?"
         # "nó" = Ray. Đứng một mình thì lẫn với set_seeds / random_state=1234 (07-training,
         # 03-preparation); trong ngữ cảnh Ray Data chỉ có preserve_order ("thiết lập duy nhất").

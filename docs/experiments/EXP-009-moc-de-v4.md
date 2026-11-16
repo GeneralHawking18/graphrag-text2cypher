@@ -21,11 +21,11 @@ khớp; chỉ khai khi file đó **tự nó trả lời trọn câu hỏi trong 
 Không khai khi chuỗi khớp chỉ là trùng ngẫu nhiên (số trong một khối số liệu khác, từ phổ
 thông, mã dùng lại mà không nói gì về điều câu hỏi hỏi).
 
-**Kiểm cơ học sau khi khai:** chạy lại `audit_v4.py` (bỏ qua file đã khai) — các dòng còn
-lại khớp đúng tập "không khai" dưới đây; `run_bench.py --dry-run` xác nhận mọi `quote_any`
+**Kiểm cơ học sau khi khai:** chạy lại `audit_v4.py` (bỏ qua file đã khai) — còn 26 dòng
+(112 cặp), khớp đúng tập "không khai" dưới đây; `run_bench.py --dry-run` xác nhận mọi `quote_any`
 nguyên văn (gồm cả cấp lượt).
 
-**Kết quả:** khai **11 cặp (câu, file)** trên **9 câu/lượt** (7 câu v3 + 2 lượt hội thoại); còn lại không khai. (Vòng sửa 1 gỡ M03, M06 → 19-versioning và H03.1 → 20-jobs, xem bảng.)
+**Kết quả:** trong 121 cặp (câu, file) ứng viên, khai **9 cặp** trên **9 câu/lượt** (7 câu v3 + 2 lượt hội thoại); 112 cặp còn lại không khai. (Vòng sửa 1 gỡ M03, M06 → 19-versioning và H03.1 → 20-jobs; vòng sửa 2 gỡ H01.2 → 08-experiment-tracking, 09-tuning — xem bảng.)
 
 ### Bảng phán quyết
 
@@ -69,8 +69,8 @@ nguyên văn (gồm cả cấp lượt).
 | A02 | 06-testing/18-testing.md | không | Bảng coverage chỉ liệt kê 7/9 tệp (thiếu `evaluate.py`, `serve.py`) — không liệt kê đủ gói. |
 | H01.1 | 02-data/06-distributed-data.md | không | Nói về `train_test_split` của Ray và bản sửa phân tầng — câu hỏi hỏi bước pandas (`sklearn`, đối số `stratify`). |
 | H01.2 | 03-model/07-training.md | **khai** | Luồng Ray: `ds = load_data()` rồi `stratify_split(ds, stratify="tag", …)` — tự trả lời hàm chia trên Ray. |
-| H01.2 | 03-model/08-experiment-tracking.md | **khai** | Cùng dòng `stratify_split(ds, stratify="tag", …)` trên Ray Dataset. |
-| H01.2 | 03-model/09-tuning.md | **khai** | Cùng dòng `stratify_split(ds, stratify="tag", …)` trên Ray Dataset. |
+| H01.2 | 03-model/08-experiment-tracking.md | không | File không tự nêu tiền đề của câu hỏi — `load_data` không được định nghĩa, nguồn của `ds` là Ray Dataset chỉ có ở 07-training. |
+| H01.2 | 03-model/09-tuning.md | không | File không tự nêu tiền đề của câu hỏi — `load_data` không được định nghĩa, nguồn của `ds` là Ray Dataset chỉ có ở 07-training. |
 | H03.1 | 08-production/20-jobs-and-services.md | không | File không tự nêu tiền đề của câu hỏi — `@serve.ingress(app)` chỉ nằm trong một mẹo về scale, file không có chữ FastAPI nào nên không nói `app` là ứng dụng FastAPI được gắn vào Ray Serve. |
 | H03.2 | 08-production/21-cicd.md | **khai** | Workflow serve chạy `anyscale service rollout --service-config-file deploy/services/serve_model.yaml`, kèm "mô hình … được triển khai vào thực tiễn". |
 | H05.1 | 08-production/21-cicd.md | không | Chỉ `pip install mkdocstrings==0.21.2` — không nói plugin đọc docstring để điền trang tài liệu. |
