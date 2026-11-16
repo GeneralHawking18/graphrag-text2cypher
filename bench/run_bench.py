@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import datetime
 import hashlib
 import json
 import os
@@ -1010,6 +1011,23 @@ LOI_THIEU_SPLITS = ("Đề v{v} cần bench/splits.json (vắng hoặc rỗng) �
                    "(git checkout bench/splits.json) rồi chạy lại.")
 
 
+def da_dong_bang(frozen_at: Any) -> bool:
+    """`frozen_at` có phải một ngày thật dạng YYYY-MM-DD không.
+
+    YAML đọc `frozen_at: 2026-11-20` (không ngoặc) thành `datetime.date`, có ngoặc thì
+    thành chuỗi — nhận cả hai.
+    """
+    if isinstance(frozen_at, datetime.date):
+        return True
+    if not isinstance(frozen_at, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", frozen_at):
+        return False
+    try:
+        datetime.date.fromisoformat(frozen_at)
+    except ValueError:
+        return False
+    return True
+
+
 def _don_vi_se_chay(questions: list[dict[str, Any]], splits: dict[str, str],
                     split: str) -> list[tuple[dict[str, Any], str]]:
     """Các (đơn vị, tập) mà một lượt chạy sẽ đo: mở đề rồi lọc theo tập."""
@@ -1422,6 +1440,16 @@ async def main() -> int:
             return 1
         print("Bộ đề hợp lệ, mọi quote nguyên văn. (--dry-run: không gọi API)")
         return 0
+
+    # Anti-goal §3: đề không được sửa sau khi thấy điểm của hệ được đo — nên hệ được đo
+    # chỉ chạy trên đề đã đóng băng. Ba hệ đối chứng vẫn chạy được để soát đề (§8.4).
+    if de_v4 and adapters.REGISTRY.get(args.system) is adapters.REGISTRY["chatbot"] \
+            and not da_dong_bang(doc["meta"].get("frozen_at")):
+        print(f"Đề v{doc['meta']['version']} chưa đóng băng (frozen_at = "
+              f"{doc['meta'].get('frozen_at')!r}, cần một ngày YYYY-MM-DD) — không đo hệ "
+              f"được tối ưu `{args.system}` trên đề còn sửa được. Hệ đối chứng "
+              "(no_retrieval, long_context, vector) vẫn chạy được để soát đề.")
+        return 1
 
     corpus_sha_v4: str | None = None
     if de_v4:

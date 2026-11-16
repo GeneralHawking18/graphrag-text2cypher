@@ -43,7 +43,8 @@ uv run --project services/chat-service python bench/run_bench.py --system chatbo
 ```
 
 Hệ được tối ưu là `chatbot`; `no_retrieval`, `long_context`, `vector` chỉ là sàn / trần /
-mốc tham khảo, **không tối ưu chúng**. Mốc cần có cho hệ được tối ưu: các lượt `dev` (đủ
+mốc tham khảo, **không tối ưu chúng**. Runner từ chối đo `chatbot` (mã 1) khi đề chưa
+đóng băng (`meta.frozen_at` chưa là ngày) — đóng băng đề trước, không sửa đề để chạy được. Mốc cần có cho hệ được tối ưu: các lượt `dev` (đủ
 ba lượt để đo biên nhiễu) và một lượt `--split holdout` — mốc `holdout` cho bước 7.
 
 Lượt đối chứng ghi tập `all`, lượt `chatbot` ghi tập `dev`: khi đem so (`--compare`,

@@ -61,6 +61,10 @@ uv run --project services/chat-service python bench/run_bench.py --system chatbo
 uv run --project services/chat-service python bench/run_bench.py --system no_retrieval --split all
 ```
 
+`--system chatbot` (kể cả bí danh `graphrag`) chỉ chạy khi đề đã đóng băng (`meta.frozen_at`
+là một ngày `YYYY-MM-DD`); đề chưa đóng băng thì runner dừng với mã 1 — đề không được sửa
+sau khi đã thấy điểm của hệ được đo. Ba hệ đối chứng vẫn chạy được để soát đề.
+
 Mỗi lượt ghi một file JSON vào `bench/results/`, kèm câu trả lời nguyên văn. `--exp ID`
 chèn ID thí nghiệm vào tên file; `--baseline FILE` ghi mốc dùng để so.
 

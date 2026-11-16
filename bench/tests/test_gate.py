@@ -311,6 +311,15 @@ def test_main_ghi_file_gan_id_thi_nghiem(tmp_path, monkeypatch):
 
     monkeypatch.setattr(run_bench, "RESULTS_DIR", tmp_path)
     monkeypatch.setattr(run_bench.adapters, "build", lambda name: GiaAdapter())
+    # Đề thật chưa đóng băng mà `graphrag` (bí danh của chatbot) chỉ được đo trên đề đã
+    # đóng băng (I7a): dùng bản sao đề thật chỉ khác `frozen_at`.
+    that = run_bench.QUESTIONS.read_text(encoding="utf-8")
+    assert 'frozen_at: "CHƯA ĐÓNG BĂNG"' in that or "frozen_at: 20" in that
+    sao = tmp_path / "de" / "questions.yaml"
+    sao.parent.mkdir()
+    sao.write_text(that.replace('frozen_at: "CHƯA ĐÓNG BĂNG"', 'frozen_at: "2026-11-20"'),
+                   encoding="utf-8")
+    monkeypatch.setattr(run_bench, "QUESTIONS", sao)
     # Đề thật là v4 có splits.json: main() đòi CORPUS_PATH và đối chiếu corpus với
     # manifest. Corpus thật bị gitignore — giả khâu khoá corpus để test không phụ thuộc
     # đĩa máy chạy; test này chỉ canh đường ghi file.

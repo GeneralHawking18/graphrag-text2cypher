@@ -119,8 +119,9 @@ def test_cau_mo_ho_co_outcome_va_giam_khao_chua_cham():
     assert rs[1].reason == "chưa chấm"
 
 
-def _chuan_bi_main(tmp_path, monkeypatch, version, splits, he, corpus=None):
-    doc = {"meta": {"version": version, "frozen_at": "2026-11-15"},
+def _chuan_bi_main(tmp_path, monkeypatch, version, splits, he, corpus=None,
+                   frozen_at="2026-11-15"):
+    doc = {"meta": {"version": version, "frozen_at": frozen_at},
            "questions": [don("S01")]}
     qf = tmp_path / "questions.yaml"
     import yaml
@@ -204,3 +205,50 @@ def test_regrade_de_v4_thieu_splits_thi_dung(tmp_path, monkeypatch, capsys):
     assert chay(run_bench.main()) == 1
     assert "splits.json" in capsys.readouterr().out
     assert not (tmp_path / "r-regrade.json").exists()
+
+
+# --- I7(a): chatbot chỉ được đo trên đề đã đóng băng --------------------------------
+
+import datetime  # noqa: E402
+
+import pytest  # noqa: E402
+
+
+@pytest.mark.parametrize("ten", ["chatbot", "graphrag"])
+@pytest.mark.parametrize("frozen", ["CHƯA ĐÓNG BĂNG", "", None, "2026-13-40", "15/11/2026"])
+def test_chatbot_tren_de_v4_chua_dong_bang_thi_dung(tmp_path, monkeypatch, capsys, ten, frozen):
+    he = GiaCoTrangThai()
+    _chuan_bi_main(tmp_path, monkeypatch, 4, {"S01": "dev"}, he, corpus=tmp_path,
+                   frozen_at=frozen)
+    monkeypatch.setattr(run_bench, "kiem_corpus", lambda root, manifest: None)
+    monkeypatch.setattr(run_bench.sys, "argv", ["run_bench.py", "--system", ten])
+    assert chay(run_bench.main()) == 1
+    assert "đóng băng" in capsys.readouterr().out
+    assert he.goi == [] and not (tmp_path / "res").exists()
+
+
+@pytest.mark.parametrize("frozen", ["2026-11-20", datetime.date(2026, 11, 20)])
+def test_chatbot_tren_de_da_dong_bang_thi_chay(tmp_path, monkeypatch, frozen):
+    monkeypatch.setattr(run_bench, "kiem_corpus", lambda root, manifest: None)
+    monkeypatch.setattr(run_bench, "corpus_sha", lambda manifest: "abc")
+    _chuan_bi_main(tmp_path, monkeypatch, 4, {"S01": "dev"}, GiaCoTrangThai(), corpus=tmp_path,
+                   frozen_at=frozen)
+    assert chay(run_bench.main()) == 0
+
+
+def test_he_doi_chung_van_chay_tren_de_chua_dong_bang(tmp_path, monkeypatch):
+    monkeypatch.setattr(run_bench, "kiem_corpus", lambda root, manifest: None)
+    monkeypatch.setattr(run_bench, "corpus_sha", lambda manifest: "abc")
+    _chuan_bi_main(tmp_path, monkeypatch, 4, {"S01": "dev"}, GiaKhongTrangThai(),
+                   corpus=tmp_path, frozen_at="CHƯA ĐÓNG BĂNG")
+    monkeypatch.setattr(run_bench.sys, "argv", ["run_bench.py", "--system", "long_context"])
+    assert chay(run_bench.main()) == 0
+
+
+def test_dry_run_mac_dinh_chatbot_van_chay_tren_de_chua_dong_bang(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(run_bench, "kiem_corpus", lambda root, manifest: None)
+    monkeypatch.setattr(run_bench, "validate_quotes", lambda qs, root: [])
+    _chuan_bi_main(tmp_path, monkeypatch, 4, {"S01": "dev"}, GiaCoTrangThai(), corpus=tmp_path,
+                   frozen_at="CHƯA ĐÓNG BĂNG")
+    monkeypatch.setattr(run_bench.sys, "argv", ["run_bench.py", "--dry-run"])
+    assert chay(run_bench.main()) == 0

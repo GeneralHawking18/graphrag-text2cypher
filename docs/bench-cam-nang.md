@@ -109,6 +109,8 @@ sinh:
 | `vector` | tìm 5 đoạn văn giống câu hỏi nhất rồi trả lời từ đó | mốc tham khảo |
 
 Chỉ `chatbot` được sửa cho tốt lên. Với ba hệ kia dùng `--split all` (đo cả đề).
+`chatbot` chỉ được thi khi đề đã đóng băng (có ngày `frozen_at`); trước đó máy từ chối (mã
+1), còn ba hệ kia vẫn thi được để soát đề.
 
 Câu nào hỏng đường truyền (lỗi mạng, hết hạn mức, máy chủ trả lỗi) hoặc trả về rỗng thì
 ghi "lỗi vận chuyển": tính là trượt, nhưng không bị coi là bịa hay đoán bừa. Bảng điểm in
