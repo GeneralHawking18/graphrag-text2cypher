@@ -154,3 +154,75 @@ def test_khong_dung_giam_khao_khi_no_judge(tmp_path, monkeypatch):
     assert chay(run_bench.main()) == 0
     d = json.loads((tmp_path / "goc-regrade.json").read_text(encoding="utf-8"))
     assert d["results"][0]["reason"] == "chưa chấm" and "judge" not in d
+
+
+# --- I2: câu hỏi đã đổi lời thì không chấm lại câu trả lời cũ -----------------------
+
+def test_chay_de_luu_nguyen_van_loi_hoi_cua_don_vi():
+    import adapters
+
+    class He:
+        name, stateful = "vector", False
+
+        async def ask(self, client, qid, question):
+            return adapters.Answer(text="MLflow", latency_ms=1)
+
+    chuoi = {"id": "H01", "group": "multi_turn", "turns": [
+        {"question": "Câu một?", "expect_any": ["MLflow"], "source": "a.md"},
+        {"question": "Câu hai?", "expect_any": ["MLflow"], "source": "a.md"}]}
+    rs = chay(run_bench.chay_de(He(), [chuoi, cau("S01", question="Hỏi gì?")], None,
+                                {"H01": "dev", "S01": "dev"}, "dev"))
+    # Lưu lời hỏi của đơn vị, không phải prompt đã nối lịch sử gửi cho hệ không trạng thái.
+    assert [r.question for r in rs] == ["Câu một?", "Câu hai?", "Hỏi gì?"]
+
+
+def test_cau_hoi_doi_loi_thi_truot_va_giu_loi_hoi_cu():
+    run = run_goc([kq("S01", "MLflow", passed=True, question="Hỏi cũ?"),
+                   kq("S02", "MLflow", question="?")])
+    doc = chay(cham_lai(run, [cau("S01", question="Hỏi mới?"), cau("S02")],
+                        {"S01": "dev", "S02": "dev"}))
+    r1, r2 = doc["results"]
+    assert r1["passed"] is False and r1["reason"] == run_bench.CAU_HOI_DOI
+    assert r1["question"] == "Hỏi cũ?"     # chấm lại lần nữa vẫn còn dấu "đã đổi"
+    assert r1["source_hit"] is None and r1["missing"] == []
+    assert r2["passed"] is True
+    doc2 = chay(cham_lai(doc, [cau("S01", question="Hỏi mới?"), cau("S02")], {}))
+    assert doc2["results"][0]["reason"] == run_bench.CAU_HOI_DOI
+
+
+def test_file_cu_khong_co_truong_question_thi_khong_coi_la_doi():
+    run = run_goc([kq("S01", "MLflow")])
+    assert "question" not in run["results"][0]
+    doc = chay(cham_lai(run, [cau("S01", question="Hỏi mới?")], {"S01": "dev"}))
+    assert doc["results"][0]["passed"] is True
+
+
+def test_doi_loi_mot_luot_lam_hong_cac_luot_sau_cua_chuoi():
+    chuoi = {"id": "H01", "group": "multi_turn", "turns": [
+        {"question": "Một?", "expect_any": ["MLflow"], "source": "a.md"},
+        {"question": "Hai mới?", "expect_any": ["MLflow"], "source": "a.md"},
+        {"question": "Ba?", "expect_any": ["MLflow"], "source": "a.md"}]}
+    run = run_goc([kq(f"H01.{i}", "MLflow", group="multi_turn", chain="H01", turn=i,
+                      question=q) for i, q in ((1, "Một?"), (2, "Hai?"), (3, "Ba?"))])
+    doc = chay(cham_lai(run, [chuoi], {"H01": "dev"}))
+    assert [r["passed"] for r in doc["results"]] == [True, False, False]
+    assert all(r["reason"].startswith(run_bench.CAU_HOI_DOI) for r in doc["results"][1:])
+
+
+def test_cli_in_rieng_so_cau_hoi_da_doi(tmp_path, monkeypatch, capsys):
+    run = run_goc([kq("S01", "MLflow", question="cũ?"), kq("S02", "MLflow", question="?")])
+    f = _chuan_bi(tmp_path, monkeypatch, run, [cau("S01", question="mới?"), cau("S02")],
+                  {"S01": "dev", "S02": "dev"})
+    monkeypatch.setattr(run_bench.sys, "argv", ["run_bench.py", "--regrade", str(f)])
+    assert chay(run_bench.main()) == 0
+    out = capsys.readouterr().out
+    assert "câu hỏi đã đổi: 1" in out and "S01" in out
+
+
+def test_cli_chatbot_holdout_cau_hoi_doi_chi_in_so_dem(tmp_path, monkeypatch, capsys):
+    run = run_goc([kq("S01", "MLflow", question="cũ?", split="holdout")], system="chatbot")
+    f = _chuan_bi(tmp_path, monkeypatch, run, [cau("S01", question="mới?")], {"S01": "holdout"})
+    monkeypatch.setattr(run_bench.sys, "argv", ["run_bench.py", "--regrade", str(f)])
+    assert chay(run_bench.main()) == 0
+    out = capsys.readouterr().out
+    assert "câu hỏi đã đổi: 1" in out and "S01" not in out

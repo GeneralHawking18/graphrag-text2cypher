@@ -179,7 +179,8 @@ trở thành mốc `holdout` cho thí nghiệm sau.
 Khi **cách chấm** đổi (thêm biến thể đáp án, giám khảo vừa hiệu chuẩn xong) thì không
 phải chạy lại hệ — câu trả lời nguyên văn đã lưu trong file. Lệnh này chấm lại từ file
 bằng đề hiện hành và ghi `<tên>-regrade.json`. (Câu hỏi và đáp án thì khác: đề đóng băng
-là bất biến; sửa chúng nghĩa là sang đề mới.)
+là bất biến; sửa chúng nghĩa là sang đề mới.) Câu nào đã đổi lời so với lúc thi thì máy
+không chấm lại câu trả lời cũ — ghi "câu hỏi đã đổi — phải hỏi lại" và đếm riêng.
 
 Hiệu chuẩn giám khảo là việc riêng: `judge.py --draft <các file kết quả>` gom câu trả lời
 thành khung nhãn → gán nhãn tay → `judge.py --calibrate`.

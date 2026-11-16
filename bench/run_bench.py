@@ -44,7 +44,7 @@ import subprocess
 import sys
 import time
 import unicodedata
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
@@ -154,6 +154,22 @@ class QuestionResult:
     source_hit: bool | None = None
     outcome: str = ""
     judge: dict | None = None
+    # Nguyên văn lời hỏi của đơn vị lúc đo (không phải prompt đã nối lịch sử). `--regrade`
+    # dùng nó để biết câu trả lời này có còn là câu trả lời cho lời hỏi hiện hành không.
+    question: str = ""
+
+
+_TRUONG_KQ = {f.name for f in fields(QuestionResult)}
+
+
+def ket_qua_tu_dict(d: dict[str, Any]) -> QuestionResult:
+    """Dựng `QuestionResult` từ một dòng của file kết quả, bỏ khoá không còn/chưa có."""
+    return QuestionResult(**{k: v for k, v in d.items() if k in _TRUONG_KQ})
+
+
+# Lý do của đơn vị mà `--regrade` thấy lời hỏi đã đổi: câu trả lời cũ trả lời một câu
+# khác, chấm theo đáp án mới là chấm sai — phải hỏi lại (chuỗi nhiều lượt: cả chuỗi).
+CAU_HOI_DOI = "câu hỏi đã đổi — phải hỏi lại"
 
 
 def ket_cuc_mo_ho(answer: str) -> str:
@@ -464,7 +480,7 @@ def chieu_split(run: dict[str, Any], split: str) -> dict[str, Any]:
     rs = [r for r in run["results"] if r.get("split") == split]
     calibrated = (run.get("judge") or {}).get("calibrated", False)
     return {**run, "split": split, "results": rs,
-            "summary": summarize([QuestionResult(**r) for r in rs], judge_calibrated=calibrated)}
+            "summary": summarize([ket_qua_tu_dict(r) for r in rs], judge_calibrated=calibrated)}
 
 
 def trung_binh(runs: list[dict[str, Any]]) -> dict[str, Any]:
@@ -1046,7 +1062,7 @@ async def chay_de(system, questions: list[dict[str, Any]], client,
             ans.debug.get("cypher", ""), ans.sources, c["grounded"],
             split=tap, chain=chain, turn=u["turn"], variant_of=u["variant_of"],
             variant=u["variant"], cham=u["cham"], source_hit=c["source_hit"],
-            outcome=c["outcome"], judge=c["judge"]))
+            outcome=c["outcome"], judge=c["judge"], question=u["question"]))
         if giau_id and tap == "holdout":
             print(f"  [{i}/{n}]")
         else:
@@ -1061,18 +1077,41 @@ async def cham_lai(run: dict[str, Any], questions: list[dict[str, Any]],
     Giữ nguyên `answer`, `latency_ms`, `sources`, `cypher`, `split`, `chain`, `turn`;
     tính lại phần còn lại. Id không còn trong đề thì bị bỏ. Câu trả lời `__ERROR__` (hoặc
     rỗng) là lỗi vận chuyển: `cham_don_vi` không chấm và không gọi giám khảo.
+
+    Dòng có trường `question` khác lời hỏi hiện hành của đơn vị thì KHÔNG chấm: trượt với
+    lý do `CAU_HOI_DOI`, giữ nguyên lời hỏi cũ (chấm lại lần nữa vẫn thấy). Đổi lời một
+    lượt thì các lượt sau của cùng chuỗi cũng mang dấu đó — ngữ cảnh của chúng đã khác.
+    Dòng không có trường này (file trước I2) thì không coi là đã đổi.
     """
     if (run.get("questions_version") or 1) < 4:
         raise ValueError("File kết quả trước đề v4 không lưu nguyên văn câu trả lời "
                          "(đã bị cắt) nên không chấm lại được.")
     don_vi = {u["id"]: u for u in mo_don_vi(questions)}
+
+    def doi_loi(r: dict[str, Any]) -> bool:
+        cu = r.get("question")
+        return bool(cu) and r["id"] in don_vi and cu != don_vi[r["id"]]["question"]
+
+    # Lượt sớm nhất đã đổi lời của mỗi chuỗi.
+    gay_tu: dict[str, int] = {}
+    for r in run["results"]:
+        if r.get("chain") and doi_loi(r):
+            gay_tu[r["chain"]] = min(gay_tu.get(r["chain"], r["turn"]), r["turn"])
+
     moi: list[QuestionResult] = []
     for r in run["results"]:
         u = don_vi.get(r["id"])
         if u is None:
             continue
-        c = await cham_don_vi(u, r["answer"], r.get("sources", []), judge)
-        moi.append(QuestionResult(**{
+        if doi_loi(r) or (r.get("chain") in gay_tu and r["turn"] > gay_tu[r["chain"]]):
+            ly_do = CAU_HOI_DOI if doi_loi(r) else (
+                f"{CAU_HOI_DOI} (lượt {gay_tu[r['chain']]} của chuỗi đã đổi lời)")
+            c = {"passed": False, "reason": ly_do, "missing": [],
+                 "grounded": grounded_of(u, False, r.get("sources", [])),
+                 "source_hit": None, "outcome": "", "judge": None}
+        else:
+            c = await cham_don_vi(u, r["answer"], r.get("sources", []), judge)
+        moi.append(ket_qua_tu_dict({
             **r, **c, "group": u["group"], "cham": u["cham"],
             "variant_of": u["variant_of"], "variant": u["variant"]}))
     calibrated = da_hieu_chuan() if judge is not None else False
@@ -1131,6 +1170,14 @@ async def _chay_cham_lai(args_regrade: str, no_judge: bool) -> int:
     hien = [i for i in doi if not (giau and cu[i].get("split") == "holdout")]
     if hien:
         print("  Đổi: " + ", ".join(hien))
+    doi_loi = [r["id"] for r in moi["results"] if r["reason"].startswith(CAU_HOI_DOI)]
+    if doi_loi:
+        print(f"\n⚠️  Đơn vị có câu hỏi đã đổi: {len(doi_loi)} — câu trả lời đã lưu trả lời "
+              "lời hỏi cũ nên tính là trượt; phải chạy lại hệ cho các câu này (chuỗi nhiều "
+              "lượt: cả chuỗi).")
+        hien = [i for i in doi_loi if not (giau and cu[i].get("split") == "holdout")]
+        if hien:
+            print("  Câu hỏi đã đổi: " + ", ".join(hien))
     print(f"Đã ghi: {out}")
     return 0
 
