@@ -11,7 +11,8 @@ của một model để đọc kết quả.
 Ba con số tiêu đề (đề v4, đọc cùng nhau):
 
     Trả lời đúng       % đơn vị đạt trên các nhóm chấm chuỗi (tính theo câu, không theo nhóm)
-    Bịa                % câu out_of_scope hệ trả lời như thể có đáp án
+    Bịa                % câu out_of_scope hệ trả lời như thể có đáp án (lỗi vận chuyển không
+                       tính; gate phán qua `khong_bia` = 100 − Bịa)
     Đúng có nguồn      % đơn vị vừa đúng vừa dẫn đúng nguồn
 
 Cột riêng: `explain` (giám khảo LLM, nhãn "tham khảo" tới khi hiệu chuẩn xong),
@@ -129,14 +130,17 @@ GROUPS = [
 
 # Các chỉ số mà gate xét. `answer_recall` là số tổng, nằm ở tầng khác trong JSON nên
 # `metric_pct` phải phân biệt — xem hàm đó.
-METRIC_KEYS = ["answer_recall", "grounded_recall", "overall_recall"] + [k for k, _ in GROUPS]
+METRIC_KEYS = (["answer_recall", "grounded_recall", "overall_recall", "khong_bia"]
+               + [k for k, _ in GROUPS])
 
-# Ba con số tiêu đề, đều theo chiều "tăng là tốt": trả lời đúng, từ chối câu ngoài
-# phạm vi (nghịch của bịa), đúng có nguồn.
-HEADLINE_KEYS = ["overall_recall", "abstention", "grounded_recall"]
+# Ba con số tiêu đề (spec §7), đều theo chiều "tăng là tốt": trả lời đúng, KHÔNG BỊA
+# (= 100 − tỉ lệ bịa; lỗi vận chuyển không phải bịa nên không làm nó giảm), đúng có
+# nguồn. `abstention` (tỉ lệ đạt nhóm out_of_scope) chỉ còn là chỉ số nhóm: nó tính lỗi
+# vận chuyển là trượt, nên trước C1 bù đúng 100 với tỉ lệ bịa, sau C1 thì không.
+HEADLINE_KEYS = ["overall_recall", "khong_bia", "grounded_recall"]
 
 # Khoá nằm ở tầng trên của summary (số thực, không phải dict {"pass","total","pct"}).
-_TOP_LEVEL_KEYS = ("answer_recall", "grounded_recall", "overall_recall")
+_TOP_LEVEL_KEYS = ("answer_recall", "grounded_recall", "overall_recall", "khong_bia")
 
 
 def norm(s: str) -> str:
@@ -382,6 +386,10 @@ def summarize(results: list[QuestionResult], judge_calibrated: bool = False) -> 
         "hallucination_rate": pct(sum(1 for r in nhom("out_of_scope")
                                       if not r.passed and r.reason != LOI_VAN_CHUYEN), x_n),
         "loi_van_chuyen": sum(1 for r in results if r.reason == LOI_VAN_CHUYEN),
+        # Tiêu đề Bịa theo chiều "tăng là tốt"; mẫu số 0 thì 0.0 như các khoá tầng trên.
+        "khong_bia": (round(100.0 - pct(sum(1 for r in nhom("out_of_scope")
+                                            if not r.passed and r.reason != LOI_VAN_CHUYEN),
+                                        x_n), 1) if x_n else 0.0),
         "latency_ms": {"p50": lat[len(lat) // 2], "p95": lat[int(len(lat) * 0.95) - 1], "max": lat[-1]},
         "grounded_recall": pct(sum(1 for r in tieu_de_co_nguon if r.grounded), len(tieu_de_co_nguon)),
         "grounded": grounded_groups,
@@ -470,9 +478,32 @@ def print_table(summary: dict[str, Any]) -> None:
     print(f"\nĐộ trễ: p50 {lat['p50']}ms · p95 {lat['p95']}ms · max {lat['max']}ms")
 
 
+def _khong_bia_suy_ra(run: dict[str, Any]) -> float | None:
+    """`khong_bia` của một lượt v4 thiếu khoá này, tính từ `hallucination_rate`.
+
+    Chỉ cho đề v4 — đề cũ không có tiêu đề này, thêm vào là đổi phán quyết gate cũ."""
+    s = run["summary"]
+    if (run.get("questions_version") or 1) < 4 or "hallucination_rate" not in s:
+        return None
+    if not (s.get("abstention") or {}).get("total"):
+        return 0.0
+    return round(100.0 - float(s["hallucination_rate"]), 1)
+
+
+def co_chi_so(run: dict[str, Any], key: str) -> bool:
+    """Lượt có chỉ số này không (kể cả `khong_bia` suy ra được ở đề v4)."""
+    if key in run["summary"]:
+        return True
+    return key == "khong_bia" and _khong_bia_suy_ra(run) is not None
+
+
 def metric_pct(run: dict[str, Any], key: str) -> float:
     """Lấy giá trị phần trăm của một chỉ số, bất kể nó nằm ở tầng nào trong JSON."""
     s = run["summary"]
+    if key == "khong_bia" and key not in s:
+        v = _khong_bia_suy_ra(run)
+        if v is not None:
+            return v
     return float(s[key] if key in _TOP_LEVEL_KEYS else s[key]["pct"])
 
 
@@ -558,7 +589,7 @@ def trung_binh(runs: list[dict[str, Any]]) -> dict[str, Any]:
     for key in METRIC_KEYS:
         # Chỉ số vắng ở một lượt nào đó thì không có trung bình — bỏ hẳn, không để giá trị
         # của runs[0] đứng tên cả nhóm. `explain` qua hai thước giám khảo cũng vậy.
-        if not all(key in r["summary"] for r in runs) or \
+        if not all(co_chi_so(r, key) for r in runs) or \
                 (key == "explain" and not cung_giam_khao(runs)):
             summary.pop(key, None)
             continue
@@ -581,7 +612,7 @@ def diff(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
     Tách khỏi phần in để `--compare` và `--gate` dùng chung một phép tính — hai chỗ
     tính riêng thì sớm muộn cũng lệch nhau.
     """
-    keys = [k for k in METRIC_KEYS if k in a["summary"] and k in b["summary"]]
+    keys = [k for k in METRIC_KEYS if co_chi_so(a, k) and co_chi_so(b, k)]
     # Điểm giải thích do giám khảo LLM chấm: đổi phiên bản giám khảo là đổi thước đo
     # (spec §6.4). Một bên vắng `judge` cũng tính là khác, trừ khi cả hai cùng vắng.
     khac_judge = not cung_giam_khao([a, b])
@@ -651,9 +682,9 @@ def _nhan(d: dict[str, Any], key: str, label: str) -> str:
     return label
 
 
-# Ba con số tiêu đề của đề v4 ở đầu bảng so sánh. "Bịa" được so qua chiều nghịch của nó
-# (tỉ lệ từ chối đúng câu ngoài phạm vi) — đúng khoá gate phán.
-DONG_TIEU_DE = [("overall_recall", "TRẢ LỜI ĐÚNG"), ("abstention", "TỪ CHỐI ĐÚNG"),
+# Ba con số tiêu đề của đề v4 ở đầu bảng so sánh. "Bịa" được so qua chiều "tăng là tốt"
+# của nó (KHÔNG BỊA = 100 − tỉ lệ bịa) — đúng khoá gate phán.
+DONG_TIEU_DE = [("overall_recall", "TRẢ LỜI ĐÚNG"), ("khong_bia", "KHÔNG BỊA"),
                 ("grounded_recall", "ĐÚNG CÓ NGUỒN")]
 
 
@@ -703,7 +734,7 @@ def noise_band(runs: list[dict[str, Any]]) -> dict[str, float]:
     chạy — cùng nguyên tắc với `diff()` — để đo nhiễu trên các file kết quả v1 cũ
     (chưa có `cross_doc`/`trap`) không vỡ vì thiếu khoá.
     """
-    keys = [k for k in METRIC_KEYS if all(k in r["summary"] for r in runs)
+    keys = [k for k in METRIC_KEYS if all(co_chi_so(r, k) for r in runs)
             and not (k == "explain" and not cung_giam_khao(runs))]
     return {
         key: round(max(metric_pct(r, key) for r in runs)
@@ -790,7 +821,8 @@ def print_gate(d: dict[str, Any], band: dict[str, float], dung_nguong_tam: bool,
     print("─" * 66)
     cac_dong = [*GROUPS, ("answer_recall", "ANSWER RECALL"), ("grounded_recall", "CÓ NGUỒN")]
     if keys is not None:
-        cac_dong.insert(len(GROUPS), ("overall_recall", "ĐÚNG TỔNG"))
+        cac_dong[len(GROUPS):len(GROUPS)] = [("overall_recall", "ĐÚNG TỔNG"),
+                                             ("khong_bia", "KHÔNG BỊA")]
     for key, label in cac_dong:
         if key not in d["metrics"] or key in d.get("rong", []):
             continue
@@ -1097,9 +1129,9 @@ def compare_systems(paths: list[Path], runs: list[dict[str, Any]] | None = None)
     print("─" * len(header))
     if version >= 4:
         # Ba con số tiêu đề trước, bảng nhóm chỉ để tìm CHỖ đổi.
-        for key, label in [("overall_recall", "ĐÚNG TỔNG"), ("abstention", "TỪ CHỐI ĐÚNG"),
+        for key, label in [("overall_recall", "ĐÚNG TỔNG"), ("khong_bia", "KHÔNG BỊA"),
                            ("grounded_recall", "ĐÚNG CÓ NGUỒN")]:
-            if all(key in r["summary"] for r in runs):
+            if all(co_chi_so(r, key) for r in runs):
                 print(f"{label:<22}" + "".join(f"{metric_pct(r, key):>15.1f}%" for r in runs))
         print("─" * len(header))
     bo_explain = not cung_giam_khao(runs)
@@ -1506,7 +1538,7 @@ async def main() -> int:
         # Hai tiêu đề tầng trên (Trả lời đúng, Đúng có nguồn) là con số gate v4 phán và
         # quyết định có phải dùng hai lượt mỗi phía hay không (spec §9) — phải in ra.
         for key, label in [("answer_recall", "ANSWER RECALL"),
-                           ("overall_recall", "TRẢ LỜI ĐÚNG"),
+                           ("overall_recall", "TRẢ LỜI ĐÚNG"), ("khong_bia", "KHÔNG BỊA"),
                            ("grounded_recall", "ĐÚNG CÓ NGUỒN"), *GROUPS]:
             if key not in band:
                 continue

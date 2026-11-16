@@ -130,8 +130,10 @@ def test_gate_v4_fail_khi_tieu_de_tut():
 
 
 def test_gate_v4_pass_khi_tieu_de_tang():
-    d = diff(run(abstention=60.0), run(abstention=80.0))
-    assert verdict(d, _band(), khoa_phan_quyet(4)) == "PASS"
+    # R18: tiêu đề Bịa là `khong_bia` (= 100 − hallucination_rate), không phải `abstention`.
+    a, b = run(abstention=60.0), run(abstention=80.0)
+    a["summary"]["hallucination_rate"], b["summary"]["hallucination_rate"] = 40.0, 20.0
+    assert verdict(diff(a, b), _band(), khoa_phan_quyet(4)) == "PASS"
 
 
 def test_gate_de_cu_van_xet_moi_chi_so(capsys):
@@ -340,12 +342,12 @@ def test_compare_systems_v4_in_ba_dong_tieu_de(tmp_path, capsys):
     p2 = tmp_path / "b.json"
     for p, ov in ((p1, 50.0), (p2, 60.0)):
         d = run(overall=ov)
-        d["summary"]["hallucination_rate"] = 0.0
+        d["summary"]["hallucination_rate"] = 25.0
         p.write_text(json.dumps(d), encoding="utf-8")
     run_bench.compare_systems([p1, p2])
     out = capsys.readouterr().out
     head, _, _ = out.partition("Một bước")
-    assert "60.0%" in head and "40.0%" in head and "80.0%" in head
+    assert "60.0%" in head and "40.0%" in head and "75.0%" in head   # KHÔNG BỊA = 100 − 25
 
 
 # --- I9(ii)(iii): Giải thích chưa hiệu chuẩn là "tham khảo"; --compare v4 in ba tiêu đề
@@ -382,14 +384,16 @@ def test_gate_explain_mot_ben_chua_hieu_chuan_van_la_tham_khao(capsys):
 
 
 def test_compare_v4_in_ba_tieu_de_khong_chot_answer_recall(capsys):
-    print_diff(diff(run(overall=50.0, abstention=80.0, grounded=40.0),
-                    run(overall=46.0, abstention=90.0, grounded=41.0)))
+    a = run(overall=50.0, abstention=80.0, grounded=40.0)
+    b = run(overall=46.0, abstention=90.0, grounded=41.0)
+    a["summary"]["hallucination_rate"], b["summary"]["hallucination_rate"] = 20.0, 10.0
+    print_diff(diff(a, b))
     out = capsys.readouterr().out
     assert "ANSWER RECALL" not in out
     dong = [d for d in out.splitlines() if d.strip()]
     i = next(k for k, d in enumerate(dong) if d.startswith("TRẢ LỜI ĐÚNG"))
     assert "-4.0" in dong[i]
-    assert dong[i + 1].startswith("TỪ CHỐI ĐÚNG") and "+10.0" in dong[i + 1]
+    assert dong[i + 1].startswith("KHÔNG BỊA") and "+10.0" in dong[i + 1]
     assert dong[i + 2].startswith("ĐÚNG CÓ NGUỒN") and "+1.0" in dong[i + 2]
 
 

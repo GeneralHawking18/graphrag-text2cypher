@@ -75,7 +75,9 @@ chèn ID thí nghiệm vào tên file; `--baseline FILE` ghi mốc dùng để s
 hoặc rỗng không phải bài làm: đơn vị đó trượt với lý do "lỗi vận chuyển", nhưng **không**
 bị chấm theo nội dung — không tính là bịa, không là đoán bừa, ra khỏi bảng 2×2, không gọi
 giám khảo, và bị loại khỏi phép thử dấu của `--confirm`. Bảng tổng in số đơn vị lỗi
-(`loi_van_chuyen` trong `summary`); lượt mốc có lỗi trên đơn vị tiêu đề thì nên chạy lại.
+(`loi_van_chuyen` trong `summary`). **Luật vận hành: lượt mốc có lỗi vận chuyển trên đơn
+vị tiêu đề hoặc câu `out_of_scope` thì chạy lại lượt đó — không dùng làm mốc, không dùng
+làm đầu vào `--noise-band`.**
 Từ 20% số đơn vị trở lên là lỗi vận chuyển thì runner in **"KHÔNG GHI KẾT QUẢ"**, không ghi
 file và thoát **mã 2** — hỏng hạ tầng, không phải điểm số.
 
@@ -98,8 +100,7 @@ uv run --project services/chat-service python bench/run_bench.py --compare bench
 ```
 
 (A và B cùng tập; lượt `all` mà so với lượt `dev` thì thêm `--split dev`.) Trên đề v4
-bảng mở đầu bằng ba con số tiêu đề (Trả lời đúng, Từ chối đúng — chiều nghịch của Bịa, Đúng
-có nguồn) và không còn dòng chốt ANSWER RECALL; đề cũ giữ bảng cũ.
+bảng mở đầu bằng ba con số tiêu đề (Trả lời đúng, Không bịa = 100 − Bịa, Đúng có nguồn) và không còn dòng chốt ANSWER RECALL; đề cũ giữ bảng cũ.
 
 Hai lượt chỉ so được khi cùng phiên bản đề, cùng `split`, cùng sha corpus, và cùng
 **thước chấm**: mỗi file ghi `de_sha` (băm lời hỏi + trường chấm của đề active, không gồm
@@ -124,8 +125,11 @@ phải lỗi của thước.
 này. Khoá `answer_recall` cũ vẫn được ghi vào JSON cho công cụ cũ nhưng không còn là tiêu
 đề. Con số cụ thể của đề v4: xem [EXP-009](../docs/experiments/EXP-009-moc-de-v4.md).
 
-**Gate chỉ phán theo ba số này.** Thay đổi theo từng nhóm chỉ là cảnh báo, vì mỗi nhóm trên
-`dev` chỉ còn vài câu.
+**Gate chỉ phán theo ba số này.** Bịa được phán qua chiều "tăng là tốt" của nó — khoá
+`khong_bia` = 100 − Bịa (dòng "KHÔNG BỊA"); lỗi vận chuyển không phải bịa nên không làm nó
+giảm. Tỉ lệ đạt nhóm "Ngoài phạm vi" (`abstention`, vẫn tính lỗi vận chuyển là trượt) chỉ còn
+là chỉ số nhóm. Thay đổi theo từng nhóm chỉ là cảnh báo, vì mỗi nhóm trên `dev` chỉ còn vài
+câu.
 
 ## Bảng chẩn đoán 2×2
 

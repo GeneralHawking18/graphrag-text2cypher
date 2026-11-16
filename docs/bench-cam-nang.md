@@ -49,7 +49,7 @@ dẫn đúng file đáp án lấy từ đâu (đủ file đề khai, không th�
 | Số | Là gì |
 |---|---|
 | **Trả lời đúng** | % đơn vị đạt, tính theo câu (không theo nhóm), trên các nhóm chấm bằng chuỗi |
-| **Bịa** | % câu `out_of_scope` mà hệ trả lời như thể có đáp án — càng thấp càng tốt |
+| **Bịa** | % câu `out_of_scope` mà hệ trả lời như thể có đáp án — càng thấp càng tốt (câu lỗi đường truyền không tính là bịa; trọng tài so dòng "KHÔNG BỊA" = 100 − Bịa) |
 | **Đúng có nguồn** | % đơn vị vừa đúng vừa dẫn đúng nguồn |
 
 `robustness` và `explain` không nằm trong ba số này (`robustness` trùng câu gốc; `explain`

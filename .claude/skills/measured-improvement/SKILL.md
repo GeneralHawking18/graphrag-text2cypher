@@ -91,8 +91,9 @@ Mọi thí nghiệm đo trên `dev`. Được đọc từng câu trượt của 
 
 Lượt đo thoát **mã 2** với "KHÔNG GHI KẾT QUẢ" khi từ 20% số đơn vị trở lên là lỗi vận chuyển
 (hệ chưa chạy, sai cổng, hết hạn mức): không có file, không có số đo — sửa hạ tầng rồi đo lại,
-đừng ghi gì vào sổ. Bảng tổng in số đơn vị lỗi vận chuyển; lượt mốc có lỗi trên đơn vị tiêu
-đề thì chạy lại.
+đừng ghi gì vào sổ. Bảng tổng in số đơn vị lỗi vận chuyển. **Lượt mốc có lỗi vận chuyển trên
+đơn vị tiêu đề hoặc câu `out_of_scope` thì chạy lại lượt đó — không dùng làm mốc, không dùng
+làm đầu vào `--noise-band`.**
 
 ### 6. Chạy gate
 
@@ -104,7 +105,8 @@ uv run --project services/chat-service python bench/run_bench.py \
 Mỗi phía là một hoặc nhiều file cách nhau bằng dấu phẩy (nhiều file thì lấy trung bình):
 `--gate t1.json,t2.json s1.json,s2.json`. **Nếu biên nhiễu "Trả lời đúng" trên `dev` > 5
 thì mỗi phía của gate phải là hai lượt lấy trung bình.** Gate chỉ phán theo **ba con số
-tiêu đề** (Trả lời đúng, Bịa, Đúng có nguồn); thay đổi theo nhóm và cột "Giải thích" chỉ là
+tiêu đề** (Trả lời đúng, Bịa — in là "KHÔNG BỊA" = 100 − Bịa, không tính lỗi vận chuyển —
+và Đúng có nguồn); thay đổi theo nhóm (kể cả "Ngoài phạm vi") và cột "Giải thích" chỉ là
 cảnh báo. Cột "Giải thích" mang nhãn "tham khảo" cho tới khi giám khảo qua hiệu chuẩn
 (mọi item đã gán nhãn, khớp nhãn ≥ 0,90 và người dùng duyệt; xem `bench/README.md`).
 
