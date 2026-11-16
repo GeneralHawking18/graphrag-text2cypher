@@ -99,3 +99,42 @@ def test_thread_mac_dinh_dung_thoi_gian_thuc_khong_phai_uptime():
     _, guii = _ask({}, qid="S07")
     hau_to = int(guii[0]["thread_id"].rsplit("-", 1)[1])
     assert truoc <= hau_to <= int(time.time())
+
+
+# --- M11: lọc khoá API khỏi chuỗi lỗi được lưu và in ---------------------------------
+
+def test_che_bi_mat():
+    from adapters import che_bi_mat
+    s = ("Client error for url 'https://x/v1beta/models/m:generate?key=AIzaSyA1234567890abcdefghijklmnopqrstu&alt=sse'"
+         " api_key=sk-123 KEY=abc")
+    out = che_bi_mat(s)
+    for lo in ("AIzaSyA1234567890abcdefghijklmnopqrstu", "sk-123", "=abc"):
+        assert lo not in out
+    assert "key=***" in out and "alt=sse" in out
+
+
+def test_loi_cua_adapter_khong_mang_khoa():
+    import adapters
+
+    class Hong:
+        async def ainvoke(self, prompt):
+            raise RuntimeError("403 for url https://g/x?key=AIzaSyBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB")
+
+    he = object.__new__(adapters.NoRetrievalAdapter)
+    he._llm = Hong()
+    a = asyncio.run(he.ask(None, "S01", "q"))
+    assert a.text.startswith("__ERROR__ RuntimeError") and "AIzaSyB" not in a.text
+
+    def handler(req):
+        return httpx.Response(200, text='data: {"type": "error", "message": "bad key=SECRET1"}\n\n')
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+            return await ChatServiceAdapter("http://x/api/kg/chat").ask(c, "S01", "Q?")
+    assert "SECRET1" not in asyncio.run(run()).text
+
+
+def test_canh_bao_giam_khao_khong_mang_khoa(capsys):
+    import judge
+    judge._canh_bao("E01: lời gọi lỗi: url?key=AIzaSyCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC")
+    assert "AIzaSyC" not in capsys.readouterr().err

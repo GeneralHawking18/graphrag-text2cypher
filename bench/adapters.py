@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -29,6 +30,15 @@ from typing import Any, Awaitable, Callable, Protocol
 import httpx
 
 TIMEOUT = 120.0
+
+
+def che_bi_mat(s: str) -> str:
+    """Che khoá API trong chuỗi lỗi trước khi lưu vào file kết quả (được commit) hay in.
+
+    SDK có thể chèn URL kèm `?key=…` vào thông báo lỗi; khoá Google có dạng `AIza…`.
+    """
+    s = re.sub(r"(?i)(\b[\w-]*key=)[^&\s'\"]+", r"\1***", s)
+    return re.sub(r"AIza[0-9A-Za-z_\-]{20,}", "AIza***", s)
 
 
 @dataclass
@@ -150,13 +160,13 @@ class ChatServiceAdapter:
                         # Lỗi giữa dòng: câu trả lời là LỖI, không phải "token dở + lỗi"
                         # — nối vào sau token thì chuỗi không bắt đầu bằng __ERROR__,
                         # lọt qua mọi chỗ nhận diện lỗi và bị chấm như bài làm.
-                        loi = f"__ERROR__ {ev.get('message', '')}"
+                        loi = f"__ERROR__ {che_bi_mat(str(ev.get('message', '')))}"
                         break
                     elif kind == "done":
                         break
             text = loi if loi is not None else "".join(parts)
         except Exception as e:  # noqa: BLE001 — một câu hỏng không được làm hỏng cả lượt
-            text = f"__ERROR__ {type(e).__name__}: {e}"
+            text = f"__ERROR__ {type(e).__name__}: {che_bi_mat(str(e))}"
         debug: dict[str, Any] = {"cypher": cypher}
         if text.startswith("__ERROR__") and parts:
             debug["partial"] = "".join(parts)
@@ -199,7 +209,7 @@ class NoRetrievalAdapter:
             r = await ainvoke_retry(self._llm, prompt)
             text = content_text(r.content)
         except Exception as e:  # noqa: BLE001
-            text = f"__ERROR__ {type(e).__name__}: {e}"
+            text = f"__ERROR__ {type(e).__name__}: {che_bi_mat(str(e))}"
         return Answer(text, int((time.perf_counter() - t0) * 1000))
 
 
@@ -313,7 +323,7 @@ class LongContextAdapter:
             r = await ainvoke_retry(self._llm, build_prompt(self._context, question))
             text = content_text(r.content)
         except Exception as e:  # noqa: BLE001
-            text = f"__ERROR__ {type(e).__name__}: {e}"
+            text = f"__ERROR__ {type(e).__name__}: {che_bi_mat(str(e))}"
         return Answer(text, int((time.perf_counter() - t0) * 1000))
 
 
@@ -468,7 +478,7 @@ class VectorRagAdapter:
             r = await ainvoke_retry(self._llm, build_rag_prompt(chon, question))
             text = content_text(r.content)
         except Exception as e:  # noqa: BLE001
-            return Answer(f"__ERROR__ {type(e).__name__}: {e}",
+            return Answer(f"__ERROR__ {type(e).__name__}: {che_bi_mat(str(e))}",
                           int((time.perf_counter() - t0) * 1000))
         # dict.fromkeys: khử trùng lặp mà giữ thứ tự độ giống
         sources = list(dict.fromkeys(rel for rel, _ in chon))

@@ -29,7 +29,7 @@ from typing import Any
 
 import yaml
 
-from adapters import ainvoke_retry, content_text
+from adapters import ainvoke_retry, che_bi_mat, content_text
 from units import la_he_duoc_toi_uu, mo_don_vi
 
 JUDGE_MODEL = "google_genai:gemini-3.5-flash-lite"
@@ -129,7 +129,7 @@ CANH_BAO_GIAU = "một đơn vị giám khảo chưa chấm được"
 
 
 def _canh_bao(msg: str) -> None:
-    print(f"[giám khảo] {msg}", file=sys.stderr)
+    print(f"[giám khảo] {che_bi_mat(msg)}", file=sys.stderr)
 
 
 def ly_do_truot(phan_quyet: dict) -> str:
