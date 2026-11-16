@@ -175,7 +175,7 @@ dấu) và kết luận:
 | CHƯA ĐỦ BẰNG CHỨNG | nghiêng về tốt nhưng chưa đủ chắc — vẫn giữ được, sổ ghi "chưa xác nhận" | 1 |
 | KHÔNG XÁC NHẬN | không hơn — nghi khớp đề, không được ghi là cải tiến | 2 |
 
-(Mã 3: dùng sai, ví dụ hai lượt khác phiên bản đề.) Ghi kết cục vào sổ; lượt `holdout` mới
+(Mã 3: dùng sai — file vắng/hỏng, hai lượt khác phiên bản đề, hay không còn câu nào để so.) Ghi kết cục vào sổ; lượt `holdout` mới
 trở thành mốc `holdout` cho thí nghiệm sau.
 
 ### 9. `--regrade lượt.json` — chấm lại, không thi lại

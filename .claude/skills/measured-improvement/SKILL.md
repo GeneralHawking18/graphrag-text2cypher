@@ -134,7 +134,8 @@ uv run --project services/chat-service python bench/run_bench.py \
 | CHƯA ĐỦ BẰNG CHỨNG | 1 | được giữ vì `dev` PASS; sổ ghi "chưa xác nhận" |
 | KHÔNG XÁC NHẬN | 2 | nghi khớp đề → không ghi là cải tiến, không giữ |
 
-(Exit 3 là lỗi sử dụng, ví dụ hai lượt khác phiên bản đề hay corpus — sửa lệnh, không đo lại.)
+(Exit 3 là lỗi sử dụng — file vắng/hỏng/thiếu khoá, hai lượt khác phiên bản đề, corpus hay
+thước chấm, hoặc không còn đơn vị tiêu đề nào để so (n = 0) — sửa lệnh, không đo lại.)
 
 **Ghi kết cục vào sổ** (bước 8). **KHÔNG mở file kết quả `holdout` để đọc câu trượt** — runner
 chỉ in bảng tổng cho `holdout` của `chatbot` là có chủ đích; đọc từng câu rồi sửa hệ theo đó

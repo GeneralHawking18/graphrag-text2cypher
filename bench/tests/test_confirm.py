@@ -130,3 +130,53 @@ def test_cli_khong_in_id(tmp_path, monkeypatch, capsys):
                  _file(tmp_path, "b.json", _doc(s))) == 0
     out = capsys.readouterr().out
     assert "T000" not in out and "T0" not in out
+
+
+# --- I8: mọi lỗi sử dụng của --confirm là mã 3, không traceback ----------------------
+
+def test_cli_file_vang_la_ma_3(tmp_path, monkeypatch, capsys):
+    t, _ = _cap(9, 3)
+    assert _chay(monkeypatch, _file(tmp_path, "a.json", _doc(t)),
+                 str(tmp_path / "khong-co.json")) == 3
+    assert "khong-co.json" in capsys.readouterr().out
+
+
+def test_cli_file_hong_la_ma_3(tmp_path, monkeypatch):
+    t, _ = _cap(9, 3)
+    hong = tmp_path / "hong.json"
+    hong.write_text("{không phải json", encoding="utf-8")
+    assert _chay(monkeypatch, _file(tmp_path, "a.json", _doc(t)), str(hong)) == 3
+
+
+def test_cli_file_thieu_khoa_results_la_ma_3(tmp_path, monkeypatch):
+    t, s = _cap(9, 3)
+    d = _doc(s)
+    d.pop("results")
+    assert _chay(monkeypatch, _file(tmp_path, "a.json", _doc(t)),
+                 _file(tmp_path, "b.json", d)) == 3
+
+
+def test_cli_dong_thieu_id_la_ma_3(tmp_path, monkeypatch):
+    t, s = _cap(9, 3)
+    d = _doc(s)
+    d["results"][0].pop("id")
+    assert _chay(monkeypatch, _file(tmp_path, "a.json", _doc(t)),
+                 _file(tmp_path, "b.json", d)) == 3
+
+
+def test_cli_dong_ket_qua_sai_kieu_la_ma_3(tmp_path, monkeypatch):
+    t, s = _cap(9, 3)
+    d = _doc(s)
+    d["results"] = [3, 4]
+    assert _chay(monkeypatch, _file(tmp_path, "a.json", _doc(t)),
+                 _file(tmp_path, "b.json", d)) == 3
+
+
+def test_n_bang_0_la_ma_3(tmp_path, monkeypatch, capsys):
+    rb = [{"id": "R1", "group": "robustness", "passed": True, "cham": "chuoi",
+           "split": "holdout", "reason": "", "latency_ms": 1}]
+    assert _chay(monkeypatch, _file(tmp_path, "a.json", _doc({"results": rb})),
+                 _file(tmp_path, "b.json", _doc({"results": rb}))) == 3
+    assert "0" in capsys.readouterr().out
+    with pytest.raises(ValueError):
+        xac_nhan({"results": rb}, {"results": rb})

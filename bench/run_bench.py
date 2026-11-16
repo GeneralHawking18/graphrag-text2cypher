@@ -1350,6 +1350,11 @@ async def main() -> int:
         except ValueError as e:
             print(e)
             return MA_LOI_SU_DUNG
+        except (OSError, KeyError, TypeError) as e:
+            # File vắng / hỏng / thiếu khoá là lỗi sử dụng (mã 3), không phải traceback mã 1
+            # — mã 1 là CHƯA ĐỦ BẰNG CHỨNG, một kết cục hợp lệ mà agent sẽ làm theo.
+            print(f"Không đọc được file kết quả cho --confirm: {type(e).__name__}: {e}")
+            return MA_LOI_SU_DUNG
         in_xac_nhan(Path(args.confirm[0]).name, Path(args.confirm[1]).name, kq)
         return MA_THOAT[kq["ket_cuc"]]
     if args.compare:

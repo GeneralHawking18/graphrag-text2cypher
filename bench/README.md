@@ -185,7 +185,10 @@ Phép thử dấu ghép cặp: đếm số đơn vị lật trượt→đậu (b
 | CHƯA ĐỦ BẰNG CHỨNG | b > c nhưng p > 0,10 | 1 | giữ được nếu `dev` PASS; sổ ghi "chưa xác nhận" |
 | KHÔNG XÁC NHẬN | b ≤ c | 2 | nghi khớp đề — không ghi là cải tiến |
 
-Mã 3 là lỗi sử dụng (ví dụ hai lượt khác sha corpus hay phiên bản đề). Ghi kết cục vào sổ.
+Mã 3 là lỗi sử dụng — không phải kết cục: file vắng, hỏng hay thiếu khoá; một lượt không
+phải `holdout` của đề v4; hai lượt khác sha corpus, phiên bản đề hay thước chấm; lệch tập
+đơn vị; hoặc không còn đơn vị tiêu đề nào để so (n = 0). Cặp có một phía là lỗi vận chuyển
+bị loại khỏi phép thử (in số cặp bị loại). Ghi kết cục vào sổ.
 Lượt `holdout` của hệ vừa được giữ trở thành **mốc `holdout`** cho thí nghiệm sau.
 
 **Luật bão hoà:** khi `chatbot` đạt ≥ 95% của trần (`long_context`) trên `holdout`, thước

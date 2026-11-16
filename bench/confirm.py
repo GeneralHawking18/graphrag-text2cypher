@@ -47,7 +47,8 @@ def xac_nhan(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
     cho mọi lượt về sau.
 
     Raises:
-        ValueError: hai lượt không có cùng tập id đơn vị tiêu đề.
+        ValueError: hai lượt không có cùng tập id đơn vị tiêu đề, hoặc không còn đơn vị
+            tiêu đề nào để so (n = 0) — "không xác nhận" trên mẫu rỗng là vô nghĩa.
     """
     rt, rs = _tieu_de(before), _tieu_de(after)
     if rt.keys() != rs.keys():
@@ -58,6 +59,9 @@ def xac_nhan(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
            if not ket_qua_loi_van_chuyen(rt[k]) and not ket_qua_loi_van_chuyen(rs[k])]
     truoc = {k: bool(rt[k]["passed"]) for k in giu}
     sau = {k: bool(rs[k]["passed"]) for k in giu}
+    if not truoc:
+        raise ValueError(f"không còn đơn vị tiêu đề nào để so (n = 0; {len(rt) - len(giu)} cặp "
+                         "bị loại vì lỗi vận chuyển) — kiểm lại hai file kết quả.")
     b = sum(1 for k in truoc if not truoc[k] and sau[k])
     c = sum(1 for k in truoc if truoc[k] and not sau[k])
     p = p_mot_phia(b, c)
