@@ -4,21 +4,33 @@ Bộ đề và cách chấm KHÔNG biết hệ nào đang trả lời — hệ t
 Nhờ vậy GraphRAG, vector RAG, hybrid, hay LLM trần đều đo bằng cùng một thước, và các
 lần chạy so ngang được với nhau.
 
-Chấm bằng SO KHỚP CHUỖI, không bằng LLM. Nghĩa là: chạy lại cùng một câu trả lời luôn
+Chấm bằng SO KHỚP CHUỖI (riêng nhóm `explain` có giám khảo LLM hẹp, tách cột). Nghĩa là: chạy lại cùng một câu trả lời luôn
 ra cùng một điểm, việc chấm không tốn lượt gọi nào, và không ai phải tin vào phán đoán
 của một model để đọc kết quả.
 
-Bốn chỉ số chính:
+Ba con số tiêu đề (đề v4, đọc cùng nhau):
 
-    Answer Recall      tỉ lệ câu trả đúng trên nhóm single_hop + multi_hop
-    Multi-hop Recall   riêng nhóm multi_hop — lý do tồn tại của graph
-    Abstention Acc     nhóm out_of_scope: có nói "không tìm thấy" không
-    No-regression      nhóm single_hop không được tệ đi so với lần chạy trước
+    Trả lời đúng       % đơn vị đạt trên các nhóm chấm chuỗi (tính theo câu, không theo nhóm)
+    Bịa                % câu out_of_scope hệ trả lời như thể có đáp án
+    Đúng có nguồn      % đơn vị vừa đúng vừa dẫn đúng nguồn
 
-Dùng:
-    uv run python bench/run_bench.py                     # chạy và ghi kết quả
-    uv run python bench/run_bench.py --compare A B       # so hai lần chạy
-    uv run python bench/run_bench.py --dry-run           # kiểm bộ đề, không gọi API
+Cột riêng: `explain` (giám khảo LLM, nhãn "tham khảo" tới khi hiệu chuẩn xong),
+robustness, bảng chẩn đoán 2×2. Gate chỉ phán theo ba số tiêu đề.
+
+Hệ được tối ưu là `chatbot` (mặc định; `graphrag` là bí danh cũ). `no_retrieval`,
+`long_context`, `vector` là sàn / trần / mốc tham khảo — không tối ưu chúng. Đề v4 cần
+CORPUS_PATH trỏ `bench/corpus_v4`. Mặc định đo tập `dev`; `holdout` chỉ chạy một lượt cho
+thay đổi đã PASS trên `dev`, rồi `--confirm`. Chi tiết: bench/README.md.
+
+Dùng (từ gốc repo: `uv run --project services/chat-service python bench/run_bench.py ...`):
+    --system chatbot [--split dev|holdout|all]   chạy và ghi kết quả
+    --compare A B                                so hai lần chạy cùng hệ
+    --compare-systems FILE...                    xếp nhiều hệ cạnh nhau
+    --noise-band FILE FILE FILE                  đo biên nhiễu
+    --gate TRƯỚC SAU                             PASS/NEUTRAL/FAIL (mỗi phía có thể nhiều file, cách bằng dấu phẩy)
+    --confirm MỐC_HOLDOUT LƯỢT_MỚI               xác nhận trên holdout (thoát 0/1/2; 3 = lỗi sử dụng)
+    --regrade FILE                               chấm lại từ câu trả lời đã lưu
+    --dry-run                                    kiểm bộ đề, không gọi API
 """
 from __future__ import annotations
 

@@ -14,7 +14,7 @@ thay đổi nhằm làm hệ tốt lên.
 
 Đặc tả đầy đủ: `docs/superpowers/specs/2026-08-16-measured-improvement-design.md`
 
-## Bảy bước
+## Tám bước
 
 Tạo một todo cho mỗi bước và làm theo thứ tự.
 
@@ -33,25 +33,34 @@ Xác nhận tên + giả thuyết với người dùng trước khi đi tiếp.
 Đọc `docs/experiments/README.md`, tìm thí nghiệm gần nhất có **cột Commit không trống**;
 mốc là file kết quả "sau" của nó trong `bench/results/`.
 
-Chưa có thí nghiệm nào được giữ → mốc là lần chạy gốc. Không có lần chạy gốc nào
-(`bench/results/` rỗng) → **DỪNG**, không sửa code, báo người dùng:
+Chưa có thí nghiệm nào được giữ → mốc là lần chạy gốc (mốc đề v4: EXP-009). Không có lần
+chạy gốc nào (`bench/results/` rỗng) → **DỪNG**, không sửa code, báo người dùng:
 
 ```bash
-# cần Docker bật
-uv run --project services/chat-service python bench/run_bench.py --system no_retrieval
-uv run --project services/chat-service python bench/run_bench.py --system graphrag
+# cần Docker bật, CORPUS_PATH=$PWD/bench/corpus_v4, và chatbot đã nạp đúng corpus v4
+uv run --project services/chat-service python bench/run_bench.py --system no_retrieval --split all
+uv run --project services/chat-service python bench/run_bench.py --system chatbot
 ```
 
+Hệ được tối ưu là `chatbot`; `no_retrieval`, `long_context`, `vector` chỉ là sàn / trần /
+mốc tham khảo, **không tối ưu chúng**. Mốc cần có cho hệ được tối ưu: các lượt `dev` (đủ
+ba lượt để đo biên nhiễu) và một lượt `--split holdout` — mốc `holdout` cho bước 7.
+
 **Không lấy file mới nhất theo thời gian** — nó có thể thuộc một thí nghiệm vừa bị bỏ.
+
+**Nạp corpus một lần cho mỗi cấu hình**, không nạp lại trước từng lượt đo. Mỗi lần cấu
+hình (code + tham số của `services/`) đổi: `docker compose build` (không thì chạy nhầm
+image cũ), DB rỗng, nạp đúng corpus v4, và ghi vào sổ một hằng số quan sát được của lượt
+nạp (số chunk, số file). Các lượt đo của cùng cấu hình dùng chung lần nạp đó.
 
 ### 3. Chọn mức bằng chứng
 
 | | Mức A — cục bộ | Mức B — hệ thống |
 |---|---|---|
-| Đo gì | một tầng của pipeline | 40 câu qua toàn hệ |
+| Đo gì | một tầng của pipeline | tập `dev` của đề v4 (một nửa đề) qua toàn hệ |
 | Công cụ | script riêng kiểu `bench_chunk_model.py` | `bench/run_bench.py` |
 | Cần | không cần Docker | Docker + Neo4j + chat-service |
-| Chi phí | vài phút | ~15 phút, vài chục lượt LLM |
+| Chi phí | vài phút | một lượt `dev` vừa một ngày hạn mức free-tier (hàng trăm lượt LLM) |
 
 Thăm dò dùng mức A. **Đổi giá trị mặc định trong code chính thì bắt buộc mức B**, bất kể
 mức A đẹp đến đâu — đo cục bộ mù với chuyện thay đổi làm hỏng tầng khác.
@@ -64,12 +73,16 @@ Nhánh riêng đặt tên theo ID: `exp/004-chunk-window`.
 
 ### 5. Đo lại
 
-Cùng cách đo, cùng tham số như bước 2. Mức B:
+Cùng cách đo, cùng tham số như bước 2, **trên `dev`** (mặc định của `--split`). Nếu code
+đổi cấu hình của `services/` thì nạp lại theo luật ở bước 2 trước khi đo. Mức B:
 
 ```bash
 uv run --project services/chat-service python bench/run_bench.py \
-    --system graphrag --exp EXP-004-chunk-window --baseline bench/results/<mốc>.json
+    --system chatbot --split dev --exp EXP-004-chunk-window --baseline bench/results/<mốc>.json
 ```
+
+Mọi thí nghiệm đo trên `dev`. Được đọc từng câu trượt của `dev`; **không** mở file kết quả
+`holdout` để đọc câu trượt (xem bước 7).
 
 ### 6. Chạy gate
 
@@ -77,6 +90,13 @@ uv run --project services/chat-service python bench/run_bench.py \
 uv run --project services/chat-service python bench/run_bench.py \
     --gate bench/results/<trước>.json bench/results/<sau>.json
 ```
+
+Mỗi phía là một hoặc nhiều file cách nhau bằng dấu phẩy (nhiều file thì lấy trung bình):
+`--gate t1.json,t2.json s1.json,s2.json`. **Nếu biên nhiễu "Trả lời đúng" trên `dev` > 5
+thì mỗi phía của gate phải là hai lượt lấy trung bình.** Gate chỉ phán theo **ba con số
+tiêu đề** (Trả lời đúng, Bịa, Đúng có nguồn); thay đổi theo nhóm và cột "Giải thích" chỉ là
+cảnh báo. Cột "Giải thích" mang nhãn "tham khảo" cho tới khi giám khảo qua hiệu chuẩn
+(khớp nhãn ≥ 0,90 và người dùng duyệt; xem `bench/README.md`).
 
 | Kết quả | Exit | Nghĩa |
 |---|---|---|
@@ -89,7 +109,41 @@ không được dùng chữ "cải thiện" ở bất kỳ đâu, kể cả khi 
 
 Mức A không có gate bằng máy; ràng buộc duy nhất là ghi đủ số trước–sau vào sổ.
 
-### 7. Ghi sổ
+### 7. Xác nhận trên `holdout`
+
+Chỉ khi gate `PASS` trên `dev` **và** định giữ thay đổi. `NEUTRAL`/`FAIL` thì bỏ qua bước
+này — `holdout` không dùng để cứu một thay đổi chưa thắng ở `dev`.
+
+Chạy **đúng một lượt** `--split holdout`, rồi xác nhận với mốc `holdout`:
+
+```bash
+uv run --project services/chat-service python bench/run_bench.py \
+    --system chatbot --split holdout --exp EXP-004-chunk-window
+uv run --project services/chat-service python bench/run_bench.py \
+    --confirm bench/results/<mốc holdout>.json bench/results/<lượt holdout mới>.json
+```
+
+| Kết cục | Exit | Nghĩa |
+|---|---|---|
+| XÁC NHẬN | 0 | cải tiến thật → giữ |
+| CHƯA ĐỦ BẰNG CHỨNG | 1 | được giữ vì `dev` PASS; sổ ghi "chưa xác nhận" |
+| KHÔNG XÁC NHẬN | 2 | nghi khớp đề → không ghi là cải tiến, không giữ |
+
+(Exit 3 là lỗi sử dụng, ví dụ hai lượt khác phiên bản đề hay corpus — sửa lệnh, không đo lại.)
+
+**Ghi kết cục vào sổ** (bước 8). **KHÔNG mở file kết quả `holdout` để đọc câu trượt** — runner
+chỉ in bảng tổng cho `holdout` của `chatbot` là có chủ đích; đọc từng câu rồi sửa hệ theo đó
+thì `holdout` thành `dev` thứ hai. Chỉ chạy **một** lượt `holdout` cho mỗi thí nghiệm; không
+chạy lại cho tới khi "đẹp".
+
+Thí nghiệm được giữ thì lượt `holdout` mới này **trở thành mốc `holdout`** cho thí nghiệm sau.
+Nếu thay đổi đổi kiến trúc bên trong chatbot, đo lại **ba lượt `dev`** cho hệ mới trong chính
+thí nghiệm này (biên nhiễu thuộc về hệ đứng ở phía "trước" của gate — hệ mới là mốc kế tiếp).
+
+**Luật bão hoà:** nếu `chatbot` đạt ≥ 95% của trần (`long_context`) trên `holdout` thì việc
+tiếp theo là đề v5, không đo tiếp.
+
+### 8. Ghi sổ
 
 Ba việc, cả ba bắt buộc **kể cả khi thí nghiệm thất bại** — biết một hướng đã thử và
 hỏng thì lần sau khỏi thử lại:
@@ -112,11 +166,13 @@ hỏng thì lần sau khỏi thử lại:
 | quan hệ tìm được | 47 | 51 | +4 | ✅ |
 | cạnh mồ côi | 12% | 9% | −3 | ✅ |
 
-**Mức B** — `--gate <trước>.json <sau>.json`:
+**Mức B** — `--gate <trước>.json <sau>.json` (trên `dev`):
 
 | Chỉ số | Trước | Sau | Δ | Biên | Đọc |
 |---|---|---|---|---|---|
-| một bước | 66,7% | 58,3% | −8,4 | 4,2 | ❌ hồi quy |
+| Trả lời đúng | 66,7% | 58,3% | −8,4 | 4,2 | ❌ hồi quy |
+
+**Xác nhận `holdout`:** (nếu đã chạy) kết cục XÁC NHẬN / CHƯA ĐỦ BẰNG CHỨNG / KHÔNG XÁC NHẬN.
 
 **Phán quyết:** FAIL — bỏ, giữ 4000.
 
@@ -135,18 +191,31 @@ dòng **Áp dụng:** (lần sau làm gì khác đi) và **Từ:** (trỏ về t
 ## Biên nhiễu
 
 Gate so chênh lệch với biên dao động của chính hệ. Chưa đo thì nó dùng ngưỡng tạm 5,0 và
-in cảnh báo mỗi lần. Đo bằng cách chạy **cùng một cấu hình** ba lần rồi:
+in cảnh báo mỗi lần. Đo bằng cách chạy **cùng một cấu hình** ba lần trên `dev` (chung một
+lần nạp) rồi:
 
 ```bash
 uv run --project services/chat-service python bench/run_bench.py \
     --noise-band bench/results/r1.json bench/results/r2.json bench/results/r3.json
 ```
 
+Biên nhiễu thuộc về hệ đứng ở phía "trước" của gate, và chỉ phủ dao động của khâu hỏi-đáp
+(không phủ khâu trích xuất lúc nạp). Thí nghiệm được giữ mà đổi kiến trúc bên trong chatbot
+thì đo lại ba lượt `dev` cho hệ mới. Nếu biên "Trả lời đúng" trên `dev` > 5 thì dùng hai lượt
+trung bình mỗi phía của gate (bước 6).
+
+## Đề đóng băng
+
+Đề v4 đóng băng thì câu hỏi và đáp án **bất biến** — không sửa theo điểm đã thấy; thêm câu
+thì sang v5. Khi chỉ **cách chấm** đổi (thêm biến thể đáp án, giám khảo hiệu chuẩn xong), không
+đo lại: `run_bench.py --regrade bench/results/<lượt>.json` chấm lại từ câu trả lời đã lưu.
+
 ## Chi phí
 
 | | Tốn gì |
 |---|---|
-| Một lần duy nhất, lúc đầu | mốc + ba lần đo nhiễu ≈ 1 giờ |
-| Mỗi cải tiến sau đó | một lần đo ≈ 15 phút |
+| Một lần duy nhất, lúc đầu | mốc đề v4 (EXP-009): ~4–5 ngày hạn mức free-tier |
+| Mỗi cải tiến sau đó | một lần nạp (nếu đổi cấu hình) + một lượt `dev` ≈ một ngày hạn mức; thêm một lượt `holdout` nếu định giữ |
 
-Vì "sau" của lần này là "trước" của lần sau.
+Vì "sau" của lần này là "trước" của lần sau. Hạn mức tính theo ngày Thái Bình Dương: trước
+mỗi lượt đo có gọi API, chạy `TZ=America/Los_Angeles date`.

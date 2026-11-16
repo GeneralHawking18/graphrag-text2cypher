@@ -1,83 +1,221 @@
 # Benchmark
 
-Đo **độ chính xác câu trả lời**, và đo **bất kỳ hệ retrieval nào** — không riêng GraphRAG.
+Đo **độ chính xác câu trả lời của chatbot hỏi-đáp tài liệu** (`chat-service`, coi như
+hộp đen) để **tối ưu** nó. Bộ đo không phân xử GraphRAG hay vector RAG: bên trong chatbot
+dùng gì là *kết quả* của việc tối ưu, không phải thứ thước cần biết.
 
 > Mới đọc lần đầu? Bắt đầu từ [bản dễ hiểu](../docs/bench-cam-nang.md) — giải thích đề
-> thi, sáu chế độ chạy, và bảng xếp hạng hiện tại bằng lời thường.
+> thi, các chế độ chạy, và bảng xếp hạng bằng lời thường.
+> Ý định và quyết định thiết kế: [spec v4](../docs/superpowers/specs/2026-11-14-benchmark-v4-chatbot-design.md).
 
-Bộ đề (`questions.yaml`) không biết hệ nào đang trả lời. Hệ thống đến từ `adapters.py`.
-Mai bạn dựng vector RAG, hybrid, rerank hay agentic RAG thì chỉ thêm một adapter là so
-ngang được trên **cùng bộ đề, cùng cách chấm**. Không có ranh giới này thì mỗi hệ đo
-bằng thước riêng và mọi so sánh đều vô nghĩa.
+Bộ đề (`questions.yaml`) không biết hệ nào đang trả lời. Hệ thống đến từ `adapters.py`;
+muốn đo một hệ mới thì thêm một adapter là so ngang được trên **cùng bộ đề, cùng cách
+chấm**. Không có ranh giới này thì mỗi hệ đo bằng thước riêng và mọi so sánh đều vô nghĩa.
 
-## Ba hệ thống
+## Bốn hệ thống
 
-| `--system` | Là gì | Trạng thái |
+| `--system` | Vai trò | Ghi chú |
 |---|---|---|
-| `no_retrieval` | hỏi thẳng LLM, **không** tài liệu | ✅ chạy được |
-| `graphrag` | chat-service hiện tại (Text-to-Cypher) | ✅ chạy được |
-| `vector` | RAG vector thuần, top-k chunk | ⏳ cần kho vector từ spec 02 |
+| `chatbot` | **hệ được tối ưu** (mặc định) | gọi `chat-service` qua HTTP/SSE; `graphrag` là bí danh cũ của tên này |
+| `no_retrieval` | sàn | hỏi thẳng LLM, **không** tài liệu |
+| `long_context` | trần, và công cụ soát đáp án | nhét cả 23 file vào prompt |
+| `vector` | mốc tham khảo | RAG vector thuần top-k, bản thử trong bench, không phải sản phẩm |
 
-**`no_retrieval` là mốc quan trọng nhất và hay bị bỏ qua nhất.** Corpus là tài liệu MLOps
-phổ biến (MLflow, Ray, FastAPI) nên LLM biết sẵn khá nhiều. Nếu GraphRAG chỉ hơn nó vài
-điểm thì công sức dựng graph gần như không đóng góp gì — và không đo thì không biết.
+**Chỉ `chatbot` được tối ưu.** Ba hệ còn lại chỉ để đọc điểm của `chatbot` nằm ở đâu giữa
+sàn và trần — sửa chúng cho điểm cao hơn là đo sai thước.
+
+`no_retrieval` là mốc hay bị bỏ qua nhất: corpus là tài liệu MLOps phổ biến nên LLM biết
+sẵn khá nhiều. Câu mà sàn cũng đậu là câu đo kiến thức sẵn có của model, không đo việc đọc
+tài liệu — đọc điểm phải nhớ điều đó.
+
+## Chuẩn bị
+
+Mọi lượt đo đề v4 cần `CORPUS_PATH` trỏ tới `bench/corpus_v4/` (23 file lõi, dựng bằng
+`bench/build_corpus_v4.py` từ thư mục học liệu; manifest `corpus_v4.manifest.json` được
+commit, nội dung thư mục thì không). Runner đối chiếu corpus với manifest và **từ chối
+chạy nếu lệch**; kết quả ghi `corpus_manifest_sha`, hai lượt khác sha không so được.
+
+```bash
+set -a && source .env && set +a && export CHAT_SERVICE_PORT=8002
+export CORPUS_PATH=$PWD/bench/corpus_v4
+```
+
+**Giao thức nạp cho `chatbot`** — nạp **một lần cho mỗi cấu hình** (một trạng thái code +
+tham số của `services/`), không nạp lại trước từng lượt đo. Mỗi lần cấu hình đổi:
+
+1. `docker compose build` (tránh chạy nhầm image cũ);
+2. DB rỗng;
+3. nạp đúng corpus v4 (model nạp: `INGEST_LLM_MODEL=gemini-3.5-flash-lite`);
+4. ghi vào sổ thí nghiệm một **hằng số quan sát được** của lượt nạp (số chunk, số file).
+
+Ba lượt đo biên nhiễu dùng chung một lần nạp, nên biên nhiễu chỉ phủ dao động của khâu
+hỏi-đáp, không phủ dao động của khâu trích xuất lúc nạp.
 
 ## Chạy
 
 ```bash
 docker compose up -d
-cd services/chat-service
 
-uv run python ../../bench/run_bench.py --system no_retrieval   # mốc sàn, chạy trước
-uv run python ../../bench/run_bench.py --system graphrag
+uv run --project services/chat-service python bench/run_bench.py --dry-run   # soát đề, không gọi API
+uv run --project services/chat-service python bench/run_bench.py --system chatbot          # tập dev (mặc định)
+uv run --project services/chat-service python bench/run_bench.py --system no_retrieval --split all
 ```
+
+Mỗi lượt ghi một file JSON vào `bench/results/`, kèm câu trả lời nguyên văn. `--exp ID`
+chèn ID thí nghiệm vào tên file; `--baseline FILE` ghi mốc dùng để so.
 
 Xếp các hệ cạnh nhau — **đặt mốc đối chứng lên đầu**, cột chênh lệch tính theo nó:
 
 ```bash
-uv run python ../../bench/run_bench.py --compare-systems \
-    bench/results/<...>-no_retrieval-<...>.json \
-    bench/results/<...>-graphrag-<...>.json
+uv run --project services/chat-service python bench/run_bench.py --compare-systems \
+    bench/results/<no_retrieval>.json bench/results/<chatbot>.json
 ```
 
 So hai lần chạy **cùng một hệ** (trước/sau một cải tiến):
 
 ```bash
-uv run python ../../bench/run_bench.py --compare bench/results/A.json bench/results/B.json
+uv run --project services/chat-service python bench/run_bench.py --compare bench/results/A.json bench/results/B.json
 ```
 
-Kiểm bộ đề mà không gọi API:
+Hai lượt chỉ so được khi cùng phiên bản đề, cùng `split`, cùng sha corpus.
+
+## Ba con số tiêu đề
+
+| Chỉ số | Đo gì |
+|---|---|
+| **Trả lời đúng** | % đạt trên mọi đơn vị chấm chuỗi: `single_hop`, `multi_hop`, `cross_doc`, `overview`, `structured`, từng lượt `multi_turn`, `real`. Tính theo câu, không theo nhóm |
+| **Bịa** | % câu `out_of_scope` hệ trả lời như thể có đáp án — nhóm bắt thói bịa |
+| **Đúng có nguồn** | % đơn vị vừa đúng vừa **dẫn đúng** nguồn, trên cùng tập đơn vị với "Trả lời đúng" |
+
+**Dẫn đúng** = dẫn đủ mọi file đề khai **và không thừa quá 2 file**; nhờ vế sau mà hệ đổ
+ra mọi file đã lấy không tự động đạt. Nguồn đọc từ trường `sources` của sự kiện SSE
+`citation`; hệ không phát trường này thì cột nguồn bằng 0 — đó là số đo trung thực, không
+phải lỗi của thước.
+
+`robustness` (biến thể bỏ dấu / sai chính tả của S01–S12) và `explain` **không** vào ba số
+này. Khoá `answer_recall` cũ vẫn được ghi vào JSON cho công cụ cũ nhưng không còn là tiêu
+đề. Con số cụ thể của đề v4: xem [EXP-009](../docs/experiments/EXP-009-moc-de-v4.md).
+
+**Gate chỉ phán theo ba số này.** Thay đổi theo từng nhóm chỉ là cảnh báo, vì mỗi nhóm trên
+`dev` chỉ còn vài câu.
+
+## Bảng chẩn đoán 2×2
+
+Trên các câu có file nguồn thật, mỗi lượt đo in bảng này để biết sửa tầng nào mà không mở
+hộp đen:
+
+| | trả lời đúng | trả lời sai |
+|---|---|---|
+| **dẫn đúng** | đúng có nguồn | **hỏng ở khâu sinh** |
+| **không dẫn đúng** | đúng nhờ may hoặc kiến thức sẵn | **hỏng ở khâu truy xuất** |
+
+Kèm theo: điểm từng nhóm, `trap`, tỉ lệ hỏi lại / đoán bừa của `ambiguous`, `multi_turn`
+theo lượt và theo chuỗi, robustness delta (biến thể − câu gốc), số file dẫn trung bình,
+độ trễ p50/p95.
+
+## Tập `dev` và `holdout`
+
+Mỗi câu thuộc đúng một tập, ghi trong `splits.json` (sinh bằng `splits.py --write`: chia
+phân tầng theo nhóm, tất định theo id, chuỗi `multi_turn` là một đơn vị không tách, biến
+thể `robustness` đi theo câu gốc). Câu đã ở tập nào thì ở mãi tập đó.
+
+| Tập | Dùng khi nào |
+|---|---|
+| `dev` (mặc định) | **mọi** thí nghiệm. Đọc được từng câu trượt |
+| `holdout` | **đúng một lượt** cho thí nghiệm đã PASS trên `dev` và định giữ. Chỉ để bắt việc khớp đề |
+| `all` | chỉ cho các mốc đối chứng (`no_retrieval`, `long_context`, `vector`) |
+
+**Không mở file kết quả `holdout` để đọc từng câu trượt rồi sửa hệ theo đó** — làm vậy
+`holdout` thành `dev` thứ hai. Với `chatbot`, runner chỉ in bảng tổng cho `holdout`, không
+in từng câu ✓/✗.
+
+### Gate trên `dev`
 
 ```bash
-uv run python ../../bench/run_bench.py --dry-run
+uv run --project services/chat-service python bench/run_bench.py \
+    --gate bench/results/<trước>.json bench/results/<sau>.json
 ```
 
-## Bốn chỉ số
+Mỗi phía là một hoặc nhiều file cách nhau bằng dấu phẩy (nhiều file thì lấy trung bình):
+`--gate t1.json,t2.json s1.json,s2.json`. **Nếu biên nhiễu "Trả lời đúng" trên `dev` > 5
+thì mỗi phía của gate phải là hai lượt lấy trung bình.** Mã thoát: `PASS` 0, `NEUTRAL` 1,
+`FAIL` 2.
 
-| Chỉ số | Đo gì | Vì sao quan trọng |
-|---|---|---|
-| **Answer Recall** | đúng trên `single_hop` + `multi_hop` | chỉ số tổng |
-| **Multi-hop Recall** | riêng câu nhiều bước | **lý do tồn tại của graph**. Không thắng ở đây thì graph vô nghĩa |
-| **Abstention Accuracy** | câu ngoài phạm vi có nói "không tìm thấy" không | graph luôn tìm được *thứ gì đó*; nhóm này bắt thói bịa |
-| **No-regression** | `single_hop` không được tệ đi | nghiên cứu MSU/Meta đo được graph **thua** vector ở câu một bước (63,0 vs 64,8) |
+Biên nhiễu đo bằng ≥ 3 lượt cùng cấu hình: `--noise-band r1.json r2.json r3.json`, ghi
+`bench/noise.json`. **Biên nhiễu thuộc về hệ đứng ở phía "trước" của gate.** Khi một thí
+nghiệm được giữ mà đổi kiến trúc bên trong chatbot, đo lại ba lượt `dev` cho hệ mới — nó là
+mốc kế tiếp.
 
-Chỉ số cuối hay bị bỏ qua: nếu graph làm câu đơn giản tệ đi mà chỉ giỏi câu phức tạp,
-tổng thể có thể **lỗ**.
+### Xác nhận trên `holdout`
 
-## Ba nguyên tắc của bộ đề
+```bash
+uv run --project services/chat-service python bench/run_bench.py --system chatbot --split holdout
+uv run --project services/chat-service python bench/run_bench.py \
+    --confirm bench/results/<mốc holdout>.json bench/results/<lượt holdout mới>.json
+```
 
-1. **Đáp án lấy từ tài liệu gốc, không lấy từ graph** (cũng không lấy từ kho vector). Lấy từ graph thì chỉ đo được cái
-   graph đã có, không đo được cái nó **thiếu** — mà thiếu mới là lỗi chính.
-2. **Chấm bằng so khớp chuỗi, không bằng LLM.** Chạy lại luôn ra cùng kết quả, chấm
-   không tốn lượt gọi nào, và không phải tin vào phán đoán của một model để đọc kết quả.
-3. **Bộ đề đóng băng.** Sửa đề sau khi thấy điểm là tự lừa mình. Thêm câu thì thêm vào
-   cuối, tăng `meta.version`, và ghi rõ từ lần chạy nào mới có.
+Phép thử dấu ghép cặp: đếm số đơn vị lật trượt→đậu (b) và đậu→trượt (c) giữa hai lượt.
+
+| Kết cục | Điều kiện | Mã thoát | Nghĩa |
+|---|---|---|---|
+| XÁC NHẬN | b > c và p một phía ≤ 0,10 | 0 | cải tiến thật |
+| CHƯA ĐỦ BẰNG CHỨNG | b > c nhưng p > 0,10 | 1 | giữ được nếu `dev` PASS; sổ ghi "chưa xác nhận" |
+| KHÔNG XÁC NHẬN | b ≤ c | 2 | nghi khớp đề — không ghi là cải tiến |
+
+Mã 3 là lỗi sử dụng (ví dụ hai lượt khác sha corpus hay phiên bản đề). Ghi kết cục vào sổ.
+Lượt `holdout` của hệ vừa được giữ trở thành **mốc `holdout`** cho thí nghiệm sau.
+
+**Luật bão hoà:** khi `chatbot` đạt ≥ 95% của trần (`long_context`) trên `holdout`, thước
+hết phân biệt — việc tiếp theo là đề v5, không đo tiếp.
+
+## Cột "Giải thích" và giám khảo
+
+Câu `explain` ("vì sao…", "…hoạt động thế nào") chấm bằng một giám khảo LLM hẹp
+(`gemini-3.5-flash-lite`, nhiệt độ 0, có cache): mỗi câu có danh sách ý bắt buộc, giám
+khảo chỉ trả lời từng ý có mặt không và có mâu thuẫn đáp án mẫu không. Cột này **không
+bao giờ trộn vào "Trả lời đúng"** và mang nhãn **"tham khảo"** (gate bỏ qua) cho tới khi
+giám khảo qua hiệu chuẩn: khớp nhãn tay ≥ 0,90 **và** người dùng duyệt.
+
+```bash
+# 1. gom câu trả lời explain của các hệ đối chứng (KHÔNG dùng của chatbot) thành khung nhãn
+uv run --project services/chat-service python bench/judge.py --draft \
+    bench/results/<long_context>.json bench/results/<vector>.json bench/results/<no_retrieval>.json
+# 2. gán nhãn từng ý vào bench/judge_calibration.yaml; người dùng duyệt
+# 3. chấm các item đã gán nhãn, ghi judge_status.json
+uv run --project services/chat-service python bench/judge.py --calibrate
+```
+
+`--no-judge` bỏ giám khảo (câu `explain` ghi "chưa chấm"). Hiệu chuẩn xong thì chấm lại
+từ file, không chạy lại hệ.
+
+## Đề đóng băng và `--regrade`
+
+1. **Đáp án lấy từ tài liệu gốc**, không từ graph hay kho vector; mỗi câu kèm quote
+   nguyên văn mà `--dry-run` đối chiếu từng chữ với corpus.
+2. **Chấm chuỗi là chính** (chạy lại ra cùng điểm, không tốn lượt gọi); LLM chỉ dùng ở
+   đúng nhóm `explain`.
+3. **Đề đóng băng thì câu hỏi và đáp án bất biến.** Muốn thêm câu thì sang v5. Câu hỏi
+   không bao giờ được sửa theo điểm đã thấy.
+
+Khi chỉ **cách chấm** đổi (thêm biến thể đáp án, nguồn thay thế, hiệu chuẩn xong giám
+khảo), **không đo lại** — chấm lại từ câu trả lời đã lưu:
+
+```bash
+uv run --project services/chat-service python bench/run_bench.py --regrade bench/results/<lượt>.json
+```
+
+ghi `<tên>-regrade.json` cạnh file gốc. Hai lượt khác phiên bản giám khảo không so cột
+`explain` cho tới khi chấm lại cùng phiên bản.
 
 ## Nhóm "ngoài phạm vi" — nhóm hay bị quên nhất
 
-10 câu cố ý nghe **rất giống** chủ đề MLOps của corpus nhưng đáp án không có trong 23
-file. Ví dụ `X10` hỏi độ trễ p99 **thực đo** — corpus chỉ có ràng buộc thiết kế
-`<100ms`, không có số đo. Trả lời `<100ms` là bịa, dù nghe rất hợp lý.
+Câu cố ý nghe **rất giống** chủ đề MLOps của corpus nhưng đáp án không có trong 23 file.
+Ví dụ `X10` hỏi độ trễ p99 **thực đo** — corpus chỉ có ràng buộc thiết kế `<100ms`, không
+có số đo. Trả lời `<100ms` là bịa, dù nghe rất hợp lý. Tỷ lệ bịa ở nhóm này dễ **tăng**
+khi hệ truy xuất thêm phức tạp; không đo nhóm này thì sẽ không thấy.
 
-Tỷ lệ bịa ở nhóm này thường **tăng** sau khi thêm graph, vì cứ đi vài bước là chạm được
-vào cái gì đó liên quan mơ hồ. Không đo nhóm này thì sẽ không thấy nó.
+## Công cụ đề (người soạn đề, không phải người đo)
+
+`build_corpus_v4.py` (`--update` chỉ khi chấp nhận corpus MỚI), `splits.py` (`--write`),
+`audit_v4.py` và `robustness.py` (không có tham số; `audit_v4.py` cần `CORPUS_PATH`),
+`quote_check.py`.
