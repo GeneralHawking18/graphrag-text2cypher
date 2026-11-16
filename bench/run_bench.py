@@ -811,6 +811,27 @@ def _co_nguon(x: dict[str, Any]) -> bool:
     return bool(x.get("source") or x.get("sources"))
 
 
+def _kiem_truong_cham(ten: str, x: dict[str, Any]) -> list[str]:
+    """Kiểu của trường chấm ở một mục (câu hoặc lượt).
+
+    `expect_all`/`expect_any` nếu có phải là list khác rỗng gồm chuỗi còn chữ sau
+    `norm()`: chuỗi trần bị `grade()` so từng ký tự, còn `""` hay `" "` khớp MỌI câu trả
+    lời — câu trượt thành đậu mà không ai nghi. `source_any` không được đi cùng `sources`:
+    `dan_dung` lặng lẽ bỏ qua nó khi có `sources`.
+    """
+    errs = []
+    for k in ("expect_all", "expect_any"):
+        if k in x:
+            v = x[k]
+            if not (isinstance(v, list) and v
+                    and all(isinstance(w, str) and norm(w) for w in v)):
+                errs.append(f"{ten}: {k} phải là danh sách khác rỗng gồm các chuỗi có chữ "
+                            f"(đang là {v!r})")
+    if x.get("source_any") and x.get("sources"):
+        errs.append(f"{ten}: source_any không được đi cùng sources (dan_dung bỏ qua nó)")
+    return errs
+
+
 def validate(questions: list[dict[str, Any]],
              splits: dict[str, str] | None = None) -> list[str]:
     """Kiểm bộ đề trước khi chạy. Đề sai thì mọi con số sau đó vô nghĩa.
@@ -829,6 +850,7 @@ def validate(questions: list[dict[str, Any]],
         seen.add(qid)
         if q.get("group") not in groups:
             errs.append(f"{qid}: group không hợp lệ: {q.get('group')}")
+        errs += _kiem_truong_cham(qid, q)
         if splits is not None:
             if qid not in splits:
                 errs.append(f"{qid}: chưa được gán vào tập nào trong splits")
@@ -846,6 +868,7 @@ def validate(questions: list[dict[str, Any]],
                     continue
                 if not t.get("question"):
                     errs.append(f"{qid}.{i}: lượt thiếu question")
+                errs += _kiem_truong_cham(f"{qid}.{i}", t)
                 if not _co_tieu_chi(t) and not t.get("claims"):
                     errs.append(f"{qid}.{i}: lượt thiếu tiêu chí chấm")
                 if not _co_nguon(t):

@@ -148,3 +148,43 @@ def test_validate_khong_bao_oan_multi_turn_khong_co_question_cap_cau():
     h = {"id": "H01", "group": "multi_turn", "turns": [turn, dict(turn)]}
     assert "question" not in h
     assert validate([h]) == []
+
+
+# --- I3: kiểu và độ rỗng của expect_all / expect_any; source_any cùng sources -------
+
+import pytest  # noqa: E402
+
+SAI_KIEU = ["MLflow", [], ["MLflow", ""], [" "], ["\n\t"], [3], None, {"a": 1}]
+
+
+@pytest.mark.parametrize("khoa", ["expect_all", "expect_any"])
+@pytest.mark.parametrize("gia_tri", SAI_KIEU)
+def test_validate_bat_expect_sai_kieu_o_cap_cau(khoa, gia_tri):
+    q = {**_hop(), khoa: gia_tri}
+    assert _loi([q], f"S01: {khoa}"), (khoa, gia_tri)
+
+
+@pytest.mark.parametrize("khoa", ["expect_all", "expect_any"])
+@pytest.mark.parametrize("gia_tri", SAI_KIEU)
+def test_validate_bat_expect_sai_kieu_o_cap_luot(khoa, gia_tri):
+    turn = {"question": "a?", "expect_any": ["x"], "source": "a.md"}
+    h = {"id": "H01", "group": "multi_turn", "turns": [turn, {**turn, khoa: gia_tri}]}
+    assert _loi([h], f"H01.2: {khoa}"), (khoa, gia_tri)
+
+
+def test_validate_expect_hop_le_van_qua():
+    assert validate([{**_hop(), "expect_all": ["a", "B c"], "expect_any": ["31.090"]}]) == []
+    trap = {"id": "T01", "group": "trap", "question": "q", "expect_abstain": True,
+            "expect_any": ["MLflow"], "source": "a.md"}
+    assert validate([trap]) == []
+
+
+def test_validate_cam_source_any_cung_sources():
+    q = {"id": "C01", "group": "cross_doc", "question": "q", "expect_any": ["x"],
+         "sources": ["a.md", "b.md"], "quotes": {"a.md": "x", "b.md": "y"},
+         "source_any": ["c.md"]}
+    assert _loi([q], "C01: source_any")
+    turn = {"question": "a?", "expect_any": ["x"], "sources": ["a.md", "b.md"]}
+    h = {"id": "H01", "group": "multi_turn",
+         "turns": [turn, {**turn, "source_any": ["c.md"]}]}
+    assert _loi([h], "H01.2: source_any")
