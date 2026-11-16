@@ -154,7 +154,8 @@ y hệt**, tính ra độ rung của từng chỉ số, lưu vào `bench/noise.j
 ### 7. `--gate trước.json sau.json` — trọng tài phán quyết
 
 So hai file điểm **và đối chiếu với độ rung** rồi phán — **chỉ theo ba con số tiêu đề**;
-nhóm nào tụt chỉ là cảnh báo:
+nhóm nào tụt chỉ là cảnh báo. Với đề v4, câu nào lỗi đường truyền (hoặc đã đổi lời) ở bất
+kỳ file nào thì bị gạt khỏi cả hai phía trước khi so, và trọng tài in số câu bị gạt:
 
 | Phán quyết | Nghĩa | Exit code |
 |---|---|---|

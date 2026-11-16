@@ -66,7 +66,8 @@ from confirm import MA_LOI_SU_DUNG, MA_THOAT, in_xac_nhan, xac_nhan
 from quote_check import validate_quotes
 from robustness import kiem_bien_the
 from splits import nap_split, split_cua
-from units import LOI_VAN_CHUYEN, la_he_duoc_toi_uu, la_loi_van_chuyen, la_tieu_de, mo_don_vi
+from units import (LOI_VAN_CHUYEN, ket_qua_loi_van_chuyen, la_he_duoc_toi_uu,
+                   la_loi_van_chuyen, la_tieu_de, mo_don_vi)
 
 BENCH_DIR = Path(__file__).parent
 QUESTIONS = BENCH_DIR / "questions.yaml"
@@ -561,9 +562,44 @@ def chieu_split(run: dict[str, Any], split: str) -> dict[str, Any]:
         raise ValueError(f"không chiếu được lượt tập {hien_co!r} về {split!r} — "
                          "chỉ chiếu được từ lượt `all`.")
     rs = [r for r in run["results"] if r.get("split") == split]
+    return {**voi_ket_qua(run, rs), "split": split}
+
+
+def voi_ket_qua(run: dict[str, Any], rs: list[dict[str, Any]]) -> dict[str, Any]:
+    """Lượt với tập dòng kết quả `rs`, `summary` tính lại trên đúng tập đó."""
     calibrated = (run.get("judge") or {}).get("calibrated", False)
-    return {**run, "split": split, "results": rs,
+    return {**run, "results": rs,
             "summary": summarize([ket_qua_tu_dict(r) for r in rs], judge_calibrated=calibrated)}
+
+
+def khong_phai_bai_lam(r: dict[str, Any]) -> bool:
+    """Dòng kết quả không phải bài làm: lỗi vận chuyển (gồm rỗng, chuỗi gãy) hoặc câu hỏi
+    đã đổi lời (chưa hỏi lại)."""
+    return ket_qua_loi_van_chuyen(r) or str(r.get("reason", "")).startswith(CAU_HOI_DOI)
+
+
+def loai_don_vi_loi(phia: list[list[dict[str, Any]]]) -> tuple[list[list[dict[str, Any]]],
+                                                                list[str], list[str], int]:
+    """Gate đề v4: loại khỏi MỌI file của cả hai phía các đơn vị không phải bài làm ở BẤT
+    KỲ file nào, rồi tính lại `summary` từng file — trước `trung_binh` (nó chỉ giữ
+    `reason` của lượt đầu).
+
+    Không loại thì lỗi vận chuyển đổi được phán quyết: câu out_of_scope bịa ở "trước", lỗi
+    ở "sau" làm KHÔNG BỊA tăng; câu tiêu đề đậu ở "trước", lỗi ở "sau" làm FAIL oan.
+
+    Returns:
+        (các phía đã loại, id bị loại được in, id bị loại phải giấu, số đơn vị còn lại).
+    """
+    tat_ca = [r for p in phia for r in p]
+    loai = {x["id"] for r in tat_ca for x in r["results"] if khong_phai_bai_lam(x)}
+    if not loai:
+        return phia, [], [], len({x["id"] for x in tat_ca[0]["results"]})
+    kin = {x["id"] for r in tat_ca if la_he_duoc_toi_uu(r) for x in r["results"]
+           if x.get("split") == "holdout"}
+    moi = [[voi_ket_qua(r, [x for x in r["results"] if x["id"] not in loai]) for r in p]
+           for p in phia]
+    con = len({x["id"] for x in moi[0][0]["results"]})
+    return moi, sorted(loai - kin), sorted(loai & kin), con
 
 
 def khoa_giam_khao(run: dict[str, Any]) -> tuple:
@@ -1560,6 +1596,18 @@ async def main() -> int:
         if err:
             print(err)
             return 1
+        if (phia[0][0].get("questions_version") or 1) >= 4:
+            # Đề v4: so trên các đơn vị không lỗi ở cả hai phía (đề cũ giữ nguyên).
+            phia, hien, an, con = loai_don_vi_loi(phia)
+            if hien or an:
+                ds = ", ".join(hien) + (" · " if hien and an else "") + \
+                    (f"holdout: {len(an)} đơn vị (ẩn id)" if an else "")
+                print(f"Đã loại {len(hien) + len(an)} đơn vị gặp lỗi vận chuyển hoặc chưa hỏi "
+                      f"lại ở ít nhất một lượt ({ds}); so trên {con} đơn vị còn lại.")
+            if not all(any(la_tieu_de(x) for x in r["results"]) for p in phia for r in p):
+                print("Sau khi loại đơn vị lỗi, một lượt không còn đơn vị tiêu đề nào — không "
+                      "phán được. Chạy lại lượt có lỗi vận chuyển.")
+                return MA_LOI_SU_DUNG
         a, b = (p[0] if len(p) == 1 else trung_binh(p) for p in phia)
         band, tam, noise_ver, noise_split = load_noise()
         # Biên nhiễu thuộc về một phiên bản đề (spec §8) — so trên đề khác với đề đã

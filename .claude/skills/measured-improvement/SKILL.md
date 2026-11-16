@@ -106,7 +106,9 @@ Mỗi phía là một hoặc nhiều file cách nhau bằng dấu phẩy (nhiề
 `--gate t1.json,t2.json s1.json,s2.json`. **Nếu biên nhiễu "Trả lời đúng" trên `dev` > 5
 thì mỗi phía của gate phải là hai lượt lấy trung bình.** Gate chỉ phán theo **ba con số
 tiêu đề** (Trả lời đúng, Bịa — in là "KHÔNG BỊA" = 100 − Bịa, không tính lỗi vận chuyển —
-và Đúng có nguồn); thay đổi theo nhóm (kể cả "Ngoài phạm vi") và cột "Giải thích" chỉ là
+và Đúng có nguồn), trên các đơn vị **không lỗi ở cả hai phía** (đơn vị lỗi vận chuyển hoặc
+"câu hỏi đã đổi" ở bất kỳ file nào bị loại, gate in số bị loại; không còn đơn vị tiêu đề
+thì exit 3); thay đổi theo nhóm (kể cả "Ngoài phạm vi") và cột "Giải thích" chỉ là
 cảnh báo. Cột "Giải thích" mang nhãn "tham khảo" cho tới khi giám khảo qua hiệu chuẩn
 (mọi item đã gán nhãn, khớp nhãn ≥ 0,90 và người dùng duyệt; xem `bench/README.md`).
 

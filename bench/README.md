@@ -125,7 +125,11 @@ phải lỗi của thước.
 này. Khoá `answer_recall` cũ vẫn được ghi vào JSON cho công cụ cũ nhưng không còn là tiêu
 đề. Con số cụ thể của đề v4: xem [EXP-009](../docs/experiments/EXP-009-moc-de-v4.md).
 
-**Gate chỉ phán theo ba số này.** Bịa được phán qua chiều "tăng là tốt" của nó — khoá
+**Gate chỉ phán theo ba số này**, và trên đề v4 so trên các đơn vị **không lỗi ở cả hai
+phía**: đơn vị gặp lỗi vận chuyển (gồm câu rỗng, lượt chuỗi gãy) hoặc "câu hỏi đã đổi" ở bất
+kỳ file nào của một trong hai phía bị loại khỏi mọi file trước khi lấy trung bình và phán;
+gate in số đơn vị bị loại (id của `holdout` hệ được tối ưu chỉ in số đếm). Không còn đơn vị
+tiêu đề nào thì thoát mã 3. Bịa được phán qua chiều "tăng là tốt" của nó — khoá
 `khong_bia` = 100 − Bịa (dòng "KHÔNG BỊA"); lỗi vận chuyển không phải bịa nên không làm nó
 giảm. Tỉ lệ đạt nhóm "Ngoài phạm vi" (`abstention`, vẫn tính lỗi vận chuyển là trượt) chỉ còn
 là chỉ số nhóm. Thay đổi theo từng nhóm chỉ là cảnh báo, vì mỗi nhóm trên `dev` chỉ còn vài
