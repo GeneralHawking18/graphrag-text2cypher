@@ -203,9 +203,6 @@ questions:
     expect_any: ["S3"]
     source: "03-model/08-experiment-tracking.md"
     quote: "trong môi trường sản xuất ... chúng sẽ là các dịch vụ từ xa như S3 cho artifact store"
-    source_any: ["07-reproducibility/19-versioning.md"]
-    quote_any:
-      "07-reproducibility/19-versioning.md": '[MLflow](https://madewithml.com/courses/mlops/experiment-tracking/#setup) artifact và kho lưu trữ phụ trợ (backend store) là các thư mục cục bộ ... Trong môi trường sản xuất, chúng sẽ là vùng từ xa (remote) chẳng hạn như S3 cho kho lưu trữ đồ tạo tác (artifact store)'
 
   - id: M04
     group: multi_hop
@@ -236,9 +233,6 @@ questions:
     expect_all: ["mlflow", "S3"]
     source: "03-model/08-experiment-tracking.md"
     quote: "MODEL_REGISTRY = Path(\"/tmp/mlflow\") ... trong môi trường sản xuất ... S3 cho artifact store"
-    source_any: ["07-reproducibility/19-versioning.md"]
-    quote_any:
-      "07-reproducibility/19-versioning.md": '[MLflow](https://madewithml.com/courses/mlops/experiment-tracking/#setup) artifact và kho lưu trữ phụ trợ (backend store) là các thư mục cục bộ (local directories). ... MODEL_REGISTRY = Path("/tmp/mlflow") ... Trong môi trường sản xuất, chúng sẽ là vùng từ xa (remote) chẳng hạn như S3 cho kho lưu trữ đồ tạo tác (artifact store)'
 
   - id: M07
     group: multi_hop
@@ -1317,9 +1311,6 @@ questions:
         expect_any: ["serve.ingress"]
         source: "03-model/11-serving.md"
         quote: "gói (wrapping) ứng dụng của chúng ta bằng decorator `serve.ingress`"
-        source_any: ["08-production/20-jobs-and-services.md"]
-        quote_any:
-          "08-production/20-jobs-and-services.md": '# madewithml/serve.py > @serve.deployment(route_prefix="/", num_replicas="1", ray_actor_options={"num_cpus": 8, "num_gpus": 0}) > @serve.ingress(app)'
       - question: "Khi đưa dịch vụ đó lên production, nó được triển khai bằng lệnh nào?"
         # 21-cicd gọi cùng lệnh (`anyscale service rollout --service-config-file …`) — nhất quán.
         expect_any: ["service rollout"]

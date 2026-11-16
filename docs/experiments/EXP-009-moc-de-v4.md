@@ -5,6 +5,10 @@
 
 ## Rà nguồn thay thế
 
+**Chuẩn đã dùng (chặt):** chỉ khai `source_any` khi file TỰ NÓ trả lời trọn câu hỏi, kể cả
+tiền đề mà câu hỏi nêu (ví dụ "công cụ theo dõi thử nghiệm", "ứng dụng FastAPI"). Mắt xích
+chỉ có qua đường dẫn URL hay qua kiến thức người đọc đã biết trước không tính.
+
 **Vì sao:** câu một-nguồn chỉ nhận đúng file khai trong `source`. Nếu một file khác tự nó
 trả lời trọn câu hỏi, hệ dẫn file đó vẫn đúng nhưng bị chấm "dẫn sai nguồn" oan. Trường
 `source_any` (+ `quote_any` nguyên văn) mở rộng tập nguồn chấp nhận; từ Task 16 khai được cả
@@ -17,11 +21,11 @@ khớp; chỉ khai khi file đó **tự nó trả lời trọn câu hỏi trong 
 Không khai khi chuỗi khớp chỉ là trùng ngẫu nhiên (số trong một khối số liệu khác, từ phổ
 thông, mã dùng lại mà không nói gì về điều câu hỏi hỏi).
 
-**Kiểm cơ học sau khi khai:** chạy lại `audit_v4.py` (bỏ qua file đã khai) — 24 dòng còn
+**Kiểm cơ học sau khi khai:** chạy lại `audit_v4.py` (bỏ qua file đã khai) — các dòng còn
 lại khớp đúng tập "không khai" dưới đây; `run_bench.py --dry-run` xác nhận mọi `quote_any`
 nguyên văn (gồm cả cấp lượt).
 
-**Kết quả:** khai **14 cặp (câu, file)** trên **12 câu/lượt** (9 câu v3 + 3 lượt hội thoại); còn lại không khai.
+**Kết quả:** khai **11 cặp (câu, file)** trên **9 câu/lượt** (7 câu v3 + 2 lượt hội thoại); còn lại không khai. (Vòng sửa 1 gỡ M03, M06 → 19-versioning và H03.1 → 20-jobs, xem bảng.)
 
 ### Bảng phán quyết
 
@@ -32,19 +36,19 @@ nguyên văn (gồm cả cấp lượt).
 | S02 | 02-data/03-preparation.md, 02-data/04-exploratory-data-analysis.md, 03-model/07-training.md, 03-model/08-experiment-tracking.md, 03-model/09-tuning.md, 03-model/10-evaluation.md, 03-model/11-serving.md, 08-production/20-jobs-and-services.md | không | Tên thẻ chỉ xuất hiện trong số đếm dữ liệu, kết quả dự đoán hay số liệu theo lớp — không nói đó là danh mục được phê duyệt. |
 | S03 | 03-model/09-tuning.md | **khai** | "dùng cùng `mlflow_callback` từ bài học theo dõi thử nghiệm … theo dõi tới MLflow" — tự trả lời công cụ theo dõi thử nghiệm là MLflow. |
 | S03 | 03-model/11-serving.md, 04-developing/12-scripting.md, 08-production/20-jobs-and-services.md | không | MLflow chỉ xuất hiện trong mã (`set_tracking_uri`, thư mục `mlflow/` trên S3) — không nói đó là công cụ theo dõi thử nghiệm. |
-| S03 | 07-reproducibility/19-versioning.md | không | Nhắc "MLflow artifact và backend store" để nói chỗ lưu mô hình; vai "công cụ theo dõi thử nghiệm" chỉ có qua đường dẫn URL. |
+| S03 | 07-reproducibility/19-versioning.md | không | File không tự nêu tiền đề của câu hỏi — nhắc "MLflow artifact và backend store" để nói chỗ lưu mô hình; vai "công cụ theo dõi thử nghiệm" chỉ có qua đường dẫn URL. |
 | S05 | 03-model/07-training.md, 03-model/08-experiment-tracking.md, 03-model/09-tuning.md, 03-model/10-evaluation.md, 08-production/20-jobs-and-services.md, 08-production/21-cicd.md, 08-production/22-monitoring.md | không | "f1" chỉ là khoá trong khối số liệu hoặc một mục trong danh sách số liệu — không file nào nói f1 là metric được chọn để tối ưu. |
 | S08 | 04-developing/13-cli.md | không | `--threshold default=0.9` là mặc định của CLI `serve.py` cho `ModelDeployment`, không phải ngưỡng mặc định của lớp `ModelDeploymentRobust` mà câu hỏi nêu tên. |
 | S08 | 03-model/07-training.md, 03-model/08-experiment-tracking.md, 03-model/09-tuning.md, 03-model/10-evaluation.md, 08-production/20-jobs-and-services.md, 08-production/21-cicd.md, 08-production/22-monitoring.md | không | "0.9" trùng ngẫu nhiên (đầu số liệu 0.92…, `tune.uniform(0.3, 0.9)`, `typer==0.9.0`, phiên bản 0.9.1, `bind(threshold=0.9)` không phải mặc định). |
 | S11 | 03-model/11-serving.md, 05-utilities/15-documentation.md, 08-production/23-data-engineering.md | không | "developer"/"nhà phát triển" trùng ngẫu nhiên (URL Nvidia, ngữ cảnh viết tài liệu, tài khoản dbt) — không nói người dùng mục tiêu. |
 | S12 | 03-model/10-evaluation.md | không | "microservice" nói chung về hệ ML trong production, không trả lời mô hình cần được triển khai thế nào khi suy luận trực tuyến. |
-| M03 | 07-reproducibility/19-versioning.md | **khai** | Cùng đoạn MLflow: "Trong môi trường sản xuất … S3 cho kho lưu trữ đồ tạo tác (artifact store)". |
+| M03 | 07-reproducibility/19-versioning.md | không | File không tự nêu tiền đề của câu hỏi — có S3 cho artifact store của MLflow khi production, nhưng vai "công cụ theo dõi thử nghiệm" của MLflow chỉ có qua đường dẫn URL (mắt xích thứ nhất của câu `hops: 2`). |
 | M03 | 08-production/20-jobs-and-services.md, 08-production/21-cicd.md | không | Chép sổ đăng ký mô hình lên S3 trong luồng triển khai — không gọi tên artifact store của công cụ theo dõi thử nghiệm. |
 | M03 | 05-utilities/14-logging.md, 06-testing/18-testing.md, 08-production/23-data-engineering.md | không | S3 nhắc trong ngữ cảnh khác (lưu log, nguồn dữ liệu của Great Expectations, data lake). |
 | M04 | 07-reproducibility/19-versioning.md | **khai** | "dịch vụ cơ sở dữ liệu (ví dụ: PostgreSQL RDS) làm kho lưu trữ phụ trợ" cho MLflow khi production. |
 | M04 | 08-production/23-data-engineering.md | không | PostgreSQL chỉ là một lựa chọn cơ sở dữ liệu phổ biến, không gắn với MLflow. |
 | M05 | 03-model/09-tuning.md | **khai** | `mlflow_callback = MLflowLoggerCallback(...)` cắm vào `RunConfig(callbacks=[mlflow_callback])` của Ray Tune, kèm câu giải thích mọi lần chạy được theo dõi tới MLflow. |
-| M06 | 07-reproducibility/19-versioning.md | **khai** | Tự đủ cả hai vế: local là thư mục cục bộ (`MODEL_REGISTRY = Path("/tmp/mlflow")`), production là S3 cho artifact store. |
+| M06 | 07-reproducibility/19-versioning.md | không | File không tự nêu tiền đề của câu hỏi — có cả hai vế local (`/tmp/mlflow`) và production (S3), nhưng MLflow là "công cụ theo dõi thử nghiệm được dùng trong khoá học" chỉ có qua đường dẫn URL. |
 | M06 | 08-production/20-jobs-and-services.md | không | Chỉ có lệnh `aws s3 cp` sổ đăng ký lên S3 — thiếu vế local và không nói về artifact store. |
 | M07 | 03-model/07-training.md | không | "OpenAI" là nhà cung cấp API LLM, không liên quan ai dùng Weights and Biases. |
 | M08 | 02-data/05-preprocessing.md, 03-model/11-serving.md | không | "HuggingFace" là URL từ vựng / framework phục vụ, không liên quan ai dùng Comet ML. |
@@ -67,16 +71,7 @@ nguyên văn (gồm cả cấp lượt).
 | H01.2 | 03-model/07-training.md | **khai** | Luồng Ray: `ds = load_data()` rồi `stratify_split(ds, stratify="tag", …)` — tự trả lời hàm chia trên Ray. |
 | H01.2 | 03-model/08-experiment-tracking.md | **khai** | Cùng dòng `stratify_split(ds, stratify="tag", …)` trên Ray Dataset. |
 | H01.2 | 03-model/09-tuning.md | **khai** | Cùng dòng `stratify_split(ds, stratify="tag", …)` trên Ray Dataset. |
-| H03.1 | 08-production/20-jobs-and-services.md | **khai** | `# madewithml/serve.py` … `@serve.ingress(app)` trên `ModelDeployment` — tự trả lời decorator. Xem lưu ý dưới. |
+| H03.1 | 08-production/20-jobs-and-services.md | không | File không tự nêu tiền đề của câu hỏi — `@serve.ingress(app)` chỉ nằm trong một mẹo về scale, file không có chữ FastAPI nào nên không nói `app` là ứng dụng FastAPI được gắn vào Ray Serve. |
 | H03.2 | 08-production/21-cicd.md | **khai** | Workflow serve chạy `anyscale service rollout --service-config-file deploy/services/serve_model.yaml`, kèm "mô hình … được triển khai vào thực tiễn". |
 | H05.1 | 08-production/21-cicd.md | không | Chỉ `pip install mkdocstrings==0.21.2` — không nói plugin đọc docstring để điền trang tài liệu. |
 | H07.1 | 08-production/23-data-engineering.md | không | S3 là lựa chọn data lake, Snowflake là data warehouse — không nói về chỗ lưu tập dữ liệu thay GitHub khi lập phiên bản. |
-
-### Lưu ý: H03 không còn bắt buộc đổi file sau lượt 1
-
-Khối chú thích nhóm 13 ghi H03 là chuỗi mà "lượt sau cần file khác lượt trước". Khai
-`08-production/20-jobs-and-services.md` cho H03.1 là đúng (file đó tự trả lời decorator),
-nhưng hệ quả: 20-jobs giờ là nguồn chấp nhận của **cả ba lượt** H03 — một hệ chỉ truy hồi
-20-jobs vẫn dẫn đúng nguồn suốt chuỗi. Không sửa câu (nội dung câu mới không được đổi ngoài
-`source_any`/`quote_any`); ghi lại ở đây để người đọc kết quả H03 biết chuỗi này không còn
-đo việc chuyển file giữa các lượt.
