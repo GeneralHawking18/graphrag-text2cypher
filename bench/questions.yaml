@@ -1293,7 +1293,9 @@ questions:
         source_any: ["03-model/07-training.md"]
         quote_any:
           "03-model/07-training.md": '# Load and split data ds = load_data() train_ds, val_ds = stratify_split(ds, stratify="tag", test_size=test_size)'
-      - question: "Ngoài ra, để các thao tác trên dữ liệu của nó cho kết quả tất định, tái tạo được, khoá học phải bật thiết lập nào?"
+      - question: "Ngoài ra, muốn mỗi lần chạy lại phần xử lý dữ liệu bằng nó đều ra đúng cùng một kết quả thì khoá học cấu hình thêm gì?"
+        # Soát trước đóng băng: diễn đạt lại — câu cũ ("thao tác trên dữ liệu", "thiết
+        # lập") lặp gần nguyên văn 06-distributed-data:15.
         # "nó" = Ray. Đứng một mình thì lẫn với set_seeds / random_state=1234 (07-training,
         # 03-preparation); trong ngữ cảnh Ray Data chỉ có preserve_order ("thiết lập duy nhất").
         expect_any: ["preserve_order"]
@@ -1310,7 +1312,9 @@ questions:
         expect_all: ["Ray Tune"]
         source: "03-model/09-tuning.md"
         quote: "Chúng ta sẽ sử dụng Ray Tune với [tích hợp HyperOpt]"
-      - question: "Nó cho phép tối đa bao nhiêu lần chạy song song, và giới hạn đó được đặt bằng lớp nào?"
+      - question: "Với nó, khoá học cho tối đa mấy trial chạy cùng một lúc, và chặn con số đó bằng lớp nào?"
+        # Soát trước đóng băng: diễn đạt lại — câu cũ ("số lần chạy tối đa", "song song",
+        # "đặt") lặp gần nguyên văn 09-tuning:86.
         # Đứng một mình thì lẫn với ActorPoolStrategy(max_size=2) khi dự đoán theo lô
         # (03-model/11-serving.md) hay num_replicas của Ray Serve.
         expect_all: ["ConcurrencyLimiter"]
@@ -1447,10 +1451,13 @@ questions:
         expect_any: ["Kolmogorov", "KSDrift", "kiểm định KS", "KS test", "KS-test"]
         source: "08-production/22-monitoring.md"
         quote: "bài kiểm tra [Kolmogorov-Smirnov (KS)](https://en.wikipedia.org/wiki/Kolmogorov%E2%80%93Smirnov_test) nổi bật lên như một lựa chọn được ưa chuộng hàng đầu. ... from alibi_detect.cd import KSDrift"
-      - question: "Còn với dữ liệu phân loại thì sao?"
-        # Lượt yếu nhất theo luật 3: "phân loại → chi bình phương" là kiến thức giáo khoa.
-        # Giữ vì là lượt lược đối tượng thuần nhất của nhóm.
-        expect_any: ["chi-square", "chi square", "chisquare", "chi bình phương", "khi bình phương"]
+      - question: "Còn với dữ liệu phân loại thì sao, khoá học dùng lớp nào cho việc đó?"
+        # Soát trước đóng băng: câu cũ ("Còn với dữ liệu phân loại thì sao?") chấm tên kiểm
+        # định chi bình phương — kiến thức giáo khoa, LLM không ngữ cảnh cũng đậu (luật 3).
+        # Nay hỏi LỚP và chỉ chấm `ChiSquareDrift` — dữ kiện riêng của tài liệu. "việc đó"
+        # = phát hiện trôi dạt (lượt 1); đứng riêng "lớp nào cho việc đó" không có tiền ngữ.
+        # `ChiSquareDrift` không có trong chuỗi chấm hay quote lượt 1 (chỉ KSDrift).
+        expect_any: ["ChiSquareDrift"]
         source: "08-production/22-monitoring.md"
         quote: "[Kiểm định Chi bình phương của Pearson (Pearson's chi-squared test)] ... from alibi_detect.cd import ChiSquareDrift"
       - question: "Và khi dữ liệu là embedding văn bản nhiều chiều — giảm chiều bằng mô hình gì, rồi đo bằng phương pháp nào?"
