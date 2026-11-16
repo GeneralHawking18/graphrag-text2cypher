@@ -1549,3 +1549,182 @@ questions:
       - "Entrypoint của Service dựng ModelDeployment với run_id của mô hình đã huấn luyện."
     source: "08-production/20-jobs-and-services.md"
     quote: 'Ở cuối tập lệnh `workloads.sh`, chúng ta lưu đăng ký mô hình của mình (với các cấu phần mô hình đã lưu) và kết quả từ các workloads khác nhau sang S3. ... aws s3 cp $MODEL_REGISTRY s3://madewithml/$GITHUB_USERNAME/mlflow/ --recursive aws s3 cp results/ s3://madewithml/$GITHUB_USERNAME/results/ --recursive ... subprocess.check_output(["aws", "s3", "cp", f"s3://madewithml/{github_username}/mlflow/", str(MODEL_REGISTRY), "--recursive"]) ... run_id = [line.strip() for line in open("run_id.txt")][0] entrypoint = ModelDeployment.bind(run_id=run_id, threshold=0.9) ... Trong tập lệnh này, trước tiên chúng ta kéo các artifacts đã lưu trước đó từ bucket S3 sang bộ nhớ cục bộ của chúng ta và sau đó xác định entrypoint cho mô hình của chúng ta. ... import_path: deploy.services.serve_model:entrypoint'
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # NHÓM 15 — GÕ LỖI (24 biến thể, R-S01-kd … R-S12-sc)
+  # Người dùng thật gõ không dấu hoặc gõ nhầm. Mỗi câu gốc S01–S12 có hai biến thể:
+  # `-kd` bỏ dấu (variant: khong_dau), `-sc` hoán đúng một cặp chữ cái liền kề trong
+  # một từ ≥ 4 chữ cái (variant: sai_chinh_ta). Biến thể THỪA HƯỞNG đáp án và nguồn
+  # (expect_*, source, sources, source_any) của câu gốc — không tự khai. Chấm bằng
+  # chuỗi nhưng KHÔNG tính vào con số tiêu đề; so với câu gốc để đo độ bền.
+  # SINH BẰNG `python bench/robustness.py` (tất định) — không sửa tay: kiem_bien_the()
+  # bác mọi biến thể khác đầu ra của script. Biến thể theo tập (dev/holdout) của câu gốc.
+  # ─────────────────────────────────────────────────────────────────────────────
+
+  - id: R-S01-kd
+    group: robustness
+    since: 4
+    variant_of: S01
+    variant: khong_dau
+    question: Rang buoc do tre khi phan loai noi dung dau vao la bao nhieu?
+
+  - id: R-S01-sc
+    group: robustness
+    since: 4
+    variant_of: S01
+    variant: sai_chinh_ta
+    question: Ràng buộc độ trễ khi phân olại nội dung đầu vào là bao nhiêu?
+
+  - id: R-S02-kd
+    group: robustness
+    since: 4
+    variant_of: S02
+    variant: khong_dau
+    question: Danh sach cac danh muc (tag) da duoc phe duyet gom nhung gi?
+
+  - id: R-S02-sc
+    group: robustness
+    since: 4
+    variant_of: S02
+    variant: sai_chinh_ta
+    question: Danh sách các danh mục (tag) đã được phê udyệt gồm những gì?
+
+  - id: R-S03-kd
+    group: robustness
+    since: 4
+    variant_of: S03
+    variant: khong_dau
+    question: Cong cu theo doi thu nghiem nao duoc dung trong khoa hoc?
+
+  - id: R-S03-sc
+    group: robustness
+    since: 4
+    variant_of: S03
+    variant: sai_chinh_ta
+    question: Công cụ theo dõi thử nghiệm nào được dùng torng khoá học?
+
+  - id: R-S04-kd
+    group: robustness
+    since: 4
+    variant_of: S04
+    variant: khong_dau
+    question: Framework nao duoc dung de phuc vu mo hinh?
+
+  - id: R-S04-sc
+    group: robustness
+    since: 4
+    variant_of: S04
+    variant: sai_chinh_ta
+    question: Framework nào đợưc dùng để phục vụ mô hình?
+
+  - id: R-S05-kd
+    group: robustness
+    since: 4
+    variant_of: S05
+    variant: khong_dau
+    question: Metric nao duoc chon de toi uu hoa cho bai toan phan loai nay?
+
+  - id: R-S05-sc
+    group: robustness
+    since: 4
+    variant_of: S05
+    variant: sai_chinh_ta
+    question: Metric nào được chọn để tối ưu hoá cho bài toán hpân loại này?
+
+  - id: R-S06-kd
+    group: robustness
+    since: 4
+    variant_of: S06
+    variant: khong_dau
+    question: Ba thanh phan chinh cua he thong logging la gi?
+
+  - id: R-S06-sc
+    group: robustness
+    since: 4
+    variant_of: S06
+    variant: sai_chinh_ta
+    question: Ba thành phần chính của hệ thống olgging là gì?
+
+  - id: R-S07-kd
+    group: robustness
+    since: 4
+    variant_of: S07
+    variant: khong_dau
+    question: Cap do log nao co muc uu tien cao nhat?
+
+  - id: R-S07-sc
+    group: robustness
+    since: 4
+    variant_of: S07
+    variant: sai_chinh_ta
+    question: Cấp độ log nào có mức ưu têin cao nhất?
+
+  - id: R-S08-kd
+    group: robustness
+    since: 4
+    variant_of: S08
+    variant: khong_dau
+    question: Nguong xac suat mac dinh cua ModelDeploymentRobust la bao nhieu?
+
+  - id: R-S08-sc
+    group: robustness
+    since: 4
+    variant_of: S08
+    variant: sai_chinh_ta
+    question: Ngưỡng xác suất mặc định của ModeleDploymentRobust là bao nhiêu?
+
+  - id: R-S09-kd
+    group: robustness
+    since: 4
+    variant_of: S09
+    variant: khong_dau
+    question: Handler `info` ghi log ra file nao?
+
+  - id: R-S09-sc
+    group: robustness
+    since: 4
+    variant_of: S09
+    variant: sai_chinh_ta
+    question: aHndler `info` ghi log ra file nào?
+
+  - id: R-S10-kd
+    group: robustness
+    since: 4
+    variant_of: S10
+    variant: khong_dau
+    question: Kich thuoc toi da cua mot file log truoc khi xoay vong la bao nhieu?
+
+  - id: R-S10-sc
+    group: robustness
+    since: 4
+    variant_of: S10
+    variant: sai_chinh_ta
+    question: Kích thước tối đa của một file log trước khi xoay vnòg là bao nhiêu?
+
+  - id: R-S11-kd
+    group: robustness
+    since: 4
+    variant_of: S11
+    variant: khong_dau
+    question: Nguoi dung muc tieu cua san pham la ai?
+
+  - id: R-S11-sc
+    group: robustness
+    since: 4
+    variant_of: S11
+    variant: sai_chinh_ta
+    question: Người ùdng mục tiêu của sản phẩm là ai?
+
+  - id: R-S12-kd
+    group: robustness
+    since: 4
+    variant_of: S12
+    variant: khong_dau
+    question: Khi suy luan truc tuyen, mo hinh can duoc trien khai nhu the nao?
+
+  - id: R-S12-sc
+    group: robustness
+    since: 4
+    variant_of: S12
+    variant: sai_chinh_ta
+    question: Khi suy luận trực tuyến, mô hìhn cần được triển khai như thế nào?
