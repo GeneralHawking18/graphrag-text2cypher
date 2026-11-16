@@ -130,7 +130,9 @@ theo lượt và theo chuỗi, robustness delta (biến thể − câu gốc), s
 
 Mỗi câu thuộc đúng một tập, ghi trong `splits.json` (sinh bằng `splits.py --write`: chia
 phân tầng theo nhóm, tất định theo id, chuỗi `multi_turn` là một đơn vị không tách, biến
-thể `robustness` đi theo câu gốc). Câu đã ở tập nào thì ở mãi tập đó.
+thể `robustness` đi theo câu gốc). Câu đã ở tập nào thì ở mãi tập đó. Đề v4 mà
+`splits.json` vắng hoặc rỗng thì runner dừng với mã 1 (cả lượt đo, `--dry-run` lẫn
+`--regrade`) — không bao giờ chạy như `all`.
 
 | Tập | Dùng khi nào |
 |---|---|

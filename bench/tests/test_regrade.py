@@ -103,7 +103,9 @@ def _chuan_bi(tmp_path, monkeypatch, run, cau_hoi, splits=None):
     qf.write_text(yaml.safe_dump({"meta": {"version": 4, "frozen_at": "x"},
                                   "questions": cau_hoi}, allow_unicode=True), encoding="utf-8")
     monkeypatch.setattr(run_bench, "QUESTIONS", qf)
-    monkeypatch.setattr(run_bench, "nap_split", lambda: splits or {})
+    # Đề v4 thiếu splits thì --regrade dừng (I4): mặc định gán mọi câu vào dev.
+    splits = splits or {q["id"]: "dev" for q in cau_hoi}
+    monkeypatch.setattr(run_bench, "nap_split", lambda: splits)
     monkeypatch.setattr(run_bench, "validate", lambda qs, sp=None: [])
     monkeypatch.setattr(run_bench, "git_rev", lambda: "newsha")
     f = tmp_path / "goc.json"

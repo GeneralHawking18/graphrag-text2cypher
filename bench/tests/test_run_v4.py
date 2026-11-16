@@ -169,3 +169,38 @@ def test_de_cu_chay_nhu_all_va_ghi_split_all(tmp_path, monkeypatch):
     d = json.loads(next((tmp_path / "res").glob("*.json")).read_text(encoding="utf-8"))
     assert d["split"] == "all"
     assert "corpus_manifest_sha" not in d
+
+
+# --- I4: đề v4 thiếu splits.json thì dừng, không chạy như `all` ---------------------
+
+def test_de_v4_thieu_splits_thi_dung_ma_1(tmp_path, monkeypatch, capsys):
+    he = GiaCoTrangThai()
+    _chuan_bi_main(tmp_path, monkeypatch, 4, {}, he, corpus=tmp_path)
+    monkeypatch.setattr(run_bench, "kiem_corpus", lambda root, manifest: None)
+    assert chay(run_bench.main()) == 1
+    assert "splits.json" in capsys.readouterr().out
+    assert he.goi == [] and not (tmp_path / "res").exists()
+
+
+def test_de_v4_thieu_splits_dry_run_cung_dung(tmp_path, monkeypatch, capsys):
+    _chuan_bi_main(tmp_path, monkeypatch, 4, {}, GiaCoTrangThai(), corpus=tmp_path)
+    monkeypatch.setattr(run_bench.sys, "argv", ["run_bench.py", "--dry-run"])
+    assert chay(run_bench.main()) == 1
+    assert "splits.json" in capsys.readouterr().out
+
+
+def test_regrade_de_v4_thieu_splits_thi_dung(tmp_path, monkeypatch, capsys):
+    import yaml
+    qf = tmp_path / "q.yaml"
+    qf.write_text(yaml.safe_dump({"meta": {"version": 4, "frozen_at": "x"},
+                                  "questions": [don("S01")]}, allow_unicode=True),
+                  encoding="utf-8")
+    monkeypatch.setattr(run_bench, "QUESTIONS", qf)
+    monkeypatch.setattr(run_bench, "nap_split", lambda: {})
+    f = tmp_path / "r.json"
+    f.write_text(json.dumps({"run_id": "r", "system": "vector", "questions_version": 4,
+                             "split": "dev", "results": []}), encoding="utf-8")
+    monkeypatch.setattr(run_bench.sys, "argv", ["run_bench.py", "--regrade", str(f)])
+    assert chay(run_bench.main()) == 1
+    assert "splits.json" in capsys.readouterr().out
+    assert not (tmp_path / "r-regrade.json").exists()

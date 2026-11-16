@@ -993,6 +993,11 @@ def compare_systems(paths: list[Path], runs: list[dict[str, Any]] | None = None)
             print(f"  {n:<16} recall {d:>+6.1f}   nhiều bước {dm:>+6.1f}   từ chối {da:>+6.1f}")
 
 
+LOI_THIEU_SPLITS = ("Đề v{v} cần bench/splits.json (vắng hoặc rỗng) — dừng. Thiếu nó thì "
+                   "không giữ kín được holdout và không khoá được corpus; khôi phục file "
+                   "(git checkout bench/splits.json) rồi chạy lại.")
+
+
 def _don_vi_se_chay(questions: list[dict[str, Any]], splits: dict[str, str],
                     split: str) -> list[tuple[dict[str, Any], str]]:
     """Các (đơn vị, tập) mà một lượt chạy sẽ đo: mở đề rồi lọc theo tập."""
@@ -1165,7 +1170,10 @@ async def _chay_cham_lai(args_regrade: str, no_judge: bool) -> int:
     doc = yaml.safe_load(QUESTIONS.read_text(encoding="utf-8"))
     questions = loc_retired(doc["questions"], doc["meta"]["version"])
     splits = nap_split()
-    errs = validate(questions, splits if doc["meta"]["version"] >= 4 and splits else None)
+    if doc["meta"]["version"] >= 4 and not splits:
+        print(LOI_THIEU_SPLITS.format(v=doc["meta"]["version"]))
+        return 1
+    errs = validate(questions, splits if doc["meta"]["version"] >= 4 else None)
     if errs:
         print("BỘ ĐỀ CÓ LỖI — sửa trước khi chấm lại:")
         for e in errs:
@@ -1367,9 +1375,13 @@ async def main() -> int:
 
     doc = yaml.safe_load(QUESTIONS.read_text(encoding="utf-8"))
     questions = loc_retired(doc["questions"], doc["meta"]["version"])
-    # Đề cũ (< v4) hoặc chưa có splits.json: chạy như `all`, không khoá corpus.
+    # Đề cũ (< v4): chạy như `all`, không khoá corpus. Đề v4 mà thiếu splits.json thì
+    # dừng hẳn — chạy như `all` sẽ in ✓/✗ của cả holdout và bỏ khoá corpus.
     splits = nap_split()
-    de_v4 = doc["meta"]["version"] >= 4 and bool(splits)
+    de_v4 = doc["meta"]["version"] >= 4
+    if de_v4 and not splits:
+        print(LOI_THIEU_SPLITS.format(v=doc["meta"]["version"]))
+        return 1
     split = (args.split or "dev") if de_v4 else "all"
 
     errs = validate(questions, splits if de_v4 else None)

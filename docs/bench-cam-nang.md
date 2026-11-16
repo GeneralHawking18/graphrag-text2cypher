@@ -122,7 +122,8 @@ quan sát được của lượt nạp (số chunk, số file) vào sổ.
 
 `dev` là mặc định; `holdout` chỉ khi sắp giữ một thay đổi; `all` cho các hệ đối chứng. Các
 nút so sánh cũng nhận `--split` để chiếu lượt toàn đề về một tập trước khi so. Hai lượt khác
-tập không so được.
+tập không so được. Bảng chia tập nằm ở `bench/splits.json`; thiếu file này máy từ chối chạy
+đề v4 (mã 1) thay vì lặng lẽ thi cả đề.
 
 ### 4. `--compare A.json B.json` — cùng thí sinh, trước và sau khi sửa
 
