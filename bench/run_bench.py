@@ -828,6 +828,9 @@ def validate(questions: list[dict[str, Any]],
                 if not _co_nguon(t):
                     errs.append(f"{qid}.{i}: lượt thiếu source/sources")
             continue
+        # Câu một lượt phải có lời hỏi thật — thiếu thì lượt đo gặp KeyError / câu hỏng.
+        if not isinstance(q.get("question"), str) or not q["question"].strip():
+            errs.append(f"{qid}: thiếu question (phải là chuỗi khác rỗng)")
         if q.get("group") == "explain":
             if not isinstance(q.get("reference"), str) or not q.get("reference"):
                 errs.append(f"{qid}: explain phải có reference là chuỗi")

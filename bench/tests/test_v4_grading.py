@@ -79,7 +79,8 @@ def test_validate_bat_tung_luat_nhom_moi():
     assert _loi([{**ok_h, "turns": [turn, {"question": "b?", "expect_any": ["y"]}]}], "source")
     assert _loi([{**ok_h, "turns": [turn, {"expect_any": ["y"], "source": "a.md"}]}], "question")
     # explain
-    ok_e = {"id": "E01", "group": "explain", "reference": "r", "claims": ["a", "b"], "source": "a.md"}
+    ok_e = {"id": "E01", "group": "explain", "question": "q", "reference": "r",
+            "claims": ["a", "b"], "source": "a.md"}
     assert validate([ok_e]) == []
     assert _loi([{**ok_e, "reference": 3}], "reference")
     assert _loi([{**ok_e, "claims": ["a"]}], "claims")
@@ -126,3 +127,24 @@ def test_validate_bat_cau_thieu_split_va_bien_the_lech_tap():
 
 def _loi_s(qs, splits, mau):
     return [e for e in validate(qs, splits) if mau in e]
+
+
+def test_validate_bat_cau_thieu_question():
+    """Câu không phải multi_turn phải có `question` là chuỗi khác rỗng (U08 từng mất trường này)."""
+    ok = _hop("S01")
+    assert validate([ok]) == []
+    thieu = {k: v for k, v in ok.items() if k != "question"}
+    assert _loi([thieu], "S01: thiếu question")
+    assert _loi([{**ok, "question": ""}], "S01: thiếu question")
+    assert _loi([{**ok, "question": "   \n"}], "S01: thiếu question")
+    assert _loi([{**ok, "question": 3}], "S01: thiếu question")
+    u = {"id": "U08", "group": "ambiguous", "expect_clarify": True}
+    assert _loi([u], "U08: thiếu question")
+    assert not _loi([{**u, "question": "q?"}], "question")
+
+
+def test_validate_khong_bao_oan_multi_turn_khong_co_question_cap_cau():
+    turn = {"question": "a?", "expect_any": ["x"], "source": "a.md"}
+    h = {"id": "H01", "group": "multi_turn", "turns": [turn, dict(turn)]}
+    assert "question" not in h
+    assert validate([h]) == []
