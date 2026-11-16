@@ -128,7 +128,10 @@ tinh chỉnh một hệ và muốn biết nó khá lên hay tệ đi.
 ### 5. `--compare-systems A.json B.json C.json ...` — xếp hạng nhiều thí sinh
 
 Nhiều hệ cạnh nhau trên cùng đề, kèm cột chênh so với hệ đầu tiên (thường đặt
-`no_retrieval` đứng đầu để thấy truy xuất *thực sự* đóng góp bao nhiêu).
+`no_retrieval` đứng đầu để thấy truy xuất *thực sự* đóng góp bao nhiêu). Hệ đối chứng thi
+cả đề (`all`) còn `chatbot` thi `dev`, nên thêm `--split dev` để chiếu về cùng tập — không
+thì máy từ chối ("khác tập"). Điều này đúng cho cả `--compare`, `--gate`, `--noise-band`:
+các lượt đem so phải cùng tập.
 
 ### 6. `--noise-band r1.json r2.json r3.json` — đo độ rung
 

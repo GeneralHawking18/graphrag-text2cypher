@@ -68,14 +68,21 @@ Xếp các hệ cạnh nhau — **đặt mốc đối chứng lên đầu**, c�
 
 ```bash
 uv run --project services/chat-service python bench/run_bench.py --compare-systems \
-    bench/results/<no_retrieval>.json bench/results/<chatbot>.json
+    bench/results/<no_retrieval>.json bench/results/<chatbot>.json --split dev
 ```
+
+Lượt đo toàn đề (`all`) của các hệ đối chứng phải được chiếu về cùng tập với lượt của
+`chatbot` bằng `--split dev` trước khi so; thiếu `--split` thì runner từ chối ("khác tập").
+Quy tắc này áp dụng cho cả `--compare`, `--gate` và `--noise-band`: các lượt đem so phải
+cùng tập, và `--split dev` chiếu mọi lượt `all` về `dev`.
 
 So hai lần chạy **cùng một hệ** (trước/sau một cải tiến):
 
 ```bash
 uv run --project services/chat-service python bench/run_bench.py --compare bench/results/A.json bench/results/B.json
 ```
+
+(A và B cùng tập; lượt `all` mà so với lượt `dev` thì thêm `--split dev`.)
 
 Hai lượt chỉ so được khi cùng phiên bản đề, cùng `split`, cùng sha corpus.
 

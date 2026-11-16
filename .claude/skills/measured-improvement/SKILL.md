@@ -46,6 +46,10 @@ Hệ được tối ưu là `chatbot`; `no_retrieval`, `long_context`, `vector` 
 mốc tham khảo, **không tối ưu chúng**. Mốc cần có cho hệ được tối ưu: các lượt `dev` (đủ
 ba lượt để đo biên nhiễu) và một lượt `--split holdout` — mốc `holdout` cho bước 7.
 
+Lượt đối chứng ghi tập `all`, lượt `chatbot` ghi tập `dev`: khi đem so (`--compare`,
+`--compare-systems`, `--gate`, `--noise-band`) mà các file thuộc tập khác nhau thì thêm
+`--split dev` để chiếu về cùng tập, không thì runner từ chối ("khác tập").
+
 **Không lấy file mới nhất theo thời gian** — nó có thể thuộc một thí nghiệm vừa bị bỏ.
 
 **Nạp corpus một lần cho mỗi cấu hình**, không nạp lại trước từng lượt đo. Mỗi lần cấu
