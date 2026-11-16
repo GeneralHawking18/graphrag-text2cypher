@@ -116,7 +116,9 @@ Chỉ `chatbot` được sửa cho tốt lên. Với ba hệ kia dùng `--split 
 
 Câu nào hỏng đường truyền (lỗi mạng, hết hạn mức, máy chủ trả lỗi) hoặc trả về rỗng thì
 ghi "lỗi vận chuyển": tính là trượt, nhưng không bị coi là bịa hay đoán bừa. Bảng điểm in
-số câu lỗi; lượt mốc có lỗi thì nên chạy lại. Nếu từ 20% số câu trở lên lỗi như vậy thì
+số câu lỗi. **Luật cứng: lượt mốc có lỗi đường truyền trên câu tiêu đề hoặc câu
+`out_of_scope` thì chạy lại lượt đó — không dùng làm mốc, không dùng để đo độ rung
+(`--noise-band`).** Nếu từ 20% số câu trở lên lỗi như vậy thì
 máy in "KHÔNG GHI KẾT QUẢ" và thoát mã 2 — đó là hỏng hạ tầng (hệ chưa chạy, sai cổng, hết
 hạn mức), không phải điểm số; sửa hạ tầng rồi chạy lại.
 
