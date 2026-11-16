@@ -1380,12 +1380,16 @@ questions:
   # Đạt = đủ mọi ý VÀ không mâu thuẫn.
   # Luật soạn:
   #   1. Lý do / cơ chế phải là của TÀI LIỆU NÀY (vì sao chọn X, luồng đi qua những
-  #      bước nào) — tránh câu LLM không đọc tài liệu cũng nói đủ ý.
+  #      bước nào) — tránh câu LLM không đọc tài liệu cũng nói đủ ý; câu hỏi không lộ ý.
   #   2. Mỗi `claim` là MỘT mệnh đề nguyên tử, tự đứng được, kiểm có/không độc lập.
-  #   3. Mọi `claim` có chỗ dựa trong `quote`; ý phụ để ở `reference`, không vào claims.
-  #   4. `reference` 1–3 câu, nêu rõ điểm mà câu trả lời sai điển hình sẽ nói ngược.
-  # Phủ 8/8 thư mục: 01 (E01), 02 (E06), 03 (E02), 04 (E03), 05 (E04), 06 (E07),
-  # 07 (E05), 08 (E08, E09, E10).
+  #   3. Mọi `claim` và mọi mệnh đề của `reference` có chỗ dựa trong `quote`; ý phụ để
+  #      ở `reference`, không vào claims.
+  #   4. `reference` 1–3 câu, không khẳng định điều quote không nói — giám khảo coi
+  #      câu trả lời nói ngược `reference` là mâu thuẫn, nên một khẳng định thừa sẽ
+  #      phạt oan câu trả lời đúng theo một đoạn khác của corpus.
+  # Phủ 6/8 thư mục: 01 (E01), 02 (E06), 03 (E02, E03, E04), 06 (E07), 07 (E05),
+  # 08 (E08, E09, E10). 04-developing và 05-utilities không có lý lẽ / cơ chế nào mà
+  # LLM không đọc tài liệu khó nêu đủ (các câu E03, E04 cũ bị thay vì lý do này).
   # ─────────────────────────────────────────────────────────────────────────────
 
   - id: E01
@@ -1394,7 +1398,7 @@ questions:
     question: "Theo bài thiết kế hệ thống, vì sao vẫn nên bắt đầu bằng những phương pháp đơn giản (như khớp văn bản dựa trên quy tắc) dù chúng có thể không đạt mục tiêu hiệu suất?"
     # 07-training "bỏ qua" bước dựa trên quy tắc để đi thẳng tới LLM cho bài này — đó
     # là lựa chọn mô hình, không phủ nhận ba lợi thế ở đây; không file nào nói ngược.
-    reference: "Bài thiết kế hệ thống nêu ba lợi thế của việc bắt đầu đơn giản: nhận phản hồi nội bộ về tiện ích từ đầu đến cuối, làm thử nghiệm A/B để hiểu thiết kế UI/UX, và triển khai cục bộ để bắt đầu tạo ra thêm dữ liệu cần cho các phương pháp phức tạp hơn. Lý do KHÔNG phải là phương pháp đơn giản cho hiệu suất tốt hơn — tài liệu thừa nhận chúng có thể không đạt mục tiêu hiệu suất."
+    reference: "Bài thiết kế hệ thống nêu ba lợi thế của việc bắt đầu đơn giản, dù các phương pháp đơn giản có thể không đạt mục tiêu hiệu suất: nhận phản hồi nội bộ về tiện ích từ đầu đến cuối, làm thử nghiệm A/B để hiểu thiết kế UI/UX, và triển khai cục bộ để bắt đầu tạo ra thêm dữ liệu cần cho các phương pháp phức tạp hơn."
     claims:
       - "Bắt đầu đơn giản giúp nhận phản hồi nội bộ về tiện ích từ đầu đến cuối (end-to-end) của hệ thống."
       - "Bắt đầu đơn giản cho phép làm thử nghiệm A/B để hiểu thiết kế UI/UX."
@@ -1406,56 +1410,58 @@ questions:
     group: explain
     since: 4
     question: "Chuẩn đối sánh cho thấy GPT-4 few-shot đạt f1 khoảng 93%, vậy vì sao khoá học vẫn tinh chỉnh một mô hình BERT nhỏ cho bài toán gán thẻ?"
-    # Các lần tinh chỉnh về sau (08-experiment-tracking f1 ≈ 0,927; 09-tuning ≈ 0,947)
-    # nhất quán với "tương tự/hơi tốt hơn". Lý do về LLM mã nguồn mở (quyền sở hữu dữ
-    # liệu, tối ưu hoá) cùng file nói về OSS LLM nói chung — nêu thêm không phải mâu thuẫn.
-    reference: "Khoá học chọn BERT nhỏ vì nó dễ huấn luyện và tinh chỉnh hơn (quy trình cho LLM lớn hơn cũng tương tự, chỉ cần nhiều tính toán hơn). Tài liệu khẳng định tinh chỉnh một LLM với tập dữ liệu huấn luyện thích hợp có thể cho kết quả tương tự hoặc hơi tốt hơn GPT-4 few-shot, với kích thước và chi phí chỉ bằng một phần nhỏ — tức là KHÔNG chấp nhận hiệu suất kém hơn để đổi lấy chi phí."
+    # f1 đo được ở các bài sau dao động (10-evaluation ≈ 0,911 tổng thể; 08 ≈ 0,927;
+    # 09 ≈ 0,947): reference chỉ nói "có thể … tương tự/hơi tốt hơn" như tài liệu, nên
+    # câu trả lời "kém GPT-4 một chút nhưng rẻ hơn nhiều" không bị coi là mâu thuẫn.
+    reference: "Khoá học chọn BERT nhỏ vì nó dễ huấn luyện và tinh chỉnh hơn các LLM lớn (quy trình tinh chỉnh LLM lớn hơn cũng tương tự, chỉ cần nhiều tính toán hơn). Tài liệu cho rằng tinh chỉnh một LLM với tập dữ liệu huấn luyện thích hợp có thể mang lại kết quả tương tự hoặc hơi tốt hơn GPT-4 few-shot, với kích thước và chi phí chỉ bằng một phần nhỏ."
     claims:
       - "Mô hình BERT nhỏ được chọn vì dễ huấn luyện, tinh chỉnh hơn các LLM lớn."
       - "Tinh chỉnh một LLM trên tập dữ liệu huấn luyện thích hợp có thể cho kết quả tương tự hoặc hơi tốt hơn GPT-4 few-shot."
       - "Mô hình được tinh chỉnh chỉ có kích thước, chi phí bằng một phần nhỏ so với GPT-4."
     source: "03-model/07-training.md"
-    quote: "Chúng ta đã chọn mô hình BERT nhỏ hơn cho khóa học của mình vì nó dễ huấn luyện và tinh chỉnh hơn. ... Mô hình tốt nhất của chúng ta là GPT 4 với phương pháp few-shot đạt điểm F1 khoảng 93%. Chúng ta sẽ thấy, trong phần còn lại của khóa học, làm thế nào tinh chỉnh một LLM (fine-tuning an LLM) với một tập dữ liệu đào tạo thích hợp có thể mang lại kết quả tương tự/hơi tốt hơn (với kích thước và chi phí bằng một phần nhỏ của mô hình)."
+    quote: "Chúng ta đã chọn mô hình BERT nhỏ hơn cho khóa học của mình vì nó dễ huấn luyện và tinh chỉnh hơn. Tuy nhiên, quy trình tinh chỉnh cho các LLMs lớn hơn cũng khá tương tự. Chúng yêu cầu tính toán nhiều hơn ... Mô hình tốt nhất của chúng ta là GPT 4 với phương pháp few-shot đạt điểm F1 khoảng 93%. Chúng ta sẽ thấy, trong phần còn lại của khóa học, làm thế nào tinh chỉnh một LLM (fine-tuning an LLM) với một tập dữ liệu đào tạo thích hợp có thể mang lại kết quả tương tự/hơi tốt hơn (với kích thước và chi phí bằng một phần nhỏ của mô hình)."
 
   - id: E03
     group: explain
     since: 4
-    question: "Khi chuyển mã từ notebook sang script, vì sao `ScalingConfig` không được đặt trong `config.py`, và vì sao các hàm dùng chung như `set_seeds` lại nằm trong `utils.py`?"
-    reference: "`config.py` chỉ chứa các thiết lập mà tất cả/hầu hết các khối lượng công việc cùng phụ thuộc (ví dụ cấu hình model registry MLflow); `ScalingConfig` là cấu hình riêng của khối lượng công việc huấn luyện nên ở lại trong `train.py`. Các thành phần dùng lại trên nhiều script (như `set_seeds`, dùng trong cả `train.py` và `tune.py`) được đặt trong `utils.py` thay vì trong các script cốt lõi để tránh phụ thuộc vòng tròn — hai script gọi hàm của nhau."
+    question: "Theo bài đánh giá mô hình, vì sao số liệu tổng thể và số liệu theo từng lớp tốt vẫn chưa đủ để tin rằng mô hình gán thẻ đã học đúng điều cần học?"
+    # Vòng sửa 1: thay câu cũ về config.py/utils.py (lời hỏi lộ ý, ý còn lại là mẫu
+    # Python phổ biến). Câu dịch ở 10-evaluation:299 "các thuật toán này không được áp
+    # dụng vượt ra ngoài các trường hợp sử dụng ban đầu" ngược nghĩa bản gốc — cố ý
+    # KHÔNG đưa vào reference/claims để không phạt câu trả lời theo nghĩa nào.
+    reference: "Bài đánh giá cho rằng chỉ kiểm tra số liệu tổng thể và theo từng lớp là không đủ để triển khai phiên bản mới: có những lát cắt (slices) quan trọng của dữ liệu mà mô hình cần làm thật tốt, và cắt lát giúp xác định các nguồn sai lệch (bias). Ví dụ, mô hình gán thẻ rất có thể đã học cách liên kết thuật toán với ứng dụng nhất định (CNN với thị giác máy tính, Transformer với dự án NLP), trong khi nó cần học cách tập trung vào ứng dụng thay vì thuật toán — điều có thể học được nhờ đủ dữ liệu (mới hoặc lấy mẫu quá mức các dự đoán sai) hoặc ẩn giấu thuật toán."
     claims:
-      - "`config.py` chỉ dành cho các cấu hình được chia sẻ giữa các khối lượng công việc khác nhau."
-      - "`ScalingConfig` là cấu hình riêng của khối lượng công việc huấn luyện."
-      - "Đặt thành phần dùng chung trong `utils.py` thay vì trong các script cốt lõi là để tránh phụ thuộc vòng tròn (hai script gọi hàm của nhau)."
-    source: "04-developing/12-scripting.md"
-    quote: "Tệp này sẽ bao gồm tất cả các thiết lập và cấu hình mà tất cả / hầu hết các khối lượng công việc của chúng ta phụ thuộc vào. ... Chúng ta sẽ không có các cấu hình như `ScalingConfig` của chúng ta ở đây bởi vì đó là những cấu hình cụ thể cho khối lượng công việc đào tạo của chúng ta. Script `config.py` dành cho các cấu hình được chia sẻ trên các khối lượng công việc khác nhau. ... Bạn nên sắp xếp các thành phần dùng chung này ở đây thay vì các scripts cốt lõi để tránh xung đột phụ thuộc vòng tròn (hai scripts gọi các hàm của nhau)."
+      - "Có những lát cắt (slices) quan trọng của dữ liệu mà mô hình cần làm thật tốt, nên phải đánh giá riêng trên chúng."
+      - "Mô hình gán thẻ có thể đã học cách liên kết thuật toán với một ứng dụng nhất định (ví dụ CNN với thị giác máy tính, Transformer với NLP) thay vì tập trung vào ứng dụng."
+    source: "03-model/10-evaluation.md"
+    quote: "Việc chỉ kiểm tra các số liệu tổng thể và của từng lớp là không đủ để triển khai phiên bản mới của chúng ta vào môi trường sản xuất. Có thể có những phần (slices) quan trọng của tập dữ liệu của chúng ta mà chúng ta cần thực hiện thật tốt ... Slicing có thể giúp xác định các nguồn sai lệch (bias) trong dữ liệu của chúng ta. Ví dụ, mô hình của chúng ta rất có thể đã học cách liên kết các thuật toán với các ứng dụng nhất định như CNN được sử dụng cho thị giác máy tính (computer vision) hoặc Transformer được sử dụng cho các dự án NLP. ... Chúng ta cần đảm bảo rằng mô hình của chúng ta học cách tập trung vào ứng dụng thay vì thuật toán. Điều này có thể học được với: - Đủ dữ liệu (mới hoặc qua lấy mẫu quá mức (oversampling) cho các dự đoán sai) - Ẩn giấu thuật toán (masking the algorithm)"
 
   - id: E04
     group: explain
     since: 4
-    question: "Theo bài ghi nhật ký, vì sao các thông báo log chỉ được đặt trong `main.py` và `train.py` mà không đặt trong các tập lệnh như `data.py` hay `evaluate.py`?"
-    # Tài liệu nhắc `main.py` dù cây thư mục ở 12-scripting không có tệp này — giữ đúng
-    # lời tài liệu, câu hỏi không dựa vào sự tồn tại của tệp.
-    reference: "Khoá học khuyên không làm lộn xộn các hàm mô-đun nhỏ bằng câu lệnh log mà ghi log bên ngoài các hàm nhỏ, bên trong các quy trình công việc lớn hơn. `main.py` và `train.py` là các quy trình như vậy: chúng dùng các hàm nhỏ định nghĩa trong các tập lệnh khác (`data.py`, `evaluate.py`, …). Nếu thấy cần log bên trong một hàm nhỏ, đó thường là dấu hiệu hàm đó cần được chia nhỏ hơn nữa."
+    question: "Theo bài đánh giá mô hình, vì sao khi xem các mẫu mà cleanlab (`find_label_issues`) đánh dấu là có vấn đề về nhãn, nên đính kèm cả kết quả dự đoán của mô hình?"
+    # Vòng sửa 1: thay câu cũ về vị trí ghi log (lời hỏi lộ ý). Chỉ 10-evaluation nhắc
+    # cleanlab / confident learning.
+    reference: "Confident learning (cleanlab) xác định các nhãn nhiễu (có hiệu chuẩn) để có thể gán nhãn lại đúng cách. Nhưng không phải mọi mẫu được đánh dấu đều nhất thiết là lỗi gán nhãn — có thể chỉ là các tình huống mà xác suất dự đoán không đủ tự tin. Vì vậy nên đính kèm kết quả dự đoán, để biết cần gán nhãn lại, tăng số lượng mẫu, v.v. như các chiến lược giảm thiểu để cải thiện hiệu suất."
     claims:
-      - "Thông báo log nên đặt bên ngoài các hàm nhỏ, bên trong các quy trình công việc lớn hơn, để không làm lộn xộn các hàm mô-đun."
-      - "`main.py` và `train.py` là các quy trình lớn dùng những hàm nhỏ được định nghĩa trong các tập lệnh khác như `data.py`, `evaluate.py`."
-    source: "05-utilities/14-logging.md"
-    quote: "**ở đâu (where)**: cách tốt nhất là không làm lộn xộn các chức năng mô-đun của chúng ta với các câu lệnh ghi nhật ký. Thay vào đó, chúng ta nên ghi thông báo ra bên ngoài các chức năng nhỏ và bên trong các quy trình công việc lớn hơn. Ví dụ, không có thông báo nhật ký nào bên trong bất kỳ scripts nào của chúng ta ngoại trừ tệp `main.py` và `train.py`. Điều này là do các tập lệnh này sử dụng các hàm nhỏ hơn được định nghĩa trong các tập lệnh khác (`data.py`, `evaluate.py`, v.v.)."
+      - "Không phải mọi mẫu bị cleanlab đánh dấu đều là lỗi gán nhãn; có thể chỉ là trường hợp xác suất dự đoán không đủ tự tin."
+      - "Xem kèm kết quả dự đoán giúp quyết định chiến lược giảm thiểu phù hợp, chẳng hạn gán nhãn lại hay tăng số lượng mẫu."
+    source: "03-model/10-evaluation.md"
+    quote: 'tập trung vào việc xác định các nhãn nhiễu (noisy labels) (với hiệu chuẩn), sau đó có thể được dán nhãn lại đúng cách và được sử dụng để đào tạo. ... label_issues = find_label_issues(labels=y_test, pred_probs=y_prob, return_indices_ranked_by="self_confidence") ... Không phải tất cả các trường hợp này đều nhất thiết là lỗi dán nhãn mà là các tình huống trong đó các xác suất dự đoán không đủ tự tin. Do đó, sẽ hữu ích khi đính kèm các kết quả dự đoán cùng với kết quả. Bằng cách này, chúng ta có thể biết liệu chúng ta có cần phải dán nhãn lại, tăng số lượng mẫu v.v. như các chiến lược giảm thiểu để cải thiện hiệu suất của chúng ta hay không.'
 
   - id: E05
     group: explain
     since: 4
-    question: "Vì sao bài lập phiên bản cho rằng Git không lý tưởng để lưu tập dữ liệu và mô hình, nên làm gì thay thế, và vì sao khoá học vẫn để tập dữ liệu trên GitHub?"
-    # Khác H07.1 (hỏi NƠI lưu ở production: S3/Snowflake): câu này hỏi LÝ DO và cơ
-    # chế con trỏ; S3/Snowflake chỉ là ý phụ trong reference.
-    reference: "Git lưu mọi phiên bản của tệp nên các tệp lớn thay đổi thường xuyên (tập dữ liệu, mô hình) nhanh chóng chiếm hết dung lượng. Thay vào đó nên lưu trong mã các con trỏ (vị trí, ví dụ đường dẫn bucket S3) tới artifact rồi lập phiên bản cho con trỏ và kéo artifact về khi cần. Khoá học vẫn để tập dữ liệu trên GitHub chỉ vì dễ truy cập cho khoá học và vì tập dữ liệu nhỏ; ở production sẽ dùng S3 hoặc kho dữ liệu như Snowflake."
+    question: "Theo bài lập phiên bản, vì sao ở môi trường sản xuất, artifact store và backend store của MLflow phải chuyển từ thư mục cục bộ sang dịch vụ từ xa (như S3 và PostgreSQL RDS)?"
+    # Vòng sửa 1: thay câu cũ (Git và tập dữ liệu) — thu hẹp vẫn còn toàn ý phổ thông
+    # (Git giữ mọi phiên bản, DVC lưu con trỏ). 08-experiment-tracking:41 nêu cùng cặp
+    # S3 / PostgreSQL RDS nhưng không nêu lý do — nhất quán, không nói ngược.
+    reference: "Trong khoá học, artifact store và backend store của MLflow là các thư mục cục bộ; ở sản xuất chúng là dịch vụ từ xa (S3 làm artifact store, dịch vụ cơ sở dữ liệu như PostgreSQL RDS làm backend store). Nhờ vậy các mô hình được lập phiên bản, và những người khác có thông tin xác thực quyền truy cập thích hợp có thể kéo các cấu phần của mô hình về để triển khai."
     claims:
-      - "Git lưu mọi phiên bản của tệp nên các tệp lớn thay đổi thường xuyên nhanh chóng chiếm hết dung lượng."
-      - "Nên lập phiên bản cho con trỏ (vị trí lưu, ví dụ đường dẫn S3) tới artifact thay vì cho bản thân artifact."
-      - "Khoá học để tập dữ liệu trên GitHub vì dễ truy cập cho người học."
-      - "Khoá học để tập dữ liệu trên GitHub vì tập dữ liệu nhỏ."
+      - "Đặt artifact store và backend store ở dịch vụ từ xa giúp các mô hình được lập phiên bản."
+      - "Người khác có thông tin xác thực quyền truy cập thích hợp có thể kéo các cấu phần của mô hình về để triển khai."
     source: "07-reproducibility/19-versioning.md"
-    quote: "hãy nhớ rằng Git lưu trữ mọi phiên bản của tệp của chúng ta, do đó, các tệp lớn thay đổi thường xuyên có thể nhanh chóng chiếm hết dung lượng. Thay vì vậy, lý tưởng nhất là nếu chúng ta có thể lưu trữ các vị trí (con trỏ - pointers) đến các tạo tác (artifacts) lớn này trong mã của chúng ta chứ không phải bản thân các tạo tác đó. ... Mặc dù chúng ta đang lưu tập dữ liệu của mình trên GitHub để dễ dàng truy cập khóa học (và vì tập dữ liệu của chúng ta nhỏ)"
+    quote: "hiện tại chúng ta đang lưu trữ các mô hình của mình cục bộ, trong đó ... artifact và kho lưu trữ phụ trợ (backend store) là các thư mục cục bộ (local directories). ... Trong môi trường sản xuất, chúng sẽ là vùng từ xa (remote) chẳng hạn như S3 cho kho lưu trữ đồ tạo tác (artifact store) và dịch vụ cơ sở dữ liệu (ví dụ: ... làm kho lưu trữ phụ trợ của chúng ta. Bằng cách này, các mô hình của chúng ta có thể được lập phiên bản và những người khác, với thông tin xác thực quyền truy cập thích hợp, có thể kéo (pull) các cấu phần của mô hình và triển khai (deploy) chúng."
 
   - id: E06
     group: explain
@@ -1463,13 +1469,13 @@ questions:
     question: "Sau khi chia train/val có phân tầng (stratify) ở bước chuẩn bị dữ liệu, khoá học kiểm tra hai phần có phân phối lớp giống nhau như thế nào?"
     # 06-distributed-data / 07 / 08 / 09 dùng stratify_split của Ray nhưng không lặp lại
     # bước kiểm tra số đếm — không file nào mô tả cách kiểm khác.
-    reference: "Khoá học đếm tần suất từng lớp (value_counts) trong tập train và tập val rồi so với nhau. Vì tập val chỉ chiếm tỉ lệ test_size của toàn bộ dữ liệu, số đếm của val được nhân với int((1 - test_size) / test_size) — bằng 4 khi test_size = 0,2 — để so được với số đếm của train; số đếm đã điều chỉnh (ví dụ 248/228/84/52) trông rất giống của train (248/228/85/50). Không so số đếm thô của val với train."
+    reference: "Khoá học đếm tần suất từng lớp (value_counts) trong tập train và tập val rồi so với nhau. Vì tập val chỉ chiếm tỉ lệ test_size của toàn bộ dữ liệu, số đếm của val phải được điều chỉnh trước khi so — nhân với int((1 - test_size) / test_size), bằng 4 khi test_size = 0.2 — và số đếm đã điều chỉnh trông rất giống số đếm của train."
     claims:
       - "Khoá học so sánh số đếm (tần suất) của từng lớp trong tập train với tập val."
-      - "Số đếm của tập val được nhân với hệ số (1 - test_size) / test_size (bằng 4 khi test_size = 0,2) trước khi so sánh."
+      - "Số đếm của tập val được nhân với hệ số (1 - test_size) / test_size (bằng 4 khi test_size = 0.2) trước khi so sánh."
       - "Phải điều chỉnh số đếm vì tập val chỉ chiếm tỉ lệ test_size của toàn bộ dữ liệu."
     source: "02-data/03-preparation.md"
-    quote: "Chúng ta có thể xem tần suất của từng lớp trong mỗi phần phân chia: ... train_df.tag.value_counts() ... Trước khi chúng ta xem số lượng lớp trong tập `val`, hãy nhớ rằng tập `val` của chúng ta chỉ bằng `test_size` của toàn bộ tập dữ liệu. Vì vậy, chúng ta cần điều chỉnh số lượng giá trị để có thể so sánh nó với số lượng lớp của tập `train`. ... val_df.tag.value_counts() * int((1-test_size) / test_size) ... Các số lượng đã điều chỉnh này trông rất giống với số lượng của tập `train`."
+    quote: "test_size = 0.2 ... Chúng ta có thể xem tần suất của từng lớp trong mỗi phần phân chia: ... train_df.tag.value_counts() ... Trước khi chúng ta xem số lượng lớp trong tập `val`, hãy nhớ rằng tập `val` của chúng ta chỉ bằng `test_size` của toàn bộ tập dữ liệu. Vì vậy, chúng ta cần điều chỉnh số lượng giá trị để có thể so sánh nó với số lượng lớp của tập `train`. ... val_df.tag.value_counts() * int((1-test_size) / test_size) ... Các số lượng đã điều chỉnh này trông rất giống với số lượng của tập `train`."
 
   - id: E07
     group: explain
@@ -1477,54 +1483,55 @@ questions:
     question: "Bộ kiểm thử dữ liệu của dự án (thư mục tests/data) hoạt động thế nào: dữ liệu được đưa vào bài kiểm thử ra sao, và bài kiểm thử đạt hay trượt dựa trên điều gì?"
     # 20-jobs-and-services gọi cùng lệnh `pytest --dataset-loc=$DATASET_LOC tests/data`
     # trong workloads.sh — nhất quán.
-    reference: "Vị trí tập dữ liệu được truyền vào qua cờ `--dataset-loc` mà `tests/data/conftest.py` khai thêm cho pytest (pytest_addoption). Fixture `df` (scope module) đọc CSV bằng pandas và bọc thành `ge.dataset.PandasDataset` của Great Expectations. Bài `test_dataset` áp các kỳ vọng (cột đúng thứ tự, nhãn trong tập cho phép, cặp title–description không trùng, …), gom chúng thành một expectation suite, validate cả bộ và assert `results[\"success\"]` — một kỳ vọng hỏng là bài trượt."
+    reference: "Vị trí tập dữ liệu được truyền vào qua cờ `--dataset-loc` mà `tests/data/conftest.py` khai thêm cho pytest (pytest_addoption). Fixture `df` (scope module) đọc CSV bằng pandas và bọc thành `ge.dataset.PandasDataset` của Great Expectations. Bài kiểm thử gom các kỳ vọng thành một expectation suite, validate cả bộ rồi assert `results[\"success\"]`."
     claims:
       - "Vị trí tập dữ liệu được truyền vào bằng cờ `--dataset-loc` do conftest.py khai thêm cho pytest."
       - "Một fixture đọc tệp CSV và bọc nó thành tập dữ liệu của Great Expectations (PandasDataset)."
       - "Các kỳ vọng được gom thành một bộ kỳ vọng (expectation suite) để kiểm (validate) cùng lúc."
-      - "Bài kiểm thử đạt khi kết quả validate bộ kỳ vọng báo success, tức mọi kỳ vọng đều thành công."
+      - "Bài kiểm thử đạt khi kết quả validate bộ kỳ vọng báo success."
     source: "06-testing/18-testing.md"
-    quote: 'dataset_loc = request.config.getoption("--dataset-loc") df = ge.dataset.PandasDataset(pd.read_csv(dataset_loc)) ... Thay vì chạy từng cái này một cách riêng lẻ, chúng ta có thể kết hợp tất cả chúng thành một bộ kỳ vọng (expectation suite). ... expectation_suite = df.get_expectation_suite(discard_failed_expectations=False) results = df.validate(expectation_suite=expectation_suite, only_return_failures=True).to_json_dict() assert results["success"] ... Chúng tôi đã thêm cờ `--dataset-loc` cho pytest bằng cách chỉ định trong tập lệnh `tests/data/conftest.py` của chúng tôi.'
+    quote: '@pytest.fixture(scope="module") def df(request): dataset_loc = request.config.getoption("--dataset-loc") df = ge.dataset.PandasDataset(pd.read_csv(dataset_loc)) ... Thay vì chạy từng cái này một cách riêng lẻ, chúng ta có thể kết hợp tất cả chúng thành một bộ kỳ vọng (expectation suite). ... expectation_suite = df.get_expectation_suite(discard_failed_expectations=False) results = df.validate(expectation_suite=expectation_suite, only_return_failures=True).to_json_dict() assert results["success"] ... Chúng tôi đã thêm cờ `--dataset-loc` cho pytest bằng cách chỉ định trong tập lệnh `tests/data/conftest.py` của chúng tôi. ... def pytest_addoption(parser):'
 
   - id: E08
     group: explain
     since: 4
     question: "Trong quy trình CI/CD của khoá học, từ lúc gửi pull request tới khi mô hình mới lên production diễn ra như thế nào?"
     # U03 hỏi mơ hồ "workflow đó kích hoạt khi nào"; câu này hỏi cả luồng — khác loại.
-    reference: "Pull request vào nhánh `main` kích hoạt workflow `workloads` trên GitHub Actions; workflow này chạy các khối lượng công việc phát triển mô hình (kiểm thử, huấn luyện, đánh giá) bằng một Anyscale Job, đọc kết quả từ S3 về, đổi JSON sang bảng markdown và bình luận kết quả huấn luyện/đánh giá lên PR. Nếu kết quả tốt hơn, người phát triển merge PR; việc push vào `main` kích hoạt workflow `serve` triển khai ứng dụng lên production (cùng workflow tài liệu). Việc huấn luyện KHÔNG chạy trên máy runner của GitHub và PR KHÔNG tự động triển khai."
+    # Vòng sửa 1: bỏ khẳng định "huấn luyện không chạy trên runner GitHub" — 21-cicd:106
+    # nói lệnh gửi Anyscale Job chạy trên GitHub hosted runner.
+    reference: "Quy trình CI/CD dùng GitHub Actions. Pull request vào nhánh `main` kích hoạt workflow `workloads`, chạy các khối lượng công việc phát triển mô hình bằng một Anyscale Job rồi bình luận bảng kết quả lên PR. Nếu thích kết quả, ta merge PR; việc push vào `main` kích hoạt workflow `serve` triển khai ứng dụng lên production (cùng workflow tài liệu) — bản thân PR không tự động triển khai."
     claims:
       - "Gửi pull request vào nhánh main kích hoạt workflow `workloads`."
       - "Workflow `workloads` chạy các khối lượng công việc phát triển mô hình bằng một Anyscale Job."
       - "Kết quả huấn luyện và đánh giá được bình luận lên pull request."
       - "Merge (push) vào nhánh main kích hoạt workflow `serve` triển khai ứng dụng lên production."
     source: "08-production/21-cicd.md"
-    quote: "Trong ứng dụng của chúng ta, khối lượng công việc (workloads) được kích hoạt theo một yêu cầu kéo (pull request) đến nhánh `main` và sau đó quy trình phục vụ (serve) và quy trình tài liệu (documentation) của chúng ta được kích hoạt trên một lực đẩy (push) đến nhánh `main`. ... Nó bao gồm một công việc duy nhất chạy khối lượng công việc phát triển mô hình của chúng ta bằng một Anyscale Job. ... Chúng ta sử dụng một GitHub Action từ marketplace để nhận xét (comment) các bảng đánh dấu kết quả (results markdown tables) của mình về PR của chúng ta. ... Nếu chúng ta thích kết quả thu được và muốn hợp nhất PR cũng như push tới nhánh `main`, thì [serve workflow]"
+    quote: "để tạo quy trình (pipelines) CI/CD của mình ... Trong ứng dụng của chúng ta, khối lượng công việc (workloads) được kích hoạt theo một yêu cầu kéo (pull request) đến nhánh `main` và sau đó quy trình phục vụ (serve) và quy trình tài liệu (documentation) của chúng ta được kích hoạt trên một lực đẩy (push) đến nhánh `main`. ... Nó bao gồm một công việc duy nhất chạy khối lượng công việc phát triển mô hình của chúng ta bằng một Anyscale Job. ... Chúng ta sử dụng một GitHub Action từ marketplace để nhận xét (comment) các bảng đánh dấu kết quả (results markdown tables) của mình về PR của chúng ta. ... Nếu chúng ta thích kết quả thu được và muốn hợp nhất PR cũng như push tới nhánh `main`, thì [serve workflow]"
 
   - id: E09
     group: explain
     since: 4
     question: "Khi không có nhãn và cũng không có tín hiệu gần đúng để đo hiệu suất mô hình trên dữ liệu production, cách trọng số tầm quan trọng (importance weighting, Mandoline) mà bài giám sát giới thiệu ước tính hiệu suất như thế nào?"
     # Chỉ 22-monitoring nhắc Mandoline / importance weighting.
-    reference: "Cách này chỉ dựa vào dữ liệu đầu vào — thành phần duy nhất luôn sẵn có. Ta xây các hàm cắt lát (slicing functions) nắm bắt cách dữ liệu thay đổi phân phối (cả đặc trưng rõ ràng như nhãn lớp lẫn siêu dữ liệu ẩn), áp chúng lên dữ liệu có nhãn để tạo ma trận cắt lát và lên dữ liệu production chưa nhãn để ước tính trọng số, rồi ước tính hiệu suất trên dữ liệu chưa nhãn dựa trên sự tương đồng giữa hai ma trận cắt lát. Yêu cầu then chốt: hàm cắt lát phải đủ bao quát để bắt được nguyên nhân thay đổi phân phối. Cách này KHÔNG cần gán nhãn thêm dữ liệu production."
+    reference: "Cách này dựa vào thành phần duy nhất luôn sẵn có là dữ liệu đầu vào. Ta xây các hàm cắt lát (slicing functions) nắm bắt cách dữ liệu thay đổi phân phối (cả đặc trưng hiển nhiên như nhãn lớp lẫn siêu dữ liệu ẩn), áp chúng lên dữ liệu có nhãn để tạo ma trận tương ứng và lên dữ liệu production không nhãn để ước tính trọng số, rồi ước tính hiệu suất trên dữ liệu chưa gán nhãn dựa trên sự tương đồng giữa ma trận cắt lát của hai bên. Yêu cầu then chốt là các hàm cắt lát phải đủ bao quát để bắt được nguyên nhân thay đổi phân phối."
     claims:
-      - "Phương pháp chỉ dựa vào dữ liệu đầu vào, thành phần duy nhất luôn sẵn có, mà không cần nhãn hay phản hồi."
+      - "Phương pháp dựa vào dữ liệu đầu vào, thành phần duy nhất luôn sẵn có, thay vì nhãn hay phản hồi trên dữ liệu production."
       - "Phương pháp xây các hàm cắt lát (slicing functions) nắm bắt cách dữ liệu bị thay đổi phân phối."
       - "Các hàm cắt lát được áp lên cả dữ liệu có nhãn lẫn dữ liệu production chưa có nhãn."
       - "Hiệu suất trên dữ liệu chưa có nhãn được ước tính dựa trên sự tương đồng giữa ma trận cắt lát của dữ liệu có nhãn và của dữ liệu chưa có nhãn."
     source: "08-production/22-monitoring.md"
-    quote: "Đối với những trường hợp này, một hướng nghiên cứu gần đây dựa vào thành phần duy nhất luôn sẵn có: dữ liệu đầu vào. ... Ý tưởng cốt lõi là phát triển các hàm cắt lát (slicing functions) có thể nắm bắt cách dữ liệu của chúng ta bị thay đổi phân phối (distribution shift). ... Sau đó, các hàm này được áp dụng cho dữ liệu có nhãn của chúng ta để tạo ma trận có nhãn tương ứng. Tương tự, áp dụng chúng vào dữ liệu không nhãn trong môi trường thực tế (production data) để ước tính trọng số của nhãn (weighted labels). ... Trực giác ở đây là chúng ta có thể ước tính hiệu suất trên dữ liệu chưa gán nhãn dựa trên sự tương đồng giữa ma trận cắt lát của dữ liệu có nhãn và không có nhãn."
+    quote: "Tuy nhiên, tín hiệu gần đúng không phải lúc nào cũng có sẵn cho mọi tình huống vì không có phản hồi về kết quả đầu ra của hệ thống ML hoặc vì phản hồi quá chậm. Đối với những trường hợp này, một hướng nghiên cứu gần đây dựa vào thành phần duy nhất luôn sẵn có: dữ liệu đầu vào. ... Ý tưởng cốt lõi là phát triển các hàm cắt lát (slicing functions) có thể nắm bắt cách dữ liệu của chúng ta bị thay đổi phân phối (distribution shift). Các hàm này nên nắm bắt cả các đặc trưng hiển nhiên như nhãn (class labels) hay đặc trưng phân loại (categorical features), mà còn cả siêu dữ liệu ẩn (implicit metadata) ... Sau đó, các hàm này được áp dụng cho dữ liệu có nhãn của chúng ta để tạo ma trận có nhãn tương ứng. Tương tự, áp dụng chúng vào dữ liệu không nhãn trong môi trường thực tế (production data) để ước tính trọng số của nhãn (weighted labels). ... Trực giác ở đây là chúng ta có thể ước tính hiệu suất trên dữ liệu chưa gán nhãn dựa trên sự tương đồng giữa ma trận cắt lát của dữ liệu có nhãn và không có nhãn. Một yêu cầu then chốt là các hàm cắt lát phải đủ bao quát để bắt được nguyên nhân của sự thay đổi phân phối."
 
   - id: E10
     group: explain
     since: 4
     question: "Mô hình do Anyscale Job huấn luyện được Anyscale Service lấy ra để phục vụ như thế nào?"
     # 21-cicd: workflow serve gọi cùng `anyscale service rollout` trên serve_model.yaml
-    # — nhất quán. Nguồn gốc run_id.txt không được tài liệu nói rõ nên không vào claims.
-    reference: "Ở cuối `workloads.sh`, Anyscale Job chép model registry (MLflow) và kết quả các workload lên S3 tại đường dẫn riêng theo tên người dùng GitHub (s3://madewithml/<user>/mlflow/ và …/results/). Script `deploy/services/serve_model.py` của Service kéo model registry và kết quả từ S3 về bộ nhớ cục bộ, đọc run_id từ tệp `run_id.txt`, rồi dựng entrypoint `ModelDeployment.bind(run_id=run_id, threshold=0.9)`; `serve_model.yaml` trỏ tới entrypoint đó qua `import_path`. Service KHÔNG huấn luyện lại và Job KHÔNG truyền mô hình trực tiếp cho Service — S3 là chỗ trung chuyển."
+    # — nhất quán. Vòng sửa 1: gộp ý run_id.txt vào ý entrypoint; tên tệp chỉ ở reference.
+    reference: "Ở cuối `workloads.sh`, Anyscale Job chép model registry (MLflow) và kết quả các workload lên S3 tại đường dẫn theo tên người dùng GitHub (s3://madewithml/<user>/mlflow/ và …/results/). Script `deploy/services/serve_model.py` của Service kéo các artifact đã lưu đó từ S3 về bộ nhớ cục bộ, đọc run_id từ tệp `run_id.txt`, rồi xác định entrypoint `ModelDeployment.bind(run_id=run_id, threshold=0.9)`; `serve_model.yaml` trỏ tới entrypoint đó qua `import_path`. S3 là chỗ trung chuyển giữa Job và Service."
     claims:
       - "Ở cuối Anyscale Job, model registry và kết quả các workload được chép lên S3."
       - "Script của Service (serve_model.py) kéo model registry và kết quả từ S3 về bộ nhớ cục bộ."
-      - "Service đọc run_id từ tệp run_id.txt để chọn mô hình cần phục vụ."
-      - "Entrypoint của Service dựng ModelDeployment với run_id đó."
+      - "Entrypoint của Service dựng ModelDeployment với run_id của mô hình đã huấn luyện."
     source: "08-production/20-jobs-and-services.md"
-    quote: 'Ở cuối tập lệnh `workloads.sh`, chúng ta lưu đăng ký mô hình của mình (với các cấu phần mô hình đã lưu) và kết quả từ các workloads khác nhau sang S3. ... aws s3 cp $MODEL_REGISTRY s3://madewithml/$GITHUB_USERNAME/mlflow/ --recursive ... subprocess.check_output(["aws", "s3", "cp", f"s3://madewithml/{github_username}/mlflow/", str(MODEL_REGISTRY), "--recursive"]) ... run_id = [line.strip() for line in open("run_id.txt")][0] entrypoint = ModelDeployment.bind(run_id=run_id, threshold=0.9) ... Trong tập lệnh này, trước tiên chúng ta kéo các artifacts đã lưu trước đó từ bucket S3 sang bộ nhớ cục bộ của chúng ta và sau đó xác định entrypoint cho mô hình của chúng ta. ... import_path: deploy.services.serve_model:entrypoint'
+    quote: 'Ở cuối tập lệnh `workloads.sh`, chúng ta lưu đăng ký mô hình của mình (với các cấu phần mô hình đã lưu) và kết quả từ các workloads khác nhau sang S3. ... aws s3 cp $MODEL_REGISTRY s3://madewithml/$GITHUB_USERNAME/mlflow/ --recursive aws s3 cp results/ s3://madewithml/$GITHUB_USERNAME/results/ --recursive ... subprocess.check_output(["aws", "s3", "cp", f"s3://madewithml/{github_username}/mlflow/", str(MODEL_REGISTRY), "--recursive"]) ... run_id = [line.strip() for line in open("run_id.txt")][0] entrypoint = ModelDeployment.bind(run_id=run_id, threshold=0.9) ... Trong tập lệnh này, trước tiên chúng ta kéo các artifacts đã lưu trước đó từ bucket S3 sang bộ nhớ cục bộ của chúng ta và sau đó xác định entrypoint cho mô hình của chúng ta. ... import_path: deploy.services.serve_model:entrypoint'
