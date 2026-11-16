@@ -1294,6 +1294,7 @@ questions:
     # line-length = 150 (:25) — 150 nghiêng thành nghĩa chính; (b) nằm ngay dưới trong
     # cùng pyproject.toml (cùng bối cảnh định dạng code); (c) yếu. Vẫn tốt hơn câu epoch
     # (Black 150 và isort 79 đều là "độ dài dòng tối đa", loại trừ nhau).
+    question: "Độ dài tối đa được đặt là bao nhiêu?"
     expect_clarify: true
 
   # ─────────────────────────────────────────────────────────────────────────────
@@ -1356,7 +1357,7 @@ questions:
         # Soát trước đóng băng (vòng sửa 1): bỏ "trial", "lần chạy", "đồng thời" — các chữ
         # chỉ neo vào 09-tuning:86 (thuật ngữ Ray Tune, đứng riêng là đoán ra). Từ còn lại
         # không neo duy nhất: "song song" có ở 21-cicd:43, 23-data-engineering:102, :353,
-        # 09-tuning:159 (không ở :86–92); "tối đa" ở 5 file; "khống chế" không có.
+        # 09-tuning:159 (không ở :86–92); "tối đa" có 5 chỗ trong 4 file; "khống chế" không có.
         # "nó" = Ray Tune. Đứng một mình thì lẫn với ActorPoolStrategy(max_size=2) khi dự
         # đoán theo lô (03-model/11-serving.md), num_replicas của Ray Serve, hay job song
         # song của GitHub Actions (21-cicd:43).
