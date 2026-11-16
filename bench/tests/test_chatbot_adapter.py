@@ -70,3 +70,24 @@ def test_noi_lich_su():
     s = noi_lich_su([("A?", "B.")], "C?")
     assert "Người dùng: A?" in s and "Trợ lý: B." in s and s.endswith("Câu hỏi hiện tại: C?")
     assert s.startswith("Các lượt hỏi-đáp trước trong cùng cuộc trò chuyện:\n")
+
+
+# --- M7: no_retrieval dùng ainvoke_retry (trần thời gian + thử lại 429) và content_text
+
+def test_no_retrieval_dung_ainvoke_retry_va_content_text(monkeypatch):
+    import adapters
+
+    class Msg:
+        content = [{"type": "text", "text": "MLflow"}, {"type": "thinking", "signature": "x"}]
+
+    goi = []
+
+    async def gia_retry(llm, prompt, **kw):
+        goi.append(prompt)
+        return Msg()
+
+    monkeypatch.setattr(adapters, "ainvoke_retry", gia_retry)
+    he = object.__new__(adapters.NoRetrievalAdapter)
+    he._llm = object()
+    a = asyncio.run(he.ask(None, "S01", "Công cụ nào?"))
+    assert a.text == "MLflow" and len(goi) == 1 and "Công cụ nào?" in goi[0]

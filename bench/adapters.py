@@ -184,8 +184,10 @@ class NoRetrievalAdapter:
             f"Câu hỏi: {question}"
         )
         try:
-            r = await self._llm.ainvoke(prompt)
-            text = r.content if isinstance(r.content, str) else str(r.content)
+            # Như các adapter khác: có trần thời gian (client google có thể chờ vô hạn) và
+            # thử lại khi 429; content_text bóc chữ khỏi list block thay vì repr của list.
+            r = await ainvoke_retry(self._llm, prompt)
+            text = content_text(r.content)
         except Exception as e:  # noqa: BLE001
             text = f"__ERROR__ {type(e).__name__}: {e}"
         return Answer(text, int((time.perf_counter() - t0) * 1000))
