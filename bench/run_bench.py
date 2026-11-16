@@ -608,6 +608,7 @@ def diff(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
         "explain_calibrated": all(((r["summary"].get("explain") or {}).get("calibrated")
                                    is True) for r in (a, b)),
         "questions_version": a.get("questions_version") or 1,
+        "rong": [k for k in keys if nhom_rong([a, b], k)],
         "holdout": holdout,
         "giau_holdout": "chatbot" in (a.get("system"), b.get("system")),
     }
@@ -629,6 +630,15 @@ def _dong_doi(d: dict[str, Any], key: str, nhan: str) -> str:
             txt = (txt + " · " if txt else "") + f"holdout: {n_kin} câu (ẩn id)"
         return f"{nhan} ({len(ids)}): {txt}"
     return f"{nhan} ({len(ids)}): {', '.join(ids)}"
+
+
+def nhom_rong(runs: list[dict[str, Any]], key: str) -> bool:
+    """Nhóm không có đơn vị nào ở MỌI lượt (`total == 0`) — in ra thành 0.0% là đọc như
+    hệ được 0 điểm. Chỉ dùng để ẩn dòng khi in, không bao giờ đổi phán quyết."""
+    if key in _TOP_LEVEL_KEYS:
+        return False
+    return all(isinstance(r["summary"].get(key), dict) and r["summary"][key].get("total") == 0
+               for r in runs)
 
 
 def _nhan(d: dict[str, Any], key: str, label: str) -> str:
@@ -661,7 +671,7 @@ def print_diff(d: dict[str, Any]) -> None:
                 print(f"{label:<24}{m['before']:>8.1f}%{m['after']:>8.1f}%{m['delta']:>+8.1f}")
         print("─" * 51)
     for key, label in GROUPS:
-        if key not in d["metrics"]:
+        if key not in d["metrics"] or key in d.get("rong", []):
             continue
         m = d["metrics"][key]
         print(f"{_nhan(d, key, label):<24}{m['before']:>8.1f}%{m['after']:>8.1f}%"
@@ -768,7 +778,7 @@ def print_gate(d: dict[str, Any], band: dict[str, float], dung_nguong_tam: bool,
     if keys is not None:
         cac_dong.insert(len(GROUPS), ("overall_recall", "ĐÚNG TỔNG"))
     for key, label in cac_dong:
-        if key not in d["metrics"]:
+        if key not in d["metrics"] or key in d.get("rong", []):
             continue
         m = d["metrics"][key]
         nhan = classify(m["delta"], band[key])
@@ -1079,7 +1089,7 @@ def compare_systems(paths: list[Path], runs: list[dict[str, Any]] | None = None)
     for key, label in GROUPS:
         if not all(key in r["summary"] for r in runs):
             continue
-        if key == "explain" and bo_explain:
+        if (key == "explain" and bo_explain) or nhom_rong(runs, key):
             continue
         row = f"{label:<22}" + "".join(f"{r['summary'][key]['pct']:>15.1f}%" for r in runs)
         print(row)

@@ -429,3 +429,35 @@ def test_noise_band_in_bien_tra_loi_dung_va_co_nguon(tmp_path, monkeypatch, caps
     out = capsys.readouterr().out
     assert [d for d in out.splitlines() if "TRẢ LỜI ĐÚNG" in d][0].endswith("±  6.0")
     assert [d for d in out.splitlines() if "ĐÚNG CÓ NGUỒN" in d][0].endswith("±  3.0")
+
+
+# --- M2: nhóm không có đơn vị nào (total == 0 ở mọi phía) không in thành 0.0% ---------
+
+def _co_nhom_rong(r, real_total=0):
+    r["summary"]["real"] = {"pass": 0, "total": real_total, "pct": 0.0}
+    r["summary"]["explain"] = {"pass": 0, "total": 0, "pct": 0.0, "calibrated": False}
+    return r
+
+
+def test_diff_va_gate_khong_in_nhom_rong(capsys):
+    d = diff(_co_nhom_rong(run()), _co_nhom_rong(run()))
+    kq = print_gate(d, _band(), False, khoa_phan_quyet(4))
+    print_diff(d)
+    out = capsys.readouterr().out
+    assert "Câu hỏi thật" not in out and "Giải thích" not in out
+    # chỉ là chuyện in: phán quyết giữ nguyên
+    assert kq == verdict(d, _band(), khoa_phan_quyet(4))
+
+
+def test_nhom_co_don_vi_o_mot_phia_van_in(capsys):
+    print_diff(diff(_co_nhom_rong(run()), _co_nhom_rong(run(), real_total=2)))
+    assert "Câu hỏi thật" in capsys.readouterr().out
+
+
+def test_compare_systems_khong_in_nhom_rong(capsys):
+    runs = [_co_nhom_rong(run()), _co_nhom_rong(run())]
+    for r in runs:
+        r["summary"]["hallucination_rate"] = 0.0
+    run_bench.compare_systems([], runs)
+    out = capsys.readouterr().out
+    assert "Câu hỏi thật" not in out and "Giải thích" not in out and "Một bước" in out
