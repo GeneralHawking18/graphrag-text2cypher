@@ -577,28 +577,41 @@ def khong_phai_bai_lam(r: dict[str, Any]) -> bool:
     return ket_qua_loi_van_chuyen(r) or str(r.get("reason", "")).startswith(CAU_HOI_DOI)
 
 
-def loai_don_vi_loi(phia: list[list[dict[str, Any]]]) -> tuple[list[list[dict[str, Any]]],
-                                                                list[str], list[str], int]:
-    """Gate đề v4: loại khỏi MỌI file của cả hai phía các đơn vị không phải bài làm ở BẤT
-    KỲ file nào, rồi tính lại `summary` từng file — trước `trung_binh` (nó chỉ giữ
-    `reason` của lượt đầu).
+def tach_id_giau(runs: list[dict[str, Any]], ids: set[str]) -> tuple[list[str], int]:
+    """(id được in, số id phải giấu): id `holdout` của hệ được tối ưu chỉ in số đếm."""
+    kin = {x["id"] for r in runs if la_he_duoc_toi_uu(r) for x in r["results"]
+           if x.get("split") == "holdout"}
+    return sorted(ids - kin), len(ids & kin)
 
-    Không loại thì lỗi vận chuyển đổi được phán quyết: câu out_of_scope bịa ở "trước", lỗi
-    ở "sau" làm KHÔNG BỊA tăng; câu tiêu đề đậu ở "trước", lỗi ở "sau" làm FAIL oan.
 
-    Returns:
-        (các phía đã loại, id bị loại được in, id bị loại phải giấu, số đơn vị còn lại).
-    """
+def don_vi_loi(phia: list[list[dict[str, Any]]]) -> tuple[set[str], set[str]]:
+    """Gate đề v4: (id không phải bài làm ở BẤT KỲ file nào của hai phía, phần trong số đó
+    là đơn vị tiêu đề hoặc câu `out_of_scope`)."""
     tat_ca = [r for p in phia for r in p]
     loai = {x["id"] for r in tat_ca for x in r["results"] if khong_phai_bai_lam(x)}
-    if not loai:
-        return phia, [], [], len({x["id"] for x in tat_ca[0]["results"]})
-    kin = {x["id"] for r in tat_ca if la_he_duoc_toi_uu(r) for x in r["results"]
-           if x.get("split") == "holdout"}
+    cham = {x["id"] for r in tat_ca for x in r["results"] if x["id"] in loai
+            and (la_tieu_de(x) or x.get("group") == "out_of_scope")}
+    return loai, cham
+
+
+def loai_don_vi_loi(phia: list[list[dict[str, Any]]],
+                    loai: set[str]) -> tuple[list[list[dict[str, Any]]], int]:
+    """Loại `loai` khỏi MỌI file của cả hai phía, tính lại `summary` từng file — trước
+    `trung_binh` (nó chỉ giữ `reason` của lượt đầu).
+
+    Chỉ dùng khi `loai` KHÔNG chạm ba tiêu đề: bỏ một đơn vị tiêu đề làm mẫu số giảm, mỗi
+    đơn vị còn lại đáng nhiều điểm hơn biên nhiễu (đo trên mẫu số đủ) giả định — một lỗi
+    vận chuyển lại lật được phán quyết. Ca đó gate không phán (xem nhánh --gate).
+
+    Returns:
+        (các phía đã loại, số đơn vị còn lại).
+    """
     moi = [[voi_ket_qua(r, [x for x in r["results"] if x["id"] not in loai]) for r in p]
            for p in phia]
+    # Đếm trên file đầu: các file đem gate đã qua check_same_version + chiếu cùng tập nên
+    # cùng tập id đơn vị; nếu không, diff() vẫn chỉ so id có ở cả hai phía.
     con = len({x["id"] for x in moi[0][0]["results"]})
-    return moi, sorted(loai - kin), sorted(loai & kin), con
+    return moi, con
 
 
 def khoa_giam_khao(run: dict[str, Any]) -> tuple:
@@ -1582,8 +1595,8 @@ async def main() -> int:
         return 0
     if args.gate:
         try:
-            phia = [_nap_cac_luot([p.strip() for p in s.split(",") if p.strip()], args.split)
-                    for s in args.gate]
+            duong = [[p.strip() for p in s.split(",") if p.strip()] for s in args.gate]
+            phia = [_nap_cac_luot(ps, args.split) for ps in duong]
         except ValueError as e:
             print(e)
             return 1
@@ -1596,13 +1609,31 @@ async def main() -> int:
             print(err)
             return 1
         if (phia[0][0].get("questions_version") or 1) >= 4:
-            # Đề v4: so trên các đơn vị không lỗi ở cả hai phía (đề cũ giữ nguyên).
-            phia, hien, an, con = loai_don_vi_loi(phia)
-            if hien or an:
-                ds = ", ".join(hien) + (" · " if hien and an else "") + \
-                    (f"holdout: {len(an)} đơn vị (ẩn id)" if an else "")
-                print(f"Đã loại {len(hien) + len(an)} đơn vị gặp lỗi vận chuyển hoặc chưa hỏi "
-                      f"lại ở ít nhất một lượt ({ds}); so trên {con} đơn vị còn lại.")
+            # Đề v4 (đề cũ giữ nguyên): đơn vị không phải bài làm ở bất kỳ file nào.
+            tat_ca = [r for p in phia for r in p]
+            loai, cham = don_vi_loi(phia)
+
+            def ds_id(ids: set[str]) -> str:
+                hien, n_an = tach_id_giau(tat_ca, ids)
+                return ", ".join(hien) + (" · " if hien and n_an else "") + \
+                    (f"holdout: {n_an} đơn vị (ẩn id)" if n_an else "")
+
+            if cham:
+                # Lỗi chạm ba tiêu đề: loại đi thì mẫu số giảm, so với biên đo trên mẫu số
+                # đủ là sai thước; giữ lại thì lỗi bị chấm như bài làm. Không phán.
+                print(f"GATE KHÔNG PHÁN: lỗi vận chuyển / câu hỏi đã đổi chạm {len(cham)} đơn "
+                      f"vị tiêu đề hoặc ngoài phạm vi ({ds_id(cham)}).")
+                print("  File có lỗi (chạy lại các lượt này rồi gate lại):")
+                for ten, r in zip([t for s_ in duong for t in s_], tat_ca):
+                    n_loi = sum(1 for x in r["results"] if khong_phai_bai_lam(x))
+                    if n_loi:
+                        print(f"    {Path(ten).name}: {n_loi} đơn vị lỗi")
+                return MA_LOI_SU_DUNG
+            if loai:
+                phia, con = loai_don_vi_loi(phia, loai)
+                print(f"Đã loại {len(loai)} đơn vị gặp lỗi vận chuyển hoặc chưa hỏi lại ở ít "
+                      f"nhất một lượt ({ds_id(loai)}), đều ngoài ba tiêu đề; so trên {con} đơn "
+                      "vị còn lại.")
             if not all(any(la_tieu_de(x) for x in r["results"]) for p in phia for r in p):
                 print("Sau khi loại đơn vị lỗi, một lượt không còn đơn vị tiêu đề nào — không "
                       "phán được. Chạy lại lượt có lỗi vận chuyển.")

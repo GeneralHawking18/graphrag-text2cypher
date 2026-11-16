@@ -1,7 +1,9 @@
-"""Gate đề v4 so trên các đơn vị KHÔNG LỖI ở cả hai phía (N1).
+"""Gate đề v4 và đơn vị không phải bài làm (N1, vòng sửa 1).
 
-Đơn vị gặp lỗi vận chuyển (gồm câu rỗng, lượt chuỗi gãy) hoặc "câu hỏi đã đổi" ở BẤT KỲ
-file nào của một trong hai phía bị loại khỏi mọi file, rồi mới lấy trung bình và phán.
+Lỗi vận chuyển (gồm câu rỗng, lượt chuỗi gãy) hoặc "câu hỏi đã đổi" ở BẤT KỲ file nào:
+- chạm đơn vị tiêu đề hoặc câu `out_of_scope` → gate KHÔNG phán, mã 3, chỉ ra file cần
+  chạy lại (loại rồi phán thì mẫu số giảm làm phồng cỡ một đơn vị so với biên nhiễu);
+- chỉ chạm đơn vị ngoài tiêu đề → loại khỏi mọi file của hai phía rồi phán.
 """
 from __future__ import annotations
 
@@ -64,67 +66,109 @@ def _gate(tmp_path, monkeypatch, truoc, sau, band=12.4, split="dev"):
     return asyncio.run(run_bench.main())
 
 
+def _khong_phan(out):
+    return all(w not in out for w in ("PASS", "NEUTRAL", "FAIL")) and "chỉ số" not in out
+
+
 HEAD = [_r("S01", "single_hop", True), _r("S02", "single_hop", True)]
+KHAC = [_r("R-S01-kd", "robustness", True), _r("U01", "ambiguous", True),
+        _r("T01", "trap", True)]
 
 
-@pytest.mark.parametrize("band", [12.4, 5.0])
-def test_bia_o_truoc_loi_van_chuyen_o_sau_khong_pass(tmp_path, monkeypatch, capsys, band):
+def test_sua_that_cong_mot_loi_o_truoc_khong_pass(tmp_path, monkeypatch, capsys):
+    # Đối chứng không lỗi: X01 được sửa → +12.5 = biên → NEUTRAL.
+    truoc = _luot(HEAD + _oos(bia_x01=True), "t")
+    sau = _luot(HEAD + _oos(), "s")
+    assert _gate(tmp_path, monkeypatch, [truoc], [sau], 12.5) == run_bench.EXIT_CODE["NEUTRAL"]
+    capsys.readouterr()
+    # Cùng thay đổi + MỘT lỗi vận chuyển ở X02 phía trước: không phán.
+    oos = _oos(bia_x01=True)
+    oos[1] = LOI("X02", "out_of_scope")
+    truoc = _luot(HEAD + oos, "t")
+    assert _gate(tmp_path, monkeypatch, [truoc], [sau], 12.5) == 3
+    out = capsys.readouterr().out
+    assert _khong_phan(out) and "X02" in out and "t0.json" in out
+
+
+def test_hoi_quy_cong_ba_loi_o_sau_khong_fail(tmp_path, monkeypatch, capsys):
+    truoc = _luot(HEAD + _oos(), "t")
+    oos = _oos(bia_x01=True)
+    for i in (1, 2, 3):
+        oos[i] = LOI(f"X0{i + 1}", "out_of_scope")
+    sau = _luot(HEAD + oos, "s")
+    assert _gate(tmp_path, monkeypatch, [truoc], [sau], 12.5) == 3
+    out = capsys.readouterr().out
+    assert _khong_phan(out) and "s0.json: 3" in out
+
+
+def test_ca_goc_n1_khong_phan(tmp_path, monkeypatch, capsys):
     truoc = _luot(HEAD + _oos(bia_x01=True), "t")
     sau = _luot(HEAD + _oos(loi_x01=True), "s")
-    assert sau["summary"]["khong_bia"] - truoc["summary"]["khong_bia"] == 12.5  # cái bẫy
-    assert _gate(tmp_path, monkeypatch, [truoc], [sau], band) == run_bench.EXIT_CODE["NEUTRAL"]
+    assert _gate(tmp_path, monkeypatch, [truoc], [sau], 12.4) == 3
+    assert _khong_phan(capsys.readouterr().out)
+
+
+def test_loi_tieu_de_va_luot_chuoi_gay_khong_phan(tmp_path, monkeypatch, capsys):
+    truoc = _luot([_r("S01", "single_hop", True), _r("H01.2", "multi_turn", True)] + _oos(), "t")
+    gay = _r("H01.2", "multi_turn", False, "__ERROR__ chuỗi gãy ở lượt 1", LOI_VAN_CHUYEN)
+    sau = _luot([_r("S01", "single_hop", True), gay] + _oos(), "s")
+    assert _gate(tmp_path, monkeypatch, [truoc], [sau], 2.0) == 3
+    assert "H01.2" in capsys.readouterr().out
+
+
+def test_cau_hoi_da_doi_o_tieu_de_khong_phan(tmp_path, monkeypatch, capsys):
+    truoc = _luot(HEAD + _oos(), "t")
+    sau = _luot([HEAD[0], {**HEAD[1], "passed": False, "reason": CAU_HOI_DOI}] + _oos(), "s")
+    assert _gate(tmp_path, monkeypatch, [truoc], [sau], 2.0) == 3
+
+
+@pytest.mark.parametrize("id_loi,nhom", [("R-S01-kd", "robustness"), ("U01", "ambiguous"),
+                                         ("T01", "trap")])
+def test_loi_chi_o_don_vi_ngoai_tieu_de_van_phan(tmp_path, monkeypatch, capsys, id_loi, nhom):
+    truoc = _luot([_r("S01", "single_hop", False, "sai"), HEAD[1]] + KHAC + _oos(), "t")
+    sau_kq = [_r("S01", "single_hop", True), HEAD[1]] + \
+        [LOI(x["id"], x["group"]) if x["id"] == id_loi else x for x in KHAC] + _oos()
+    assert _gate(tmp_path, monkeypatch, [truoc], [_luot(sau_kq, "s")], 2.0) == \
+        run_bench.EXIT_CODE["PASS"]
     out = capsys.readouterr().out
-    assert "loại 1 đơn vị" in out and "X01" in out
+    assert "Đã loại 1 đơn vị" in out and id_loi in out
 
 
-def test_tieu_de_dau_o_truoc_loi_o_sau_khong_fail_oan(tmp_path, monkeypatch, capsys):
-    truoc = _luot([_r("S01", "single_hop", True), _r("S02", "single_hop", True)] + _oos(), "t")
-    sau = _luot([_r("S01", "single_hop", True), LOI("S02", "single_hop")] + _oos(), "s")
+def test_loi_explain_van_phan(tmp_path, monkeypatch, capsys):
+    ex = {**_r("E01", "explain", True), "cham": "giam_khao"}
+    truoc = _luot(HEAD + [ex] + _oos(), "t")
+    sau = _luot(HEAD + [{**LOI("E01", "explain"), "cham": "giam_khao"}] + _oos(), "s")
     assert _gate(tmp_path, monkeypatch, [truoc], [sau], 2.0) == run_bench.EXIT_CODE["NEUTRAL"]
+    assert "Đã loại 1 đơn vị" in capsys.readouterr().out
 
 
-def test_cai_tien_that_van_pass_khi_co_loi_cho_khac(tmp_path, monkeypatch):
-    truoc = _luot([_r("S01", "single_hop", True), _r("S02", "single_hop", True),
-                   _r("S03", "single_hop", False, "sai"), _r("S04", "single_hop", True)]
-                  + _oos(), "t")
-    sau = _luot([_r("S01", "single_hop", True), _r("S02", "single_hop", True),
-                 _r("S03", "single_hop", True), LOI("S04", "single_hop")] + _oos(), "s")
-    assert _gate(tmp_path, monkeypatch, [truoc], [sau], 2.0) == run_bench.EXIT_CODE["PASS"]
-
-
-def test_nhieu_file_moi_phia_loi_o_mot_file_bi_loai_khoi_moi_file(tmp_path, monkeypatch, capsys):
-    t1 = _luot(HEAD + _oos(bia_x01=True), "t1")
+def test_nhieu_file_moi_phia_neu_dung_file_loi(tmp_path, monkeypatch, capsys):
+    t1 = _luot(HEAD + _oos(), "t1")
     t2 = _luot(HEAD + _oos(loi_x01=True), "t2")
-    s1 = _luot(HEAD + _oos(), "s1")
-    s2 = _luot(HEAD + _oos(), "s2")
-    # Không loại: trước = trung bình 87.5 và 100 → 93.8; sau 100 → +6.2 > biên 5 → PASS oan.
-    assert _gate(tmp_path, monkeypatch, [t1, t2], [s1, s2], 5.0) == run_bench.EXIT_CODE["NEUTRAL"]
-    assert "loại 1 đơn vị" in capsys.readouterr().out
+    s1, s2 = _luot(HEAD + _oos(), "s1"), _luot(HEAD + _oos(), "s2")
+    assert _gate(tmp_path, monkeypatch, [t1, t2], [s1, s2], 5.0) == 3
+    out = capsys.readouterr().out
+    assert "t1.json: 1" in out
+    for ten in ("t0.json", "s0.json", "s1.json"):
+        assert ten not in out
 
 
-def test_cau_hoi_da_doi_cung_bi_loai(tmp_path, monkeypatch, capsys):
-    truoc = _luot(HEAD + _oos(bia_x01=True), "t")
-    oos = _oos()
-    oos[0] = {**oos[0], "passed": False, "reason": CAU_HOI_DOI}
-    sau = _luot(HEAD + oos, "s")
-    _gate(tmp_path, monkeypatch, [truoc], [sau], 5.0)
-    assert "loại 1 đơn vị" in capsys.readouterr().out
-
-
-def test_he_duoc_toi_uu_holdout_bi_loai_khong_in_id(tmp_path, monkeypatch, capsys):
+def test_he_duoc_toi_uu_holdout_khong_in_id(tmp_path, monkeypatch, capsys):
     head = [_r("S01", "single_hop", True), _r("S09", "single_hop", True, split="holdout")]
     truoc = _luot(head + _oos(), "t", split="all", duoc_toi_uu=True)
     sau = _luot([head[0], LOI("S09", "single_hop", split="holdout")] + _oos(), "s",
                 split="all", duoc_toi_uu=True)
-    _gate(tmp_path, monkeypatch, [truoc], [sau], 5.0, split="all")
+    assert _gate(tmp_path, monkeypatch, [truoc], [sau], 5.0, split="all") == 3
     out = capsys.readouterr().out
-    assert "loại 1 đơn vị" in out and "S09" not in out
+    assert "S09" not in out and "holdout: 1" in out
 
 
-def test_mot_phia_khong_con_don_vi_tieu_de_la_loi_su_dung(tmp_path, monkeypatch, capsys):
-    truoc = _luot([_r("S01", "single_hop", True)] + _oos(), "t")
-    sau = _luot([LOI("S01", "single_hop")] + _oos(), "s")
-    assert _gate(tmp_path, monkeypatch, [truoc], [sau], 5.0) == 3
+def test_khong_loi_thi_nhu_truoc(tmp_path, monkeypatch, capsys):
+    truoc = _luot(HEAD + _oos(bia_x01=True), "t")
+    sau = _luot(HEAD + _oos(), "s")
+    assert _gate(tmp_path, monkeypatch, [truoc], [sau], 5.0) == run_bench.EXIT_CODE["PASS"]
+    out = capsys.readouterr().out
+    assert "Đã loại" not in out and "không phán" not in out
 
 
 def test_de_cu_khong_loai_gi(tmp_path, monkeypatch, capsys):
@@ -132,5 +176,6 @@ def test_de_cu_khong_loai_gi(tmp_path, monkeypatch, capsys):
     sau = _luot(HEAD + _oos(loi_x01=True), "s", version=3)
     for d in (truoc, sau):
         d.pop("split"), d.pop("corpus_manifest_sha")
-    _gate(tmp_path, monkeypatch, [truoc], [sau], 5.0)
-    assert "Đã loại" not in capsys.readouterr().out
+    assert _gate(tmp_path, monkeypatch, [truoc], [sau], 5.0) in run_bench.EXIT_CODE.values()
+    out = capsys.readouterr().out
+    assert "Đã loại" not in out and "không phán" not in out

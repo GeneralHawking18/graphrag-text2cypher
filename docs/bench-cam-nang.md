@@ -156,14 +156,17 @@ y hệt**, tính ra độ rung của từng chỉ số, lưu vào `bench/noise.j
 ### 7. `--gate trước.json sau.json` — trọng tài phán quyết
 
 So hai file điểm **và đối chiếu với độ rung** rồi phán — **chỉ theo ba con số tiêu đề**;
-nhóm nào tụt chỉ là cảnh báo. Với đề v4, câu nào lỗi đường truyền (hoặc đã đổi lời) ở bất
-kỳ file nào thì bị gạt khỏi cả hai phía trước khi so, và trọng tài in số câu bị gạt:
+nhóm nào tụt chỉ là cảnh báo. Với đề v4, nếu ở **bất kỳ** file nào đem so có câu lỗi đường
+truyền (hoặc đã đổi lời) mà câu đó là câu tính điểm tiêu đề hay câu ngoài phạm vi, trọng tài
+**không phán** (mã 3) và chỉ ra file cần chạy lại; lỗi ở câu khác thì câu đó bị gạt khỏi
+cả hai phía, trọng tài in số câu bị gạt rồi phán bình thường:
 
 | Phán quyết | Nghĩa | Exit code |
 |---|---|---|
 | `PASS` | có chỉ số tăng vượt độ rung, không chỉ số nào tụt → **giữ thay đổi** | 0 |
 | `NEUTRAL` | chênh lệch nằm trong độ rung → chưa chứng minh được gì → không đủ cớ giữ | 1 |
 | `FAIL` | có chỉ số tụt quá độ rung → **hoàn nguyên** | 2 |
+| (không phán) | dùng sai hoặc lượt có lỗi đường truyền ở câu tiêu đề / ngoài phạm vi → chạy lại lượt đó rồi so lại | 3 |
 
 Mỗi phía nhận một hoặc nhiều file cách nhau bằng dấu phẩy (lấy trung bình). Nếu độ rung của
 "Trả lời đúng" trên `dev` lớn hơn 5 thì mỗi phía phải là **hai lượt**. Luật sắt: chưa chạy

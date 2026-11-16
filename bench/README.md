@@ -125,11 +125,15 @@ phải lỗi của thước.
 này. Khoá `answer_recall` cũ vẫn được ghi vào JSON cho công cụ cũ nhưng không còn là tiêu
 đề. Con số cụ thể của đề v4: xem [EXP-009](../docs/experiments/EXP-009-moc-de-v4.md).
 
-**Gate chỉ phán theo ba số này**, và trên đề v4 so trên các đơn vị **không lỗi ở cả hai
-phía**: đơn vị gặp lỗi vận chuyển (gồm câu rỗng, lượt chuỗi gãy) hoặc "câu hỏi đã đổi" ở bất
-kỳ file nào của một trong hai phía bị loại khỏi mọi file trước khi lấy trung bình và phán;
-gate in số đơn vị bị loại (id của `holdout` hệ được tối ưu chỉ in số đếm). Không còn đơn vị
-tiêu đề nào thì thoát mã 3. Bịa được phán qua chiều "tăng là tốt" của nó — khoá
+**Gate chỉ phán theo ba số này.** Trên đề v4, đơn vị gặp lỗi vận chuyển (gồm câu rỗng,
+lượt chuỗi gãy) hoặc "câu hỏi đã đổi" ở **bất kỳ** file nào đem gate (không riêng lượt mốc):
+- chạm đơn vị tiêu đề (kể cả một lượt `multi_turn`) hoặc câu `out_of_scope` → **gate không
+  phán**, thoát **mã 3**, in từng file có lỗi kèm số đơn vị lỗi — chạy lại các lượt đó rồi
+  gate lại (bỏ đơn vị đó đi thì mẫu số giảm, so với biên nhiễu đo trên mẫu số đủ là sai thước);
+- chỉ chạm đơn vị ngoài ba tiêu đề (`robustness`, `ambiguous`, `explain`, `trap`…) → bị loại
+  khỏi mọi file của hai phía rồi gate phán như thường, có in số đơn vị bị loại.
+
+Id `holdout` của hệ được tối ưu chỉ in số đếm. Bịa được phán qua chiều "tăng là tốt" của nó — khoá
 `khong_bia` = 100 − Bịa (dòng "KHÔNG BỊA"); lỗi vận chuyển không phải bịa nên không làm nó
 giảm. Tỉ lệ đạt nhóm "Ngoài phạm vi" (`abstention`, vẫn tính lỗi vận chuyển là trượt) chỉ còn
 là chỉ số nhóm. Thay đổi theo từng nhóm chỉ là cảnh báo, vì mỗi nhóm trên `dev` chỉ còn vài
