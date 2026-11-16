@@ -230,7 +230,8 @@ từ file, không chạy lại hệ.
 ## Đề đóng băng và `--regrade`
 
 1. **Đáp án lấy từ tài liệu gốc**, không từ graph hay kho vector; mỗi câu kèm quote
-   nguyên văn mà `--dry-run` đối chiếu từng chữ với corpus.
+   nguyên văn mà `--dry-run` đối chiếu từng chữ với corpus (đề v4: corpus phải khớp
+   manifest trước, lệch thì dừng mã 1).
 2. **Chấm chuỗi là chính** (chạy lại ra cùng điểm, không tốn lượt gọi); LLM chỉ dùng ở
    đúng nhóm `explain`.
 3. **Đề đóng băng thì câu hỏi và đáp án bất biến.** Muốn thêm câu thì sang v5. Câu hỏi

@@ -1580,13 +1580,21 @@ async def main() -> int:
         if not corpus:
             print("--dry-run cần CORPUS_PATH để kiểm quote nguyên văn.")
             return 1
+        if de_v4:
+            # Quote nguyên văn chỉ có nghĩa trên đúng corpus của đề: kiểm trên một thư mục
+            # lệch manifest thì "sạch" mà vẫn sai.
+            loi = kiem_corpus(Path(corpus), CORPUS_MANIFEST)
+            if loi:
+                print(f"CORPUS LỆCH MANIFEST — không soát được quote: {loi}")
+                return 1
         qerrs = validate_quotes(questions, Path(corpus))
         if qerrs:
             print(f"QUOTE KHÔNG NGUYÊN VĂN — {len(qerrs)} lỗi, đề không đóng băng được:")
             for e in qerrs:
                 print(f"  {e}")
             return 1
-        print("Bộ đề hợp lệ, mọi quote nguyên văn. (--dry-run: không gọi API)")
+        print("Bộ đề hợp lệ, mọi quote nguyên văn" + (", corpus khớp manifest" if de_v4 else "")
+              + ". (--dry-run: không gọi API)")
         return 0
 
     # Anti-goal §3: đề không được sửa sau khi thấy điểm của hệ được đo — nên hệ được đo

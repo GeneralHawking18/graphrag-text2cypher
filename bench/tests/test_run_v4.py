@@ -284,3 +284,23 @@ def test_goi_y_lenh_gate_co_project(tmp_path, monkeypatch, capsys):
     assert chay(run_bench.main()) == 0
     dong = [d for d in capsys.readouterr().out.splitlines() if "--gate" in d][0]
     assert "uv run --project services/chat-service python bench/run_bench.py --gate" in dong
+
+
+# --- M10: --dry-run của đề v4 đối chiếu corpus với manifest ---------------------------
+
+def test_dry_run_de_v4_corpus_lech_manifest_thi_dung(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(run_bench, "kiem_corpus", lambda root, manifest: "mất 1 file")
+    monkeypatch.setattr(run_bench, "validate_quotes", lambda qs, root: [])
+    _chuan_bi_main(tmp_path, monkeypatch, 4, {"S01": "dev"}, GiaCoTrangThai(), corpus=tmp_path)
+    monkeypatch.setattr(run_bench.sys, "argv", ["run_bench.py", "--dry-run"])
+    assert chay(run_bench.main()) == 1
+    assert "mất 1 file" in capsys.readouterr().out
+
+
+def test_dry_run_de_cu_khong_doi_chieu_manifest_v4(tmp_path, monkeypatch):
+    monkeypatch.setattr(run_bench, "kiem_corpus",
+                        lambda root, manifest: (_ for _ in ()).throw(AssertionError("không gọi")))
+    monkeypatch.setattr(run_bench, "validate_quotes", lambda qs, root: [])
+    _chuan_bi_main(tmp_path, monkeypatch, 3, {}, GiaKhongTrangThai(), corpus=tmp_path)
+    monkeypatch.setattr(run_bench.sys, "argv", ["run_bench.py", "--dry-run"])
+    assert chay(run_bench.main()) == 0

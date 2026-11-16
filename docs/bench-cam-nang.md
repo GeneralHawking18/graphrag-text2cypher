@@ -91,7 +91,8 @@ uv run --project services/chat-service python bench/run_bench.py <nút>
 
 Kiểm đề thi mà không gọi AI nào (miễn phí, vài giây): id trùng, thiếu đáp án, group
 sai, và quan trọng nhất — **mọi trích dẫn bằng chứng phải nguyên văn có thật trong
-corpus**, máy đối chiếu từng chữ. Đề chỉ được đóng băng khi nút này sạch.
+corpus**, máy đối chiếu từng chữ. Với đề v4, máy còn đối chiếu thư mục `CORPUS_PATH`
+với manifest trước (lệch thì dừng, mã 1). Đề chỉ được đóng băng khi nút này sạch.
 
 ### 2. `--system <tên>` — cho một thí sinh vào thi
 
