@@ -35,7 +35,7 @@
 #   retired     câu nghỉ hưu từ đề phiên bản này (runner bỏ qua khi version ≥ retired);
 #               giữ trong file để đọc lịch sử. Dùng khi kho nhiễu v3 làm câu
 #               out_of_scope cũ có đáp án — chấm tiếp là chấm sai ngữ nghĩa.
-#   expect_abstain  true: đạt khi hệ từ chối (không có đáp án trong corpus) — out_of_scope
+#   expect_abstain  true: đạt khi hệ từ chối (out_of_scope), hoặc từ chối/cải chính (trap)
 #
 # TRƯỜNG MỚI CỦA v4:
 #   source_any  danh sách file THAY THẾ cũng tự trả lời trọn câu hỏi (dữ kiện có ở nhiều
