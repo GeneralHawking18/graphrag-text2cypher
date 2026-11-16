@@ -14,7 +14,7 @@ if str(BENCH) not in sys.path:
     sys.path.insert(0, str(BENCH))
 
 from robustness import BASE_IDS  # noqa: E402
-from run_bench import loc_retired  # noqa: E402
+from run_bench import da_dong_bang, loc_retired  # noqa: E402
 from splits import nap_split, split_cua  # noqa: E402
 from units import mo_don_vi  # noqa: E402
 
@@ -137,4 +137,14 @@ def test_meta_tro_corpus_v4():
                               "hash trong corpus_v4.manifest.json)")
     assert meta["corpus_files"] == 23 == manifest["tong_file"]
     assert meta["corpus_bytes"] == manifest["tong_bytes"]
-    assert meta["frozen_at"] == "CHƯA ĐÓNG BĂNG"
+    # Trước đóng băng: đúng chuỗi đánh dấu; sau đóng băng: một ngày thật (test không
+    # được đỏ đúng lúc đóng băng — M12).
+    assert meta["frozen_at"] == "CHƯA ĐÓNG BĂNG" or da_dong_bang(meta["frozen_at"]), \
+        meta["frozen_at"]
+
+
+def test_dau_dong_bang_hop_le():
+    import datetime
+    assert da_dong_bang("2026-11-20") and da_dong_bang(datetime.date(2026, 11, 20))
+    for sai in ("CHƯA ĐÓNG BĂNG", "", None, "2026-11-31", "20/11/2026", "2026-11-20x"):
+        assert not da_dong_bang(sai), sai
