@@ -1210,13 +1210,16 @@ questions:
     since: 4
     # Thay câu "Workflow đó được kích hoạt khi nào?" (soát trước đóng băng): chỉ hai đáp
     # án (PR vào main / push lên main, cùng một câu ở 21-cicd:11) — kể hết ngắn và hữu
-    # ích nên câu cũ phạt oan. Câu mới hỏi MỘT con số, ba ứng viên thuộc ba bối cảnh:
-    # (a) 1 GPU mỗi worker khi huấn luyện qua CLI — `--gpu-per-worker 1` (04-developing/13-cli.md:100);
-    # (b) 0 GPU cho mỗi bản sao Ray Serve khi phục vụ — `"num_gpus": 0` (03-model/11-serving.md:119, :184;
-    #     08-production/20-jobs-and-services.md:138);
-    # (c) nhóm máy `gpu_worker` (g4dn.4xlarge) từ 1 đến 8 máy trong cấu hình cụm Anyscale —
-    #     `min_workers: 1`, `max_workers: 8` (08-production/20-jobs-and-services.md:256–259).
-    question: "Số GPU được cấp là bao nhiêu?"
+    # ích nên câu cũ phạt oan. Câu mới hỏi MỘT con số; "cửa sổ" chỉ xuất hiện ở bài giám
+    # sát nhưng với ba cách dùng khác nhau, không cách nào là nghĩa chính (hai khoá
+    # `window_size` tường minh, giá trị khác nhau):
+    # (a) window_size = 24 (giờ) cho f1 trung bình trượt (08-production/22-monitoring.md:45);
+    # (b) window_size=200 — cửa sổ kiểm tra của bộ dò trực tuyến MMDDriftOnline (22-monitoring.md:507);
+    # (c) cửa sổ tham chiếu: 800 điểm cho bộ dò trực tuyến (`ref = df.text[0:800]`, :505),
+    #     200 điểm cho các bộ dò ngoại tuyến KS / Chi bình phương (`[0:200]`, :193, :265).
+    # Đã xét và loại câu "Số GPU được cấp là bao nhiêu?": "1 GPU mỗi worker khi huấn
+    # luyện" là nghĩa chính (cùng lỗi U08 cũ).
+    question: "Kích thước cửa sổ được đặt là bao nhiêu?"
     expect_clarify: true
 
   - id: U04
@@ -1315,11 +1318,14 @@ questions:
         source_any: ["03-model/07-training.md"]
         quote_any:
           "03-model/07-training.md": '# Load and split data ds = load_data() train_ds, val_ds = stratify_split(ds, stratify="tag", test_size=test_size)'
-      - question: "Ngoài ra, muốn mỗi lần chạy lại phần xử lý dữ liệu bằng nó đều ra đúng cùng một kết quả thì khoá học cấu hình thêm gì?"
+      - question: "Ngoài ra, khoá học phải bật thêm tuỳ chọn nào của nó để kết quả xử lý dữ liệu tái lập được qua mỗi lần chạy?"
         # Soát trước đóng băng: diễn đạt lại — câu cũ ("thao tác trên dữ liệu", "thiết
-        # lập") lặp gần nguyên văn 06-distributed-data:15.
+        # lập") lặp gần nguyên văn 06-distributed-data:15. Giữ chữ "bật … tuỳ chọn" để chỉ
+        # một công tắc (preserve_order = True), không phải đặt seed.
         # "nó" = Ray. Đứng một mình thì lẫn với set_seeds / random_state=1234 (07-training,
-        # 03-preparation); trong ngữ cảnh Ray Data chỉ có preserve_order ("thiết lập duy nhất").
+        # 03-preparation). Gây lẫn đã biết: cùng file có `ds.random_shuffle(seed=1234)`
+        # (06-distributed-data:27) — câu trả lời "đặt seed" trượt; không thêm "seed" vào
+        # chuỗi chấm vì câu đứng riêng trả lời set_seeds sẽ đậu oan.
         expect_any: ["preserve_order"]
         source: "02-data/06-distributed-data.md"
         quote: "Thiết lập duy nhất chúng ta phải làm là đặt Ray để duy trì thứ tự khi thao tác trên dữ liệu của chúng ta. ... ray.data.DatasetContext.get_current().execution_options.preserve_order = True  # deterministic"
