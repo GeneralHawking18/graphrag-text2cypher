@@ -1387,9 +1387,10 @@ questions:
   #   4. `reference` 1–3 câu, không khẳng định điều quote không nói — giám khảo coi
   #      câu trả lời nói ngược `reference` là mâu thuẫn, nên một khẳng định thừa sẽ
   #      phạt oan câu trả lời đúng theo một đoạn khác của corpus.
-  # Phủ 6/8 thư mục: 01 (E01), 02 (E06), 03 (E02, E03, E04), 06 (E07), 07 (E05),
-  # 08 (E08, E09, E10). 04-developing và 05-utilities không có lý lẽ / cơ chế nào mà
-  # LLM không đọc tài liệu khó nêu đủ (các câu E03, E04 cũ bị thay vì lý do này).
+  # Phủ 5/8 thư mục: 01 (E01), 02 (E06), 03 (E02, E03, E04), 06 (E07),
+  # 08 (E05, E08, E09, E10). 04-developing, 05-utilities, 07-reproducibility không có
+  # lý lẽ / cơ chế nào mà LLM không đọc tài liệu khó nêu đủ (các câu E03, E04, E05 cũ
+  # bị thay vì lý do này) — luật 1 đứng trên độ phủ.
   # ─────────────────────────────────────────────────────────────────────────────
 
   - id: E01
@@ -1443,25 +1444,31 @@ questions:
     # Vòng sửa 1: thay câu cũ về vị trí ghi log (lời hỏi lộ ý). Chỉ 10-evaluation nhắc
     # cleanlab / confident learning.
     reference: "Confident learning (cleanlab) xác định các nhãn nhiễu (có hiệu chuẩn) để có thể gán nhãn lại đúng cách. Nhưng không phải mọi mẫu được đánh dấu đều nhất thiết là lỗi gán nhãn — có thể chỉ là các tình huống mà xác suất dự đoán không đủ tự tin. Vì vậy nên đính kèm kết quả dự đoán, để biết cần gán nhãn lại, tăng số lượng mẫu, v.v. như các chiến lược giảm thiểu để cải thiện hiệu suất."
+    # Vòng sửa 2: tách "tăng số lượng mẫu" thành ý bắt buộc riêng — câu trả lời phổ
+    # thông ("có thể chỉ là mô hình thiếu tự tin; xem dự đoán để quyết định có gán nhãn
+    # lại không") trúng ý 1–2 nhưng phải trượt ý 3.
     claims:
       - "Không phải mọi mẫu bị cleanlab đánh dấu đều là lỗi gán nhãn; có thể chỉ là trường hợp xác suất dự đoán không đủ tự tin."
-      - "Xem kèm kết quả dự đoán giúp quyết định chiến lược giảm thiểu phù hợp, chẳng hạn gán nhãn lại hay tăng số lượng mẫu."
+      - "Xem kèm kết quả dự đoán giúp quyết định có cần gán nhãn lại mẫu đó hay không."
+      - "Một chiến lược giảm thiểu khác mà việc xem kèm dự đoán giúp nhận ra là tăng số lượng mẫu (thêm dữ liệu), chứ không chỉ gán nhãn lại."
     source: "03-model/10-evaluation.md"
     quote: 'tập trung vào việc xác định các nhãn nhiễu (noisy labels) (với hiệu chuẩn), sau đó có thể được dán nhãn lại đúng cách và được sử dụng để đào tạo. ... label_issues = find_label_issues(labels=y_test, pred_probs=y_prob, return_indices_ranked_by="self_confidence") ... Không phải tất cả các trường hợp này đều nhất thiết là lỗi dán nhãn mà là các tình huống trong đó các xác suất dự đoán không đủ tự tin. Do đó, sẽ hữu ích khi đính kèm các kết quả dự đoán cùng với kết quả. Bằng cách này, chúng ta có thể biết liệu chúng ta có cần phải dán nhãn lại, tăng số lượng mẫu v.v. như các chiến lược giảm thiểu để cải thiện hiệu suất của chúng ta hay không.'
 
   - id: E05
     group: explain
     since: 4
-    question: "Theo bài lập phiên bản, vì sao ở môi trường sản xuất, artifact store và backend store của MLflow phải chuyển từ thư mục cục bộ sang dịch vụ từ xa (như S3 và PostgreSQL RDS)?"
-    # Vòng sửa 1: thay câu cũ (Git và tập dữ liệu) — thu hẹp vẫn còn toàn ý phổ thông
-    # (Git giữ mọi phiên bản, DVC lưu con trỏ). 08-experiment-tracking:41 nêu cùng cặp
-    # S3 / PostgreSQL RDS nhưng không nêu lý do — nhất quán, không nói ngược.
-    reference: "Trong khoá học, artifact store và backend store của MLflow là các thư mục cục bộ; ở sản xuất chúng là dịch vụ từ xa (S3 làm artifact store, dịch vụ cơ sở dữ liệu như PostgreSQL RDS làm backend store). Nhờ vậy các mô hình được lập phiên bản, và những người khác có thông tin xác thực quyền truy cập thích hợp có thể kéo các cấu phần của mô hình về để triển khai."
+    question: "Theo bài giám sát, vì sao chỉ phát hiện ngoại lệ (outlier) trên từng điểm dữ liệu là không đủ để bắt hiện tượng trôi dạt (drift)?"
+    # Vòng sửa 2: thay câu về MLflow từ xa (07-reproducibility) — đoán được bằng hiểu
+    # biết MLflow. Lý lẽ riêng ở đây là ví dụ phản trực giác của tài liệu: cấp liên tục
+    # CÙNG MỘT điểm bình thường cũng gây trôi. Outlier ở 02-data/05-preprocessing là
+    # bước làm sạch dữ liệu, không bàn về trôi dạt — không nói ngược.
+    reference: "Đo trôi dạt là so sánh một cửa sổ dữ liệu sản xuất với dữ liệu tham chiếu, trái với việc xem xét từng điểm dữ liệu riêng lẻ. Mỗi điểm riêng lẻ có thể không phải là bất thường hay ngoại lệ, nhưng nhóm điểm vẫn có thể gây trôi dạt: chẳng hạn liên tục cấp cùng một điểm dữ liệu đầu vào (không có đặc trưng dị thường) cho mô hình đang chạy sẽ khiến phân bố các đặc trưng thay đổi và dẫn đến trôi dạt."
     claims:
-      - "Đặt artifact store và backend store ở dịch vụ từ xa giúp các mô hình được lập phiên bản."
-      - "Người khác có thông tin xác thực quyền truy cập thích hợp có thể kéo các cấu phần của mô hình về để triển khai."
-    source: "07-reproducibility/19-versioning.md"
-    quote: "hiện tại chúng ta đang lưu trữ các mô hình của mình cục bộ, trong đó ... artifact và kho lưu trữ phụ trợ (backend store) là các thư mục cục bộ (local directories). ... Trong môi trường sản xuất, chúng sẽ là vùng từ xa (remote) chẳng hạn như S3 cho kho lưu trữ đồ tạo tác (artifact store) và dịch vụ cơ sở dữ liệu (ví dụ: ... làm kho lưu trữ phụ trợ của chúng ta. Bằng cách này, các mô hình của chúng ta có thể được lập phiên bản và những người khác, với thông tin xác thực quyền truy cập thích hợp, có thể kéo (pull) các cấu phần của mô hình và triển khai (deploy) chúng."
+      - "Đo trôi dạt so sánh một cửa sổ dữ liệu sản xuất với dữ liệu tham chiếu, thay vì xét từng điểm dữ liệu riêng lẻ."
+      - "Từng điểm riêng lẻ có thể không phải ngoại lệ nhưng cả nhóm điểm vẫn có thể gây trôi dạt."
+      - "Liên tục cấp cùng một điểm dữ liệu đầu vào bình thường (không dị thường) cho mô hình cũng có thể làm phân bố đặc trưng thay đổi, dẫn đến trôi dạt."
+    source: "08-production/22-monitoring.md"
+    quote: "Với độ lệch, chúng ta đang so sánh một cửa sổ dữ liệu sản xuất với dữ liệu tham chiếu trái ngược với việc xem xét bất kỳ một điểm dữ liệu cụ thể nào. Mặc dù mỗi điểm riêng lẻ có thể không phải là một sự bất thường (anomaly) hoặc ngoại lệ (outlier), nhóm điểm có thể gây ra hiện tượng trôi (drift). Cách dễ nhất để minh họa điều này là tưởng tượng việc cung cấp cho mô hình trực tiếp (live model) của chúng ta cùng một điểm dữ liệu đầu vào liên tục. Các điểm dữ liệu thực tế có thể không có các tính năng dị thường nhưng cấp dữ liệu liên tục cho nó sẽ khiến sự phân bố các tính năng thay đổi và dẫn đến sự trôi dạt."
 
   - id: E06
     group: explain
