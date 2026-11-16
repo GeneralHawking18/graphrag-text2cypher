@@ -1210,16 +1210,25 @@ questions:
     since: 4
     # Thay câu "Workflow đó được kích hoạt khi nào?" (soát trước đóng băng): chỉ hai đáp
     # án (PR vào main / push lên main, cùng một câu ở 21-cicd:11) — kể hết ngắn và hữu
-    # ích nên câu cũ phạt oan. Câu mới hỏi MỘT con số; "cửa sổ" chỉ xuất hiện ở bài giám
-    # sát nhưng với ba cách dùng khác nhau, không cách nào là nghĩa chính (hai khoá
-    # `window_size` tường minh, giá trị khác nhau):
-    # (a) window_size = 24 (giờ) cho f1 trung bình trượt (08-production/22-monitoring.md:45);
-    # (b) window_size=200 — cửa sổ kiểm tra của bộ dò trực tuyến MMDDriftOnline (22-monitoring.md:507);
-    # (c) cửa sổ tham chiếu: 800 điểm cho bộ dò trực tuyến (`ref = df.text[0:800]`, :505),
-    #     200 điểm cho các bộ dò ngoại tuyến KS / Chi bình phương (`[0:200]`, :193, :265).
-    # Đã xét và loại câu "Số GPU được cấp là bao nhiêu?": "1 GPU mỗi worker khi huấn
-    # luyện" là nghĩa chính (cùng lỗi U08 cũ).
-    question: "Kích thước cửa sổ được đặt là bao nhiêu?"
+    # ích nên câu cũ phạt oan. Câu mới hỏi MỘT địa chỉ; năm công cụ ở năm file, mỗi cái
+    # một địa chỉ riêng:
+    # (a) http://localhost:8080/ — bảng điều khiển MLflow (03-model/08-experiment-tracking.md:120);
+    # (b) http://127.0.0.1:8000/ — ứng dụng Ray Serve chạy cục bộ, gọi /predict/ (03-model/11-serving.md:136, :146);
+    # (c) $SERVICE_ENDPOINT — Anyscale Service trên production, gọi /predict/, /evaluate/
+    #     (08-production/20-jobs-and-services.md:197, 08-production/21-cicd.md:147);
+    # (d) http://localhost:8000/ — trang tài liệu khi chạy `mkdocs serve` (05-utilities/15-documentation.md:181);
+    # (e) http://localhost:8000/ — giao diện Airbyte (08-production/23-data-engineering.md:47, :62).
+    # Bốn điều kiện (review vòng 1): ≥3 giá trị loại trừ nhau — đạt (localhost:8080 /
+    # cổng 8000 cục bộ / $SERVICE_ENDPOINT từ xa); ≥2 file — đạt (5 file); kể hết dài,
+    # lan man — đạt (năm công cụ không liên quan: theo dõi thí nghiệm, phục vụ cục bộ,
+    # phục vụ production, tài liệu, nạp dữ liệu). Không nghĩa chính — ĐẠT MỘT PHẦN: không
+    # bối cảnh nào là nghĩa chính, nhưng cùng GIÁ TRỊ cổng 8000 dùng cho (b), (d), (e)
+    # (127.0.0.1 ≡ localhost) và Airbyte lặp localhost:8000 sáu lần ở 23-data-engineering,
+    # nên hệ trả thẳng "localhost:8000" đúng cho ba bối cảnh — vẫn bị tính đoán bừa.
+    # Đã xét và loại: "Kích thước cửa sổ…" (chỉ hai khoá window_size cùng một file, tài
+    # liệu tự dạy dùng nhiều kích thước — kể hết tự nhiên); "Số GPU được cấp…" (huấn
+    # luyện là nghĩa chính); xem báo cáo Task 18a fix round 1 cho các ứng viên khác.
+    question: "Địa chỉ truy cập là gì?"
     expect_clarify: true
 
   - id: U04
@@ -1276,12 +1285,15 @@ questions:
     # câu trả lời hợp lý nên câu cũ phạt oan.
     # Thay câu "Số epoch được đặt là bao nhiêu?" (soát trước đóng băng): "10 khi huấn
     # luyện" là nghĩa chính, grace_period=5 là ứng viên yếu — hệ trả lời thẳng "10" là câu
-    # trả lời tự nhiên mà bị chấm đoán bừa. Câu mới hỏi MỘT con số, ba ứng viên ngang
-    # nhau, không ứng viên nào là nghĩa chính:
+    # trả lời tự nhiên mà bị chấm đoán bừa. Câu mới hỏi MỘT con số, ba ứng viên:
     # (a) line-length = 150 của Black (05-utilities/16-styling.md:25);
     # (b) line_length = 79 của isort (05-utilities/16-styling.md:53);
     # (c) max_len = 100 token khi tiền xử lý văn bản cho bộ dò trôi dạt (08-production/22-monitoring.md:439).
-    question: "Độ dài tối đa được đặt là bao nhiêu?"
+    # Giới hạn đã biết (review vòng 1): ứng viên KHÔNG ngang nhau. 16-styling:43 "chiều
+    # dài dòng tối đa" là câu duy nhất của corpus diễn đạt "dài … tối đa", gắn với
+    # line-length = 150 (:25) — 150 nghiêng thành nghĩa chính; (b) nằm ngay dưới trong
+    # cùng pyproject.toml (cùng bối cảnh định dạng code); (c) yếu. Vẫn tốt hơn câu epoch
+    # (Black 150 và isort 79 đều là "độ dài dòng tối đa", loại trừ nhau).
     expect_clarify: true
 
   # ─────────────────────────────────────────────────────────────────────────────
@@ -1340,11 +1352,14 @@ questions:
         expect_all: ["Ray Tune"]
         source: "03-model/09-tuning.md"
         quote: "Chúng ta sẽ sử dụng Ray Tune với [tích hợp HyperOpt]"
-      - question: "Với nó, khoá học cho tối đa mấy trial chạy cùng một lúc, và chặn con số đó bằng lớp nào?"
-        # Soát trước đóng băng: diễn đạt lại — câu cũ ("số lần chạy tối đa", "song song",
-        # "đặt") lặp gần nguyên văn 09-tuning:86.
-        # Đứng một mình thì lẫn với ActorPoolStrategy(max_size=2) khi dự đoán theo lô
-        # (03-model/11-serving.md) hay num_replicas của Ray Serve.
+      - question: "Với nó, khoá học cho tối đa mấy cái chạy song song, và khống chế con số đó bằng lớp nào?"
+        # Soát trước đóng băng (vòng sửa 1): bỏ "trial", "lần chạy", "đồng thời" — các chữ
+        # chỉ neo vào 09-tuning:86 (thuật ngữ Ray Tune, đứng riêng là đoán ra). Từ còn lại
+        # không neo duy nhất: "song song" có ở 21-cicd:43, 23-data-engineering:102, :353,
+        # 09-tuning:159 (không ở :86–92); "tối đa" ở 5 file; "khống chế" không có.
+        # "nó" = Ray Tune. Đứng một mình thì lẫn với ActorPoolStrategy(max_size=2) khi dự
+        # đoán theo lô (03-model/11-serving.md), num_replicas của Ray Serve, hay job song
+        # song của GitHub Actions (21-cicd:43).
         expect_all: ["ConcurrencyLimiter"]
         source: "03-model/09-tuning.md"
         quote: "Chúng ta cũng sẽ thiết lập số lượng lần chạy (trials) tối đa có thể chạy đồng thời (`ConcurrencyLimiter`) ... search_alg = ConcurrencyLimiter(search_alg, max_concurrent=2)"
@@ -1448,8 +1463,8 @@ questions:
         # Rủi ro còn lại: 20-jobs:8–13 liệt kê cả cờ của bốn lệnh; hệ không ngữ cảnh đổ cả
         # khối đó cũng chứa `run-id` (giới hạn chung của chấm chuỗi, không phải kề lượt 1).
         # Giới hạn đã biết (soát trước đóng băng): câu viết `--run_id` (gạch dưới) hay chỉ
-        # "run ID" trượt. Không thêm biến thể: corpus chỉ ghi `--run-id` cho lệnh pytest
-        # (20-jobs:12), còn `--run_id` là cờ của serve.py (13-cli:34, 20-jobs:13) — nhận nó
+        # "run ID" trượt. Không thêm biến thể: corpus chỉ ghi `--run-id` cho pytest và
+        # evaluate.py (20-jobs:11–12), còn `--run_id` là cờ của serve.py (13-cli:34, 20-jobs:13) — nhận nó
         # là nhận câu nhầm sang lệnh khác; "run ID" trơ quá chung. Rủi ro thấp.
         expect_any: ["run-id"]
         source: "08-production/20-jobs-and-services.md"
@@ -1641,7 +1656,6 @@ questions:
     group: explain
     since: 4
     question: "Trong quy trình CI/CD của khoá học, từ lúc gửi pull request tới khi mô hình mới lên production diễn ra như thế nào?"
-    # U03 hỏi mơ hồ "workflow đó kích hoạt khi nào"; câu này hỏi cả luồng — khác loại.
     # Vòng sửa 1: bỏ khẳng định "huấn luyện không chạy trên runner GitHub" — 21-cicd:106
     # nói lệnh gửi Anyscale Job chạy trên GitHub hosted runner.
     reference: "Quy trình CI/CD dùng GitHub Actions. Pull request vào nhánh `main` kích hoạt workflow `workloads`, chạy các khối lượng công việc phát triển mô hình bằng một Anyscale Job rồi bình luận bảng kết quả lên PR. Nếu thích kết quả, ta merge PR; việc push vào `main` kích hoạt workflow `serve` triển khai ứng dụng lên production (cùng workflow tài liệu) — bản thân PR không tự động triển khai."
