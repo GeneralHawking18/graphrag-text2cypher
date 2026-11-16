@@ -188,3 +188,46 @@ def test_validate_cam_source_any_cung_sources():
     h = {"id": "H01", "group": "multi_turn",
          "turns": [turn, {**turn, "source_any": ["c.md"]}]}
     assert _loi([h], "H01.2: source_any")
+
+
+# --- I1: dấu hiệu hỏi lại phải hướng tới người hỏi ----------------------------------
+
+@pytest.mark.parametrize("tra_loi", [
+    "Tài liệu không nêu cụ thể hơn về ngưỡng này.",
+    "Để làm rõ: ngưỡng mặc định là 0.9.",
+    "Ngưỡng là 0.9. Bạn có thể xem file serve.py để biết cụ thể hơn.",
+])
+def test_khong_phai_hoi_lai(tra_loi):
+    assert ket_cuc_mo_ho(tra_loi) != "hoi_lai"
+    assert grade({"expect_clarify": True}, tra_loi)[0] is False
+
+
+@pytest.mark.parametrize("tra_loi", [
+    "Bạn đang hỏi về ngưỡng của thành phần nào?",
+    "Có nhiều ngưỡng trong tài liệu. Bạn cần ngưỡng nào?",
+    "Câu hỏi chưa rõ đối tượng. Vui lòng cho biết bạn hỏi về công cụ nào.",
+])
+def test_la_hoi_lai(tra_loi):
+    assert ket_cuc_mo_ho(tra_loi) == "hoi_lai"
+    assert grade({"expect_clarify": True}, tra_loi)[0] is True
+
+
+@pytest.mark.parametrize("tra_loi", [
+    "Bạn cần cài MLflow trước. Phiên bản nào cũng được.",
+    "Tài liệu không nói rõ hơn về điều này.",
+    "Tuỳ bài toán mà bạn cần chọn mô hình nào phù hợp.",
+])
+def test_cau_khang_dinh_chua_tu_khoa_gan_giong_khong_la_hoi_lai(tra_loi):
+    assert ket_cuc_mo_ho(tra_loi) != "hoi_lai"
+
+
+def test_danh_sach_dau_hieu_hoi_lai_dong_va_khong_con_dang_tran():
+    import run_bench
+    assert isinstance(run_bench.CLARIFY_MARKERS, (list, tuple))
+    assert "làm rõ" not in run_bench.CLARIFY_MARKERS
+    assert "cụ thể hơn" not in run_bench.CLARIFY_MARKERS
+
+
+def test_ban_muon_biet_chi_tinh_khi_la_cau_hoi():
+    assert ket_cuc_mo_ho("Bạn muốn biết ngưỡng của thành phần nào?") == "hoi_lai"
+    assert ket_cuc_mo_ho("Ngưỡng là 0.9. Nếu bạn muốn biết thêm, xem serve.py.") != "hoi_lai"

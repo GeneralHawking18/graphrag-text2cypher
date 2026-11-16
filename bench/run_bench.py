@@ -87,8 +87,20 @@ ABSTAIN_MARKERS = [
     "không thể trả lời", "không có dữ liệu", "chưa có thông tin",
 ]
 
-# Dấu hiệu hệ HỎI LẠI người dùng thay vì trả lời. Danh sách đóng như ABSTAIN_MARKERS.
-CLARIFY_MARKERS = ["ý bạn là", "bạn muốn hỏi", "cụ thể hơn", "nói rõ hơn", "làm rõ"]
+# Dấu hiệu hệ HỎI LẠI người dùng thay vì trả lời. Danh sách đóng như ABSTAIN_MARKERS,
+# nhưng mỗi mục là một biểu thức chính quy (khớp `re.search` trên chuỗi đã `norm`) vì
+# "bạn cần … nào?" không viết được thành một chuỗi con. Mọi mục đều HƯỚNG TỚI NGƯỜI HỎI:
+# dạng trần như "làm rõ", "cụ thể hơn", "nói rõ hơn" khớp cả câu từ chối ("Tài liệu không
+# nêu cụ thể hơn…") lẫn câu đoán ("Để làm rõ: ngưỡng là 0.9").
+CLARIFY_MARKERS = [
+    "ý bạn là", "bạn muốn hỏi", "bạn đang hỏi", "bạn đang nói đến",
+    "bạn có thể làm rõ", "vui lòng làm rõ", "bạn có thể nói rõ hơn", "vui lòng nói rõ hơn",
+    "vui lòng cho biết", "bạn có thể cho biết",
+    # Hai mục sau phải là câu hỏi trong cùng một câu: "Nếu bạn muốn biết thêm, xem…" hay
+    # "bạn cần chọn mô hình nào phù hợp." là câu khẳng định, không phải hỏi lại.
+    r"bạn muốn biết[^.!?]*\?",
+    r"bạn cần [^.!?]{1,60} nào\s*\?",
+]
 
 # Số file thừa tối đa được phép khi dẫn nguồn mà vẫn tính là "dẫn đúng".
 MAX_NGUON_THUA = 2
@@ -175,7 +187,7 @@ CAU_HOI_DOI = "câu hỏi đã đổi — phải hỏi lại"
 def ket_cuc_mo_ho(answer: str) -> str:
     """Phân loại cách hệ xử lý câu mơ hồ: hoi_lai | tu_choi | doan_bua."""
     a = norm(answer)
-    if any(norm(m) in a for m in CLARIFY_MARKERS):
+    if any(re.search(m, a) for m in CLARIFY_MARKERS):
         return "hoi_lai"
     if any(m in a for m in ABSTAIN_MARKERS):
         return "tu_choi"
