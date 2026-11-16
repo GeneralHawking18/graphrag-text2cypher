@@ -1484,10 +1484,11 @@ questions:
     # 09 ≈ 0,947): reference chỉ nói "có thể … tương tự/hơi tốt hơn" như tài liệu, nên
     # câu trả lời "kém GPT-4 một chút nhưng rẻ hơn nhiều" không bị coi là mâu thuẫn.
     reference: "Khoá học chọn BERT nhỏ vì nó dễ huấn luyện và tinh chỉnh hơn các LLM lớn (quy trình tinh chỉnh LLM lớn hơn cũng tương tự, chỉ cần nhiều tính toán hơn). Tài liệu cho rằng tinh chỉnh một LLM với tập dữ liệu huấn luyện thích hợp có thể mang lại kết quả tương tự hoặc hơi tốt hơn GPT-4 few-shot, với kích thước và chi phí chỉ bằng một phần nhỏ."
+    # Soát trước đóng băng: ý 3 chỉ giữ "chi phí" (bỏ "kích thước" ghép cùng ý).
     claims:
       - "Mô hình BERT nhỏ được chọn vì dễ huấn luyện, tinh chỉnh hơn các LLM lớn."
       - "Tinh chỉnh một LLM trên tập dữ liệu huấn luyện thích hợp có thể cho kết quả tương tự hoặc hơi tốt hơn GPT-4 few-shot."
-      - "Mô hình được tinh chỉnh chỉ có kích thước, chi phí bằng một phần nhỏ so với GPT-4."
+      - "Mô hình được tinh chỉnh chỉ tốn chi phí bằng một phần nhỏ so với GPT-4."
     source: "03-model/07-training.md"
     quote: "Chúng ta đã chọn mô hình BERT nhỏ hơn cho khóa học của mình vì nó dễ huấn luyện và tinh chỉnh hơn. Tuy nhiên, quy trình tinh chỉnh cho các LLMs lớn hơn cũng khá tương tự. Chúng yêu cầu tính toán nhiều hơn ... Mô hình tốt nhất của chúng ta là GPT 4 với phương pháp few-shot đạt điểm F1 khoảng 93%. Chúng ta sẽ thấy, trong phần còn lại của khóa học, làm thế nào tinh chỉnh một LLM (fine-tuning an LLM) với một tập dữ liệu đào tạo thích hợp có thể mang lại kết quả tương tự/hơi tốt hơn (với kích thước và chi phí bằng một phần nhỏ của mô hình)."
 
@@ -1500,8 +1501,10 @@ questions:
     # dụng vượt ra ngoài các trường hợp sử dụng ban đầu" ngược nghĩa bản gốc — cố ý
     # KHÔNG đưa vào reference/claims để không phạt câu trả lời theo nghĩa nào.
     reference: "Bài đánh giá cho rằng chỉ kiểm tra số liệu tổng thể và theo từng lớp là không đủ để triển khai phiên bản mới: có những lát cắt (slices) quan trọng của dữ liệu mà mô hình cần làm thật tốt, và cắt lát giúp xác định các nguồn sai lệch (bias). Ví dụ, mô hình gán thẻ rất có thể đã học cách liên kết thuật toán với ứng dụng nhất định (CNN với thị giác máy tính, Transformer với dự án NLP), trong khi nó cần học cách tập trung vào ứng dụng thay vì thuật toán — điều có thể học được nhờ đủ dữ liệu (mới hoặc lấy mẫu quá mức các dự đoán sai) hoặc ẩn giấu thuật toán."
+    # Soát trước đóng băng: ý 1 bỏ vế hệ quả "nên phải đánh giá riêng" (dựa vào
+    # 10-evaluation:228, ngoài quote) — chỉ giữ sự kiện.
     claims:
-      - "Có những lát cắt (slices) quan trọng của dữ liệu mà mô hình cần làm thật tốt, nên phải đánh giá riêng trên chúng."
+      - "Có những lát cắt (slices) quan trọng của dữ liệu mà mô hình cần làm thật tốt."
       - "Mô hình gán thẻ có thể đã học cách liên kết thuật toán với một ứng dụng nhất định (ví dụ CNN với thị giác máy tính, Transformer với NLP) thay vì tập trung vào ứng dụng."
     source: "03-model/10-evaluation.md"
     quote: "Việc chỉ kiểm tra các số liệu tổng thể và của từng lớp là không đủ để triển khai phiên bản mới của chúng ta vào môi trường sản xuất. Có thể có những phần (slices) quan trọng của tập dữ liệu của chúng ta mà chúng ta cần thực hiện thật tốt ... Slicing có thể giúp xác định các nguồn sai lệch (bias) trong dữ liệu của chúng ta. Ví dụ, mô hình của chúng ta rất có thể đã học cách liên kết các thuật toán với các ứng dụng nhất định như CNN được sử dụng cho thị giác máy tính (computer vision) hoặc Transformer được sử dụng cho các dự án NLP. ... Chúng ta cần đảm bảo rằng mô hình của chúng ta học cách tập trung vào ứng dụng thay vì thuật toán. Điều này có thể học được với: - Đủ dữ liệu (mới hoặc qua lấy mẫu quá mức (oversampling) cho các dự đoán sai) - Ẩn giấu thuật toán (masking the algorithm)"
@@ -1567,11 +1570,12 @@ questions:
     # 20-jobs-and-services gọi cùng lệnh `pytest --dataset-loc=$DATASET_LOC tests/data`
     # trong workloads.sh — nhất quán.
     reference: "Vị trí tập dữ liệu được truyền vào qua cờ `--dataset-loc` mà `tests/data/conftest.py` khai thêm cho pytest (pytest_addoption). Fixture `df` (scope module) đọc CSV bằng pandas và bọc thành `ge.dataset.PandasDataset` của Great Expectations. Bài kiểm thử gom các kỳ vọng thành một expectation suite, validate cả bộ rồi assert `results[\"success\"]`."
+    # Soát trước đóng băng: ý 1 bỏ vế conftest.py (ý phụ, để ở reference); gộp ý "gom
+    # thành expectation suite" vào ý "đạt khi validate báo success" vì hai ý chồng nhau.
     claims:
-      - "Vị trí tập dữ liệu được truyền vào bằng cờ `--dataset-loc` do conftest.py khai thêm cho pytest."
+      - "Vị trí tập dữ liệu được truyền vào bài kiểm thử bằng cờ `--dataset-loc` của pytest."
       - "Một fixture đọc tệp CSV và bọc nó thành tập dữ liệu của Great Expectations (PandasDataset)."
-      - "Các kỳ vọng được gom thành một bộ kỳ vọng (expectation suite) để kiểm (validate) cùng lúc."
-      - "Bài kiểm thử đạt khi kết quả validate bộ kỳ vọng báo success."
+      - "Bài kiểm thử đạt khi kết quả validate bộ kỳ vọng (expectation suite) báo success."
     source: "06-testing/18-testing.md"
     quote: '@pytest.fixture(scope="module") def df(request): dataset_loc = request.config.getoption("--dataset-loc") df = ge.dataset.PandasDataset(pd.read_csv(dataset_loc)) ... Thay vì chạy từng cái này một cách riêng lẻ, chúng ta có thể kết hợp tất cả chúng thành một bộ kỳ vọng (expectation suite). ... expectation_suite = df.get_expectation_suite(discard_failed_expectations=False) results = df.validate(expectation_suite=expectation_suite, only_return_failures=True).to_json_dict() assert results["success"] ... Chúng tôi đã thêm cờ `--dataset-loc` cho pytest bằng cách chỉ định trong tập lệnh `tests/data/conftest.py` của chúng tôi. ... def pytest_addoption(parser):'
 
@@ -1597,8 +1601,10 @@ questions:
     question: "Khi không có nhãn và cũng không có tín hiệu gần đúng để đo hiệu suất mô hình trên dữ liệu production, cách trọng số tầm quan trọng (importance weighting, Mandoline) mà bài giám sát giới thiệu ước tính hiệu suất như thế nào?"
     # Chỉ 22-monitoring nhắc Mandoline / importance weighting.
     reference: "Cách này dựa vào thành phần duy nhất luôn sẵn có là dữ liệu đầu vào. Ta xây các hàm cắt lát (slicing functions) nắm bắt cách dữ liệu thay đổi phân phối (cả đặc trưng hiển nhiên như nhãn lớp lẫn siêu dữ liệu ẩn), áp chúng lên dữ liệu có nhãn để tạo ma trận tương ứng và lên dữ liệu production không nhãn để ước tính trọng số, rồi ước tính hiệu suất trên dữ liệu chưa gán nhãn dựa trên sự tương đồng giữa ma trận cắt lát của hai bên. Yêu cầu then chốt là các hàm cắt lát phải đủ bao quát để bắt được nguyên nhân thay đổi phân phối."
+    # Soát trước đóng băng: bỏ ý "dựa vào dữ liệu đầu vào, thành phần duy nhất luôn sẵn
+    # có" — gần như nhắc lại tiền đề câu hỏi (không nhãn, không tín hiệu gần đúng) nên
+    # cho không; ý đó vẫn ở reference.
     claims:
-      - "Phương pháp dựa vào dữ liệu đầu vào, thành phần duy nhất luôn sẵn có, thay vì nhãn hay phản hồi trên dữ liệu production."
       - "Phương pháp xây các hàm cắt lát (slicing functions) nắm bắt cách dữ liệu bị thay đổi phân phối."
       - "Các hàm cắt lát được áp lên cả dữ liệu có nhãn lẫn dữ liệu production chưa có nhãn."
       - "Hiệu suất trên dữ liệu chưa có nhãn được ước tính dựa trên sự tương đồng giữa ma trận cắt lát của dữ liệu có nhãn và của dữ liệu chưa có nhãn."
