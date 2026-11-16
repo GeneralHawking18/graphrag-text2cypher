@@ -311,6 +311,12 @@ def test_main_ghi_file_gan_id_thi_nghiem(tmp_path, monkeypatch):
 
     monkeypatch.setattr(run_bench, "RESULTS_DIR", tmp_path)
     monkeypatch.setattr(run_bench.adapters, "build", lambda name: GiaAdapter())
+    # Đề thật là v4 có splits.json: main() đòi CORPUS_PATH và đối chiếu corpus với
+    # manifest. Corpus thật bị gitignore — giả khâu khoá corpus để test không phụ thuộc
+    # đĩa máy chạy; test này chỉ canh đường ghi file.
+    monkeypatch.setenv("CORPUS_PATH", str(tmp_path))
+    monkeypatch.setattr(run_bench, "kiem_corpus", lambda root, manifest: None)
+    monkeypatch.setattr(run_bench, "corpus_sha", lambda manifest: "sha-gia")
     monkeypatch.setattr(run_bench.sys, "argv", [
         "run_bench.py", "--system", "graphrag",
         "--exp", "EXP-004-chunk-window", "--baseline", "bench/results/moc.json",

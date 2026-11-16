@@ -2,12 +2,25 @@
 
 Đọc file đề thật, không dựng đề giả — test này canh chính bộ đề đóng băng.
 """
+import json
+import sys
 from collections import Counter
 from pathlib import Path
 
 import yaml
 
-DE = Path(__file__).resolve().parent.parent / "questions.yaml"
+BENCH = Path(__file__).resolve().parent.parent
+if str(BENCH) not in sys.path:
+    sys.path.insert(0, str(BENCH))
+
+from robustness import BASE_IDS  # noqa: E402
+from run_bench import loc_retired  # noqa: E402
+from splits import nap_split, split_cua  # noqa: E402
+from units import mo_don_vi  # noqa: E402
+
+DE = BENCH / "questions.yaml"
+SPLITS = BENCH / "splits.json"
+MANIFEST = BENCH / "corpus_v4.manifest.json"
 KIEU_CO_CAU_TRUC = {"dem", "loc", "so_sanh", "phu_dinh"}
 
 
@@ -65,3 +78,63 @@ def test_id_va_since_cua_nhom_moi():
     assert [q["id"] for q in _cau("structured")] == [f"K{i:02d}" for i in range(1, 11)]
     assert [q["id"] for q in _cau("ambiguous")] == [f"U{i:02d}" for i in range(1, 9)]
     assert all(q.get("since") == 4 for q in _cau("structured") + _cau("ambiguous"))
+
+
+def _doc() -> dict:
+    return yaml.safe_load(DE.read_text(encoding="utf-8"))
+
+
+def _active() -> list[dict]:
+    """Các câu còn hiệu lực ở phiên bản đề hiện tại."""
+    doc = _doc()
+    return loc_retired(doc["questions"], doc["meta"]["version"])
+
+
+def test_robustness_hai_muoi_bon_bien_the_cua_s01_s12():
+    """Mỗi câu S01–S12 có đúng hai biến thể `-kd` (khong_dau) và `-sc` (sai_chinh_ta)."""
+    cau = _cau("robustness")
+    mong = [(f"R-{b}-{h}", b, v) for b in BASE_IDS
+            for h, v in (("kd", "khong_dau"), ("sc", "sai_chinh_ta"))]
+    assert [(q["id"], q["variant_of"], q["variant"]) for q in cau] == mong
+    assert all(q.get("since") == 4 for q in cau)
+    # Biến thể thừa hưởng đáp án — không tự khai.
+    assert not any(k.startswith("expect_") or k.startswith("source") or k.startswith("quote")
+                   for q in cau for k in q)
+
+
+def test_tong_don_vi_cham():
+    """162 đơn vị chấm ở v4, cộng số câu `real` (trống ở v4)."""
+    cau = _active()
+    so_real = sum(1 for q in cau if q.get("group") == "real")
+    assert len(mo_don_vi(cau)) == 162 + so_real
+
+
+def test_moi_cau_active_co_tap_va_bien_the_theo_cau_goc():
+    splits = nap_split(SPLITS)
+    cau = _active()
+    assert set(splits) == {q["id"] for q in cau}
+    assert set(splits.values()) <= {"dev", "holdout"}
+    for q in cau:
+        if q.get("variant_of"):
+            assert splits[q["id"]] == splits[q["variant_of"]], q["id"]
+
+
+def test_tap_can_bang():
+    """Mỗi tập 81 ± 3 đơn vị chấm (không kể `real`); biến thể chia đều 12/12."""
+    splits = nap_split(SPLITS)
+    us = [u for u in mo_don_vi(_active()) if u.get("group") != "real"]
+    dem = Counter(split_cua(u, splits) for u in us)
+    assert abs(dem["dev"] - 81) <= 3 and abs(dem["holdout"] - 81) <= 3, dem
+    bt = Counter(split_cua(u, splits) for u in us if u.get("group") == "robustness")
+    assert bt == Counter({"dev": 12, "holdout": 12}), bt
+
+
+def test_meta_tro_corpus_v4():
+    meta = _doc()["meta"]
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    assert meta["version"] == 4
+    assert meta["corpus"] == ("bench/corpus_v4 (lắp bằng build_corpus_v4.py, "
+                              "hash trong corpus_v4.manifest.json)")
+    assert meta["corpus_files"] == 23 == manifest["tong_file"]
+    assert meta["corpus_bytes"] == manifest["tong_bytes"]
+    assert meta["frozen_at"] == "CHƯA ĐÓNG BĂNG"

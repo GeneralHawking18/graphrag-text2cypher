@@ -10,12 +10,14 @@
 #    benchmark chỉ đo được cái graph đã có, không đo được cái nó THIẾU — mà thiếu mới là
 #    lỗi chính cần phát hiện.
 # 2. Chấm bằng SO KHỚP CHUỖI, không bằng LLM phán. Chạy lại bao nhiêu lần cũng ra một
-#    kết quả, và không tốn lượt gọi nào để chấm.
+#    kết quả, và không tốn lượt gọi nào để chấm. Ngoại lệ duy nhất (từ v4): nhóm
+#    `explain` chấm bằng giám khảo LLM theo `claims`, và không tính vào con số tiêu đề.
 # 3. Bộ đề ĐÓNG BĂNG. Sửa đề sau khi thấy điểm là tự lừa mình. Muốn thêm câu thì thêm
 #    vào cuối và ghi rõ từ lần chạy nào trở đi mới có.
 #
 # TRƯỜNG:
-#   group       single_hop | multi_hop | overview | out_of_scope | cross_doc | trap
+#   group       single_hop | multi_hop | overview | out_of_scope | cross_doc | trap |
+#               structured | ambiguous | multi_turn | explain | robustness | real (từ v4)
 #   expect_all  mọi chuỗi phải xuất hiện trong câu trả lời (không phân biệt hoa thường)
 #   expect_any  ít nhất một chuỗi phải xuất hiện — với trap còn là đường CẢI CHÍNH tiền
 #               đề sai (hệ nói đúng công cụ thật thay vì chỉ từ chối cũng được tính đạt)
@@ -33,20 +35,44 @@
 #   retired     câu nghỉ hưu từ đề phiên bản này (runner bỏ qua khi version ≥ retired);
 #               giữ trong file để đọc lịch sử. Dùng khi kho nhiễu v3 làm câu
 #               out_of_scope cũ có đáp án — chấm tiếp là chấm sai ngữ nghĩa.
+#   expect_abstain  true: đạt khi hệ từ chối (không có đáp án trong corpus) — out_of_scope
+#
+# TRƯỜNG MỚI CỦA v4:
+#   source_any  danh sách file THAY THẾ cũng tự trả lời trọn câu hỏi (dữ kiện có ở nhiều
+#               file): hệ dẫn `source` HOẶC một file trong `source_any` đều là dẫn đúng.
+#               Khai được ở cấp câu và ở cấp từng lượt của `turns`. Chỉ khai sau khi mở
+#               file và xác nhận nó tự trả lời đúng ngữ cảnh (bảng phán quyết: EXP-009)
+#   quote_any   dict {file trong source_any: trích dẫn nguyên văn}, phủ ĐÚNG tập source_any
+#   kind        (structured) kiểu câu có cấu trúc: dem | loc | so_sanh | phu_dinh
+#   expect_clarify  (ambiguous) true: đạt khi hệ HỎI LẠI; không khai nguồn
+#   turns       (multi_turn) danh sách lượt; mỗi lượt có question, expect_*, source,
+#               quote (và tuỳ chọn source_any/quote_any) riêng, chấm riêng, id `H01.2`
+#   reference   (explain) đáp án mẫu dạng văn xuôi — giám khảo đối chiếu để bắt mâu thuẫn
+#   claims      (explain) 2–4 ý nguyên tử câu trả lời phải nêu; có `claims` thì đơn vị
+#               chấm bằng giám khảo LLM thay vì chuỗi
+#   variant_of  (robustness) id câu gốc; biến thể THỪA HƯỞNG expect_*, source, sources,
+#               source_any của câu gốc và không tự khai
+#   variant     (robustness) khong_dau | sai_chinh_ta — sinh bằng bench/robustness.py
+#
+# Nhóm `real` (câu hỏi thật của người dùng, id `Q…`) TRỐNG ở v4 — chưa có câu nào; sẽ
+# vào v5.
+#
+# Tập dev/holdout: bench/splits.json (sinh bằng `bench/splits.py --write`); biến thể
+# theo tập của câu gốc, chuỗi nhiều lượt chia theo id chuỗi.
 #
 # Câu KHÔNG có expect_abstain (tức câu có đáp án) bắt buộc phải có source hoặc sources
 # — không có bằng chứng thì không đối chiếu được, `validate()` sẽ bác đề khi thiếu.
 #
-# Corpus: bench/corpus_v3 — 23 file lõi (mlops/docs/course) + 119 file nhiễu cùng miền
-# (k8s, llm, rag, ai_reliability), tổng 142 file .md. Nhiễu làm phép đo khó lên: hệ phải
-# tìm đúng file giữa 142 chứ không phải giữa 23.
+# Corpus v4: bench/corpus_v4 — đúng 23 file lõi (mlops/docs/course), không nhiễu: đề v4
+# đo chatbot hỏi-đáp trên chính tài liệu khoá học. (Đề v3 chạy trên bench/corpus_v3 —
+# 23 file lõi + 119 file nhiễu cùng miền, tổng 142 file.)
 
 meta:
-  version: 3
-  frozen_at: "2026-08-26"
-  corpus: "bench/corpus_v3 (lắp bằng build_corpus_v3.py, hash trong corpus_v3.manifest.json)"
-  corpus_files: 142
-  corpus_bytes: 1833131
+  version: 4
+  frozen_at: "CHƯA ĐÓNG BĂNG"
+  corpus: "bench/corpus_v4 (lắp bằng build_corpus_v4.py, hash trong corpus_v4.manifest.json)"
+  corpus_files: 23
+  corpus_bytes: 394887
 
 questions:
 
