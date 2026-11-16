@@ -75,3 +75,6 @@ nguyên văn (gồm cả cấp lượt).
 | H03.2 | 08-production/21-cicd.md | **khai** | Workflow serve chạy `anyscale service rollout --service-config-file deploy/services/serve_model.yaml`, kèm "mô hình … được triển khai vào thực tiễn". |
 | H05.1 | 08-production/21-cicd.md | không | Chỉ `pip install mkdocstrings==0.21.2` — không nói plugin đọc docstring để điền trang tài liệu. |
 | H07.1 | 08-production/23-data-engineering.md | không | S3 là lựa chọn data lake, Snowflake là data warehouse — không nói về chỗ lưu tập dữ liệu thay GitHub khi lập phiên bản. |
+| K07 | 01-design/02-systems-design.md | không | (Task 18a — sau khi K07 nhận "có trọng số") Trùng ngẫu nhiên: "có trọng số" trong định nghĩa f1 (:38), "micro" trong "microservices" (:107) — không nói kiểu trung bình của số liệu tổng thể hay lát cắt. |
+
+**Bổ sung Task 18a (soát trước đóng băng):** đổi chuỗi chấm của K07 làm `audit_v4.py` thêm 1 cặp ứng viên (dòng K07 ở trên, không khai) — tổng thành 122 cặp, khai vẫn 9.

@@ -1043,6 +1043,11 @@ questions:
     # 02-systems-design chỉ nhắc lại canary và A/B dưới dạng bước phát hành; 20-jobs
     # nhắc canary rollout của Anyscale. Không file nào thêm chiến lược thứ tư
     # (multi-armed bandits chỉ là phương án thay AB trong mục AB, không bắt buộc).
+    # Giới hạn đã biết (soát trước đóng băng): câu thuần Việt chỉ viết "chim hoàng yến"
+    # / "kiểm tra bóng" mà không kèm canary / shadow thì trượt. Không sửa được: chấm có
+    # một khe expect_any (đang dành cho các cách viết A/B), không khai được biến thể cho
+    # từng tên. Rủi ro thấp — tiêu đề tài liệu (10-evaluation:385, :388) ghi kèm tên
+    # tiếng Anh nên câu trả lời dựa tài liệu thường giữ "Canary", "Shadow".
     expect_all: ["canary", "shadow"]
     expect_any: ["A/B", "AB test", "AB testing", "thử nghiệm AB", "kiểm thử AB", "kiểm tra AB"]
     source: "03-model/10-evaluation.md"
@@ -1052,7 +1057,9 @@ questions:
     group: structured
     since: 4
     kind: dem
-    question: "Fixture của pytest có mấy phạm vi (scope), là những phạm vi nào, và phạm vi nào là mặc định?"
+    question: "Fixture của pytest có mấy phạm vi (scope), là những phạm vi nào?"
+    # Soát trước đóng băng: bỏ vế "phạm vi nào là mặc định" — không chấm được (đáp án
+    # `function` đã nằm trong expect_all; "mặc định" chỉ là nhắc lại lời hỏi).
     expect_all: ["function", "class", "module", "package", "session"]
     source: "06-testing/18-testing.md"
     quote: "- `function`: fixture bị phá hủy sau mỗi lần kiểm tra. [mặc định] ... - `class`: fixture bị phá hủy sau bài kiểm tra cuối cùng trong lớp. ... - `module`: fixture bị phá hủy sau bài kiểm tra cuối cùng trong mô-đun (script). ... - `package`: fixture bị phá hủy sau bài kiểm tra cuối cùng trong package. ... - `session`: fixture bị phá hủy sau bài kiểm tra cuối cùng của session."
@@ -1066,6 +1073,9 @@ questions:
     # TransformerEmbedding và preprocess_drift là phần tiền xử lý — không tính.
     # "MMDDrift" là chuỗi con của "MMDDriftOnline" nên không chấm tách được; vẫn khai
     # để ghi ý định.
+    # Giới hạn đã biết (soát trước đóng băng): câu chỉ gọi tên kiểm định ("KS", "chi
+    # bình phương", "MMD") mà không viết tên lớp thì trượt — có chủ đích: câu hỏi đòi
+    # "những lớp nào", tên lớp là định danh viết nguyên văn dù trả lời bằng tiếng Việt.
     expect_all: ["KSDrift", "ChiSquareDrift", "MMDDrift", "MMDDriftOnline"]
     source: "08-production/22-monitoring.md"
     quote: "from alibi_detect.cd import KSDrift ... from alibi_detect.cd import ChiSquareDrift ... from alibi_detect.cd import MMDDrift ... from alibi_detect.cd import MMDDriftOnline"
@@ -1090,6 +1100,9 @@ questions:
     # Hai điều kiện loại data lake (dữ liệu thô, không chuyên cho dữ liệu có cấu trúc)
     # và database (OLTP, truy cập theo hàng, một ứng dụng). 19-versioning nhắc lại
     # Snowflake là data warehouse — nhất quán, không thêm lựa chọn mới.
+    # Giới hạn đã biết (soát trước đóng băng): "hive" là chuỗi con của "archive" — câu
+    # có chữ archive mà thiếu Hive vẫn đậu vế đó. Rủi ro thấp (câu trả lời về kho dữ
+    # liệu hiếm khi có "archive"); không bỏ Hive vì bỏ thì câu kể thiếu lựa chọn đậu.
     expect_all: ["Snowflake", "BigQuery", "Redshift", "Hive"]
     source: "08-production/23-data-engineering.md"
     quote: "Kho dữ liệu (data warehouse - DWH) là một loại cơ sở dữ liệu được thiết kế chuyên biệt để lưu trữ dữ liệu có cấu trúc đến từ nhiều nguồn khác nhau ... xử lý phân tích trực tuyến (online analytical processing - OLAP) ... tối ưu hóa để thực hiện các phép toán tổng hợp trên các giá trị cột ... Các tùy chọn data warehouse phổ biến bao gồm [SnowFlake](https://www.snowflake.com/), [Google BigQuery](https://cloud.google.com/bigquery), [Amazon RedShift] ... [Hive](https://hive.apache.org/)"
@@ -1113,7 +1126,14 @@ questions:
     question: "Khi đánh giá mô hình, số liệu tổng thể và số liệu trên các lát cắt (slice) được tính với kiểu trung bình (average) khác nhau thế nào?"
     # 07-training (average="weighted" cho số liệu tổng thể) và 18-testing (average="micro"
     # cho số liệu hành vi/lát cắt) nhất quán với 10-evaluation.
-    expect_all: ["weighted", "micro"]
+    # Soát trước đóng băng: "weighted" chuyển sang expect_any kèm "có trọng số" để câu
+    # thuần Việt "trung bình có trọng số" không trượt oan. Chấm chỉ có một khe
+    # expect_any nên chỉ một vế mang được biến thể — chọn vế weighted (cách dịch phổ
+    # biến hơn). Giới hạn đã biết: câu nói NGƯỢC (micro cho tổng thể, weighted cho lát
+    # cắt) vẫn đậu — chấm chuỗi không kiểm thứ tự gán; câu chỉ viết "vi mô" không kèm
+    # "micro" trượt.
+    expect_all: ["micro"]
+    expect_any: ["weighted", "có trọng số"]
     source: "03-model/10-evaluation.md"
     quote: 'overall_metrics = precision_recall_fscore_support(y_test, y_pred, average="weighted") ... y_test[mask], y_pred[mask], average="micro"'
 
@@ -1137,7 +1157,10 @@ questions:
     kind: phu_dinh
     question: "Những tính năng nào của sản phẩm được xếp ngoài phạm vi, tức là sẽ không phát triển ở thời điểm hiện tại?"
     expect_all: ["HTML"]
-    expect_any: ["phê duyệt", "approved", "ngoài danh sách"]
+    # Soát trước đóng băng: thêm biến thể diễn đạt vế "danh mục ngoài danh sách đã phê
+    # duyệt" (được duyệt / đã duyệt / danh mục mới / ngoài các danh mục …). Không nhận
+    # "ngoài phạm vi" — đó là nhắc lại lời hỏi.
+    expect_any: ["phê duyệt", "approved", "ngoài danh sách", "được duyệt", "đã duyệt", "danh mục mới", "ngoài các danh mục", "ngoài bốn danh mục", "ngoài 4 danh mục"]
     source: "01-design/01-product-design.md"
     quote: "**Out-of-scope:** - Xác định các danh mục có liên quan nằm ngoài danh sách danh mục đã phê duyệt của chúng ta ... - Sử dụng toàn bộ văn bản HTML từ các liên kết nội dung để hỗ trợ phân loại."
 
