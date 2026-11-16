@@ -54,6 +54,30 @@ def mo_don_vi(questions: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
+LOI_VAN_CHUYEN = "lỗi vận chuyển"
+
+
+def la_loi_van_chuyen(text: str) -> bool:
+    """Câu trả lời không phải bài làm: lỗi tầng vận chuyển (`__ERROR__`) hoặc rỗng.
+
+    Những câu này là "không có số đo" — chấm theo nội dung thì đậu oan (chuỗi lỗi HTTP
+    chứa đúng chuỗi đáp án) hoặc bị gán nhãn Bịa / đoán bừa / hỏng-truy-xuất.
+    """
+    return not text.strip() or text.startswith("__ERROR__")
+
+
+def ket_qua_loi_van_chuyen(r: dict[str, Any]) -> bool:
+    """Một dòng kết quả (dict từ file) có phải lỗi vận chuyển không.
+
+    Dòng đã chấm sau C1 mang `reason == LOI_VAN_CHUYEN`; dòng cũ hơn thì nhìn câu trả
+    lời — nhưng chỉ khi dòng CÓ trường `answer` (file v1–v3 và dữ liệu dựng tay có thể
+    không có, vắng trường không có nghĩa là trả lời rỗng).
+    """
+    if r.get("reason") == LOI_VAN_CHUYEN:
+        return True
+    return isinstance(r.get("answer"), str) and la_loi_van_chuyen(r["answer"])
+
+
 def la_tieu_de(x: Any) -> bool:
     """Đơn vị (dict hoặc QuestionResult) có tính vào con số tiêu đề không."""
     get = x.get if isinstance(x, dict) else lambda k, d=None: getattr(x, k, d)

@@ -60,7 +60,7 @@ from confirm import MA_LOI_SU_DUNG, MA_THOAT, in_xac_nhan, xac_nhan
 from quote_check import validate_quotes
 from robustness import kiem_bien_the
 from splits import nap_split, split_cua
-from units import la_tieu_de, mo_don_vi
+from units import LOI_VAN_CHUYEN, la_loi_van_chuyen, la_tieu_de, mo_don_vi
 
 BENCH_DIR = Path(__file__).parent
 QUESTIONS = BENCH_DIR / "questions.yaml"
@@ -344,7 +344,11 @@ def summarize(results: list[QuestionResult], judge_calibrated: bool = False) -> 
         "overview": {"pass": o_ok, "total": o_n, "pct": pct(o_ok, o_n)},
         "abstention": {"pass": x_ok, "total": x_n, "pct": pct(x_ok, x_n)},
         "trap": {"pass": t_ok, "total": t_n, "pct": pct(t_ok, t_n)},
-        "hallucination_rate": pct(x_n - x_ok, x_n),
+        # Lỗi vận chuyển vẫn là trượt (Ngoài phạm vi, Trả lời đúng) nhưng không phải
+        # bịa: hệ chưa hề trả lời.
+        "hallucination_rate": pct(sum(1 for r in nhom("out_of_scope")
+                                      if not r.passed and r.reason != LOI_VAN_CHUYEN), x_n),
+        "loi_van_chuyen": sum(1 for r in results if r.reason == LOI_VAN_CHUYEN),
         "latency_ms": {"p50": lat[len(lat) // 2], "p95": lat[int(len(lat) * 0.95) - 1], "max": lat[-1]},
         "grounded_recall": pct(sum(1 for r in tieu_de_co_nguon if r.grounded), len(tieu_de_co_nguon)),
         "grounded": grounded_groups,
@@ -367,6 +371,9 @@ def print_table(summary: dict[str, Any]) -> None:
     print(f"{'TRẢ LỜI ĐÚNG':<24}{'':>16}{summary.get('overall_recall', 0.0):>8.1f}%")
     print(f"{'BỊA':<24}{'':>16}{summary['hallucination_rate']:>8.1f}%")
     print(f"{'ĐÚNG CÓ NGUỒN':<24}{'':>16}{summary.get('grounded_recall', 0.0):>8.1f}%")
+    if "loi_van_chuyen" in summary:
+        print(f"Lỗi vận chuyển: {summary['loi_van_chuyen']} đơn vị (tính là trượt, không "
+              "tính là bịa; lượt mốc có lỗi trên đơn vị tiêu đề thì nên chạy lại)")
     print()
     print(f"{'chỉ số':<24}{'đạt':>8}{'tổng':>8}{'%':>9}")
     print("─" * 49)
@@ -970,7 +977,15 @@ async def cham_don_vi(u: dict[str, Any], text: str, sources: list[str],
 
     Đơn vị `cham == "giam_khao"` chấm bằng `judge`; không có giám khảo hoặc phán quyết
     hỏng thì "chưa chấm" (trượt). Trả các trường do khâu chấm tính ra.
+
+    Câu trả lời là lỗi vận chuyển hoặc rỗng thì KHÔNG chấm theo nội dung: trượt với lý
+    do `LOI_VAN_CHUYEN`, ra khỏi bảng 2×2 (`source_hit=None`), không phải đoán bừa, không
+    gọi giám khảo. Vẫn là một đơn vị trượt trong "Trả lời đúng" và "Đúng có nguồn".
     """
+    if la_loi_van_chuyen(text):
+        return {"passed": False, "reason": LOI_VAN_CHUYEN, "missing": [],
+                "grounded": grounded_of(u, False, sources), "source_hit": None,
+                "outcome": "", "judge": None}
     phan_quyet = None
     if u["cham"] == "giam_khao":
         if judge is not None:
@@ -1020,7 +1035,7 @@ async def chay_de(system, questions: list[dict[str, Any]], client,
             hoi = noi_lich_su(history.get(chain, []), u["question"]) if chain else u["question"]
             ans = await system.ask(client, u["id"], hoi)
         if chain:
-            if ans.text.startswith("__ERROR__") and chain not in gay:
+            if la_loi_van_chuyen(ans.text) and chain not in gay:
                 gay[chain] = u["turn"]
             history.setdefault(chain, []).append((u["question"], ans.text))
 
@@ -1044,8 +1059,8 @@ async def cham_lai(run: dict[str, Any], questions: list[dict[str, Any]],
     """Chấm lại từng kết quả của một file v4 bằng đề hiện hành, trên `answer` đã lưu.
 
     Giữ nguyên `answer`, `latency_ms`, `sources`, `cypher`, `split`, `chain`, `turn`;
-    tính lại phần còn lại. Id không còn trong đề thì bị bỏ. Câu trả lời `__ERROR__` là
-    lỗi vận chuyển: không gọi giám khảo.
+    tính lại phần còn lại. Id không còn trong đề thì bị bỏ. Câu trả lời `__ERROR__` (hoặc
+    rỗng) là lỗi vận chuyển: `cham_don_vi` không chấm và không gọi giám khảo.
     """
     if (run.get("questions_version") or 1) < 4:
         raise ValueError("File kết quả trước đề v4 không lưu nguyên văn câu trả lời "
@@ -1056,8 +1071,7 @@ async def cham_lai(run: dict[str, Any], questions: list[dict[str, Any]],
         u = don_vi.get(r["id"])
         if u is None:
             continue
-        c = await cham_don_vi(u, r["answer"], r.get("sources", []),
-                              None if r["answer"].startswith("__ERROR__") else judge)
+        c = await cham_don_vi(u, r["answer"], r.get("sources", []), judge)
         moi.append(QuestionResult(**{
             **r, **c, "group": u["group"], "cham": u["cham"],
             "variant_of": u["variant_of"], "variant": u["variant"]}))
@@ -1357,7 +1371,9 @@ async def main() -> int:
     #
     # Một câu hỏng (timeout lẻ) thì vẫn cho qua, đúng chủ ý của adapter. Hỏng hàng loạt
     # thì dừng, vì đó là lỗi hạ tầng chứ không phải chất lượng hệ thống.
-    errored = [r for r in results if r.answer.startswith("__ERROR__")]
+    # Câu trả lời rỗng cũng tính: hệ đóng luồng mà không phát chữ nào là hỏng vận
+    # chuyển, không phải một câu trả lời.
+    errored = [r for r in results if la_loi_van_chuyen(r.answer)]
     if len(errored) >= max(1, len(results) // 5):
         print(f"\nKHÔNG GHI KẾT QUẢ: {len(errored)}/{len(results)} câu lỗi tầng vận "
               f"chuyển — đây là hỏng hạ tầng, không phải điểm số.")
@@ -1368,7 +1384,8 @@ async def main() -> int:
 
     summary = summarize(results, judge_calibrated=judge_calibrated)
     print_table(summary)
-    chua_cham = [r for r in results if r.cham == "giam_khao" and r.judge is None]
+    chua_cham = [r for r in results if r.cham == "giam_khao" and r.judge is None
+                 and r.reason != LOI_VAN_CHUYEN]
     if chua_cham:
         print(f"\n⚠️  {len(chua_cham)} đơn vị giám khảo chưa chấm được (xem dòng "
               f"[giám khảo] ở stderr) — tính là trượt.")

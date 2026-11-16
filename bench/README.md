@@ -64,6 +64,12 @@ uv run --project services/chat-service python bench/run_bench.py --system no_ret
 Mỗi lượt ghi một file JSON vào `bench/results/`, kèm câu trả lời nguyên văn. `--exp ID`
 chèn ID thí nghiệm vào tên file; `--baseline FILE` ghi mốc dùng để so.
 
+**Lỗi vận chuyển.** Câu trả lời `__ERROR__ …` (HTTP lỗi, timeout, sự kiện `error` của SSE)
+hoặc rỗng không phải bài làm: đơn vị đó trượt với lý do "lỗi vận chuyển", nhưng **không**
+bị chấm theo nội dung — không tính là bịa, không là đoán bừa, ra khỏi bảng 2×2, không gọi
+giám khảo, và bị loại khỏi phép thử dấu của `--confirm`. Bảng tổng in số đơn vị lỗi
+(`loi_van_chuyen` trong `summary`); lượt mốc có lỗi trên đơn vị tiêu đề thì nên chạy lại.
+
 Xếp các hệ cạnh nhau — **đặt mốc đối chứng lên đầu**, cột chênh lệch tính theo nó:
 
 ```bash

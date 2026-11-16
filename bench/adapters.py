@@ -121,6 +121,7 @@ class ChatServiceAdapter:
         parts: list[str] = []
         cypher = ""
         sources: list[str] = []
+        loi: str | None = None
         try:
             payload = {"thread_id": thread or f"bench-{qid}-{int(t0)}", "question": question}
             async with client.stream("POST", self.url, json=payload, timeout=TIMEOUT) as r:
@@ -136,13 +137,20 @@ class ChatServiceAdapter:
                         cypher = ev.get("cypher_query", "")
                         sources = chuan_hoa_nguon(ev.get("sources"))
                     elif kind == "error":
-                        parts.append(f"__ERROR__ {ev.get('message', '')}")
+                        # Lỗi giữa dòng: câu trả lời là LỖI, không phải "token dở + lỗi"
+                        # — nối vào sau token thì chuỗi không bắt đầu bằng __ERROR__,
+                        # lọt qua mọi chỗ nhận diện lỗi và bị chấm như bài làm.
+                        loi = f"__ERROR__ {ev.get('message', '')}"
+                        break
                     elif kind == "done":
                         break
-            text = "".join(parts)
+            text = loi if loi is not None else "".join(parts)
         except Exception as e:  # noqa: BLE001 — một câu hỏng không được làm hỏng cả lượt
             text = f"__ERROR__ {type(e).__name__}: {e}"
-        return Answer(text, int((time.perf_counter() - t0) * 1000), {"cypher": cypher}, sources)
+        debug: dict[str, Any] = {"cypher": cypher}
+        if text.startswith("__ERROR__") and parts:
+            debug["partial"] = "".join(parts)
+        return Answer(text, int((time.perf_counter() - t0) * 1000), debug, sources)
 
 
 # ─────────────────────────────────────────────────────────────────────────────

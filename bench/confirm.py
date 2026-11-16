@@ -7,7 +7,7 @@ Một thay đổi đã thắng trên `dev` được xác nhận bằng đúng m�
 from math import comb
 from typing import Any
 
-from units import la_tieu_de
+from units import ket_qua_loi_van_chuyen, la_tieu_de
 
 NGUONG_P = 0.10
 
@@ -35,21 +35,29 @@ def p_mot_phia(b: int, c: int) -> float:
     return sum(comb(n, k) for k in range(b, n + 1)) / 2 ** n
 
 
-def _dau(run: dict[str, Any]) -> dict[str, bool]:
-    return {r["id"]: bool(r["passed"]) for r in run["results"] if la_tieu_de(r)}
+def _tieu_de(run: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    return {r["id"]: r for r in run["results"] if la_tieu_de(r)}
 
 
 def xac_nhan(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
     """Phép thử dấu trên các đơn vị tiêu đề có ở cả hai lượt.
 
+    Cặp có một phía là lỗi vận chuyển bị loại (đếm vào `loai`): mốc `holdout` được dùng
+    lại cho mọi thí nghiệm sau, nên một lỗi trong mốc sẽ là một "trượt→đậu" biếu không
+    cho mọi lượt về sau.
+
     Raises:
         ValueError: hai lượt không có cùng tập id đơn vị tiêu đề.
     """
-    truoc, sau = _dau(before), _dau(after)
-    if truoc.keys() != sau.keys():
+    rt, rs = _tieu_de(before), _tieu_de(after)
+    if rt.keys() != rs.keys():
         raise ValueError(
-            f"hai lượt lệch tập đơn vị tiêu đề ({len(truoc)} so với {len(sau)}, "
-            f"{len(truoc.keys() ^ sau.keys())} đơn vị chỉ có ở một phía) — không so từng câu được.")
+            f"hai lượt lệch tập đơn vị tiêu đề ({len(rt)} so với {len(rs)}, "
+            f"{len(rt.keys() ^ rs.keys())} đơn vị chỉ có ở một phía) — không so từng câu được.")
+    giu = [k for k in rt
+           if not ket_qua_loi_van_chuyen(rt[k]) and not ket_qua_loi_van_chuyen(rs[k])]
+    truoc = {k: bool(rt[k]["passed"]) for k in giu}
+    sau = {k: bool(rs[k]["passed"]) for k in giu}
     b = sum(1 for k in truoc if not truoc[k] and sau[k])
     c = sum(1 for k in truoc if truoc[k] and not sau[k])
     p = p_mot_phia(b, c)
@@ -59,13 +67,15 @@ def xac_nhan(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
         ket_cuc = XAC_NHAN
     else:
         ket_cuc = CHUA_DU
-    return {"b": b, "c": c, "p": p, "ket_cuc": ket_cuc, "n": len(truoc)}
+    return {"b": b, "c": c, "p": p, "ket_cuc": ket_cuc, "n": len(truoc),
+            "loai": len(rt) - len(giu)}
 
 
 def in_xac_nhan(ten_truoc: str, ten_sau: str, kq: dict[str, Any]) -> None:
     """In kết quả xác nhận — chỉ số đếm, tuyệt đối không có id câu."""
     print(f"Xác nhận holdout: {ten_truoc} (trước) → {ten_sau} (sau)")
     print(f"  Số đơn vị tiêu đề được xét: {kq['n']}")
+    print(f"  Cặp bị loại vì lỗi vận chuyển: {kq.get('loai', 0)}")
     print(f"  b (trượt→đậu): {kq['b']}")
     print(f"  c (đậu→trượt): {kq['c']}")
     print(f"  p một phía: {kq['p']:.4f} (ngưỡng {NGUONG_P:.2f})")

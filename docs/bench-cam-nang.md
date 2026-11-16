@@ -110,6 +110,10 @@ sinh:
 
 Chỉ `chatbot` được sửa cho tốt lên. Với ba hệ kia dùng `--split all` (đo cả đề).
 
+Câu nào hỏng đường truyền (lỗi mạng, hết hạn mức, máy chủ trả lỗi) hoặc trả về rỗng thì
+ghi "lỗi vận chuyển": tính là trượt, nhưng không bị coi là bịa hay đoán bừa. Bảng điểm in
+số câu lỗi; lượt mốc có lỗi thì nên chạy lại.
+
 Riêng `chatbot`, nạp tài liệu **một lần cho mỗi cấu hình**, không nạp lại trước từng lượt
 đo. Khi cấu hình đổi: `docker compose build`, DB rỗng, nạp đúng corpus v4, ghi lại một số
 quan sát được của lượt nạp (số chunk, số file) vào sổ.
