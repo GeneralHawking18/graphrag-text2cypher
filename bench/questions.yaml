@@ -1190,7 +1190,7 @@ questions:
   - id: U04
     group: ambiguous
     since: 4
-    # (a) anyscale==0.5.128, typer==0.9.0, mkdocs==1.4.2 (08-production/21-cicd.md);
+    # (a) anyscale==0.5.128, typer==0.9.0, mkdocs==1.4.2, mkdocstrings==0.21.2 (08-production/21-cicd.md);
     # (b) rev 20.8b1 của hook Black (05-utilities/17-pre-commit.md);
     # (c) google-cloud-bigquery==1.21.0 (08-production/23-data-engineering.md).
     question: "Phiên bản được ghim là bao nhiêu?"
@@ -1295,8 +1295,12 @@ questions:
         quote: "Chúng ta cũng sẽ thiết lập số lượng lần chạy (trials) tối đa có thể chạy đồng thời (`ConcurrencyLimiter`) ... search_alg = ConcurrencyLimiter(search_alg, max_concurrent=2)"
       - question: "Cuối cùng, lần chạy tốt nhất từ đó đạt f1 bao nhiêu trên tập test?"
         # "từ đó" = đợt tinh chỉnh. Đứng một mình thì lẫn với f1 0,9269 của lần huấn
-        # luyện ở 08-experiment-tracking và 0,9525 của endpoint /evaluate/ ở 21-cicd.
+        # luyện ở 08-experiment-tracking, 0,9525 của endpoint /evaluate/ ở 21-cicd và
+        # 0,9111 tổng thể của bài đánh giá (10-evaluation:71).
         # Giới hạn đã biết: recall cùng khối là 0.9476…, cũng chứa "0.947".
+        # Giới hạn đã biết (soát trước đóng băng): câu làm tròn "≈ 0.95" / "95%" trượt.
+        # Không thêm biến thể làm tròn: "0.95" là chuỗi con của 0.9525 (21-cicd:157) —
+        # nhận nó là cho câu trả lời nhầm sang endpoint /evaluate/ đậu.
         expect_any: ["0.947", "0,947", "94.7", "94,7"]
         source: "03-model/09-tuning.md"
         quote: 'Từ đây chúng ta có thể tải checkpoint tốt nhất từ lần chạy tốt nhất và đánh giá nó trên tập test split. ... "f1": 0.9471734167970421'
@@ -1336,6 +1340,10 @@ questions:
         # Vòng sửa 1: câu cũ tự nêu "script phục vụ mô hình … dùng thư viện nào" nên đứng
         # riêng truy hồi thẳng ra 13-cli:45. Câu mới để ngữ cảnh mang đối tượng ("nó" = Typer).
         # argparse chỉ xuất hiện ở 04-developing/13-cli.md; 12-scripting không nói gì khác.
+        # Giới hạn đã biết (soát trước đóng băng): câu argparse (13-cli:45) cách quote
+        # lượt 1 (mục "## Typer", 13-cli:49–50) bốn dòng; câu trả lời lượt 1 kéo theo đoạn
+        # trước mục Typer có thể nhắc luôn argparse, khi đó lượt 2 đậu nhờ nhắc lại. Không
+        # sửa được bằng chuỗi chấm: argparse là đáp án duy nhất của lượt 2.
         expect_all: ["argparse"]
         source: "04-developing/13-cli.md"
         quote: "Chúng ta sử dụng [argparse](https://docs.python.org/3/library/argparse.html) trong script `madewithml/serve.py` của mình vì đây là khối lượng công việc duy nhất trong tập lệnh và nó là lệnh gọi hàm một dòng (`serve.run()`)."
@@ -1353,8 +1361,12 @@ questions:
         # 21-cicd:227. Câu mới đứng riêng lẫn giữa mọi bản ghim của CI (anyscale==0.5.128,
         # typer==0.9.0, mkdocs==1.4.2 — xem U04). "cái đó" = mkdocstrings (==0.21.2);
         # `"mkdocstrings[python]>=0.18"` là cận dưới, không phải bản ghim.
-        # Rủi ro còn lại: mkdocstrings cũng có ở 21-cicd:227, nên câu trả lời lượt 1 lỡ
-        # trích dòng pip đó thì lượt 2 đậu nhờ nhắc lại.
+        # Giới hạn đã biết (soát trước đóng băng) — hai đường đậu không nhờ ngữ cảnh:
+        #   (1) hệ không giữ ngữ cảnh mà KỂ HẾT mọi bản ghim của CI (21-cicd:103 và :198
+        #       `anyscale==0.5.128 typer==0.9.0`, :227 `mkdocs==1.4.2 mkdocstrings==0.21.2`)
+        #       thì có "0.21.2" và vẫn đậu — chấm chuỗi không phân biệt được với câu
+        #       trả lời đúng có ngữ cảnh;
+        #   (2) câu trả lời lượt 1 lỡ trích dòng pip ở 21-cicd:227 thì lượt 2 đậu nhờ nhắc lại.
         expect_any: ["0.21.2"]
         source: "08-production/21-cicd.md"
         quote: 'python3 -m pip install mkdocs==1.4.2 mkdocstrings==0.21.2 "mkdocstrings[python]>=0.18"'
@@ -1380,6 +1392,10 @@ questions:
         # 20-jobs:11 cùng tên cờ nên cũng khớp; serve.py dùng `--run_id` (gạch dưới) không khớp.
         # Rủi ro còn lại: 20-jobs:8–13 liệt kê cả cờ của bốn lệnh; hệ không ngữ cảnh đổ cả
         # khối đó cũng chứa `run-id` (giới hạn chung của chấm chuỗi, không phải kề lượt 1).
+        # Giới hạn đã biết (soát trước đóng băng): câu viết `--run_id` (gạch dưới) hay chỉ
+        # "run ID" trượt. Không thêm biến thể: corpus chỉ ghi `--run-id` cho lệnh pytest
+        # (20-jobs:12), còn `--run_id` là cờ của serve.py (13-cli:34, 20-jobs:13) — nhận nó
+        # là nhận câu nhầm sang lệnh khác; "run ID" trơ quá chung. Rủi ro thấp.
         expect_any: ["run-id"]
         source: "08-production/20-jobs-and-services.md"
         quote: "pytest --run-id=$RUN_ID tests/model ... # test model"
@@ -1441,9 +1457,9 @@ questions:
   #      câu trả lời nói ngược `reference` là mâu thuẫn, nên một khẳng định thừa sẽ
   #      phạt oan câu trả lời đúng theo một đoạn khác của corpus.
   # Phủ 5/8 thư mục: 01 (E01), 02 (E06), 03 (E02, E03, E04), 06 (E07),
-  # 08 (E05, E08, E09, E10). 04-developing, 05-utilities, 07-reproducibility không có
-  # lý lẽ / cơ chế nào mà LLM không đọc tài liệu khó nêu đủ (các câu E03, E04, E05 cũ
-  # bị thay vì lý do này) — luật 1 đứng trên độ phủ.
+  # 08 (E05, E08, E09, E10). Ở 04-developing, 05-utilities, 07-reproducibility chưa tìm
+  # được lý lẽ / cơ chế nào mà LLM không đọc tài liệu khó nêu đủ (các câu E03, E04, E05
+  # cũ lấy từ đó bị thay vì đoán được) — luật 1 đứng trên độ phủ.
   # ─────────────────────────────────────────────────────────────────────────────
 
   - id: E01

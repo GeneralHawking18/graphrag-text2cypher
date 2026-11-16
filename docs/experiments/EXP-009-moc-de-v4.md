@@ -66,7 +66,7 @@ nguyên văn (gồm cả cấp lượt).
 | F08 | 03-model/07-training.md | **khai** | `CustomPreprocessor._fit` dựng cả `class_to_index` và `index_to_class` (nghịch đảo) — tự đủ hai vế. |
 | F08 | 03-model/10-evaluation.md, 06-testing/18-testing.md | không | Chỉ DÙNG hai từ điển (`preprocessor.index_to_class[...]` khi giải mã dự đoán, `len(preprocessor.class_to_index) == 4`, tham số `index_to_class` của `decode` trong test) — không nói từ điển nào đổi nhãn sang số và chiều ngược. |
 | L06 | 04-developing/12-scripting.md | **khai** | Cùng `ScalingConfig(... _max_cpu_fraction_per_node=0.8)` trong script huấn luyện. |
-| A02 | 06-testing/18-testing.md | không | Bảng coverage chỉ liệt kê 7/9 tệp (thiếu `evaluate.py`, `serve.py`) — không liệt kê đủ gói. |
+| A02 | 06-testing/18-testing.md | không | File có đủ 9 tên tệp nhưng rải ở ba chỗ: bảng coverage (:283–289) liệt kê 7/9, còn `evaluate.py` và `serve.py` chỉ hiện ở câu "không kiểm tra" (:67) và danh sách `omit` (:310). Không câu nào liệt kê toàn bộ gói `madewithml` — muốn ra đáp án phải ráp bảng coverage với danh sách `omit`, nên file không tự trả lời trọn câu hỏi. |
 | H01.1 | 02-data/06-distributed-data.md | không | Nói về `train_test_split` của Ray và bản sửa phân tầng — câu hỏi hỏi bước pandas (`sklearn`, đối số `stratify`). |
 | H01.2 | 03-model/07-training.md | **khai** | Luồng Ray: `ds = load_data()` rồi `stratify_split(ds, stratify="tag", …)` — tự trả lời hàm chia trên Ray. |
 | H01.2 | 03-model/08-experiment-tracking.md | không | File không tự nêu tiền đề của câu hỏi — `load_data` không được định nghĩa, nguồn của `ds` là Ray Dataset chỉ có ở 07-training. |
