@@ -314,6 +314,9 @@ def test_main_ghi_file_gan_id_thi_nghiem(tmp_path, monkeypatch):
     monkeypatch.setattr(run_bench.sys, "argv", [
         "run_bench.py", "--system", "graphrag",
         "--exp", "EXP-004-chunk-window", "--baseline", "bench/results/moc.json",
+        # Đề thật có nhóm explain (E01–E10): không tắt giám khảo thì main() dựng giám
+        # khảo LLM thật (cần API key, gọi mạng) — test này chỉ canh đường ghi file.
+        "--no-judge",
     ])
 
     assert asyncio.run(run_bench.main()) == 0

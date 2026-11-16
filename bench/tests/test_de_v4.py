@@ -47,6 +47,19 @@ def test_multi_turn_tam_chuoi_hai_muoi_luot():
     assert sum(so_luot) == 20
 
 
+def test_explain_muoi_cau_moi_cau_hai_den_bon_y():
+    """E01–E10, `since: 4`; mỗi câu có reference là chuỗi và 2–4 ý (claims) là chuỗi."""
+    cau = _cau("explain")
+    assert [q["id"] for q in cau] == [f"E{i:02d}" for i in range(1, 11)]
+    assert all(q.get("since") == 4 for q in cau)
+    for q in cau:
+        assert isinstance(q.get("reference"), str) and q["reference"].strip(), q["id"]
+        claims = q.get("claims")
+        assert isinstance(claims, list) and 2 <= len(claims) <= 4, q["id"]
+        assert all(isinstance(c, str) and c.strip() for c in claims), q["id"]
+        assert len(set(claims)) == len(claims), q["id"]
+
+
 def test_id_va_since_cua_nhom_moi():
     """K01–K10 và U01–U08, đều `since: 4`."""
     assert [q["id"] for q in _cau("structured")] == [f"K{i:02d}" for i in range(1, 11)]
