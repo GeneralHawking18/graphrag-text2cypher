@@ -76,6 +76,8 @@ hoặc rỗng không phải bài làm: đơn vị đó trượt với lý do "l�
 bị chấm theo nội dung — không tính là bịa, không là đoán bừa, ra khỏi bảng 2×2, không gọi
 giám khảo, và bị loại khỏi phép thử dấu của `--confirm`. Bảng tổng in số đơn vị lỗi
 (`loi_van_chuyen` trong `summary`); lượt mốc có lỗi trên đơn vị tiêu đề thì nên chạy lại.
+Từ 20% số đơn vị trở lên là lỗi vận chuyển thì runner in **"KHÔNG GHI KẾT QUẢ"**, không ghi
+file và thoát **mã 2** — hỏng hạ tầng, không phải điểm số.
 
 Xếp các hệ cạnh nhau — **đặt mốc đối chứng lên đầu**, cột chênh lệch tính theo nó:
 

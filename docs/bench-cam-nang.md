@@ -107,7 +107,7 @@ sinh:
 | `chatbot` | chat-service hiện tại (gọi qua HTTP) — `graphrag` là tên cũ, vẫn chạy | **hệ được tối ưu** |
 | `no_retrieval` | LLM trần, không đọc tài liệu | **điểm sàn**: hệ nào thua nó là công cốc |
 | `long_context` | nhét cả 23 file vào prompt, không truy xuất gì | **điểm trần**, và dùng soát đáp án của đề |
-| `vector` | tìm 5 đoạn văn giống câu hỏi nhất rồi trả lời từ đó | mốc tham khảo |
+| `vector` | tìm 10 đoạn văn giống câu hỏi nhất rồi trả lời từ đó | mốc tham khảo |
 
 Chỉ `chatbot` được sửa cho tốt lên. Với ba hệ kia dùng `--split all` (đo cả đề).
 `chatbot` chỉ được thi khi đề đã đóng băng (có ngày `frozen_at`); trước đó máy từ chối (mã
@@ -115,7 +115,9 @@ Chỉ `chatbot` được sửa cho tốt lên. Với ba hệ kia dùng `--split 
 
 Câu nào hỏng đường truyền (lỗi mạng, hết hạn mức, máy chủ trả lỗi) hoặc trả về rỗng thì
 ghi "lỗi vận chuyển": tính là trượt, nhưng không bị coi là bịa hay đoán bừa. Bảng điểm in
-số câu lỗi; lượt mốc có lỗi thì nên chạy lại.
+số câu lỗi; lượt mốc có lỗi thì nên chạy lại. Nếu từ 20% số câu trở lên lỗi như vậy thì
+máy in "KHÔNG GHI KẾT QUẢ" và thoát mã 2 — đó là hỏng hạ tầng (hệ chưa chạy, sai cổng, hết
+hạn mức), không phải điểm số; sửa hạ tầng rồi chạy lại.
 
 Riêng `chatbot`, nạp tài liệu **một lần cho mỗi cấu hình**, không nạp lại trước từng lượt
 đo. Khi cấu hình đổi: `docker compose build`, DB rỗng, nạp đúng corpus v4, ghi lại một số

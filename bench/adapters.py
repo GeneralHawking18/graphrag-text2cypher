@@ -477,7 +477,7 @@ class VectorRagAdapter:
 
 REGISTRY: dict[str, Callable[[], Adapter]] = {
     "chatbot": ChatServiceAdapter,
-    "graphrag": ChatServiceAdapter,  # bí danh cũ — run_bench.py còn mặc định tên này
+    "graphrag": ChatServiceAdapter,  # bí danh cũ của `chatbot` (mặc định của run_bench.py)
     "no_retrieval": NoRetrievalAdapter,
     "long_context": LongContextAdapter,
     "vector": VectorRagAdapter,

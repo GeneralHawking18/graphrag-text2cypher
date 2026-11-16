@@ -89,6 +89,11 @@ uv run --project services/chat-service python bench/run_bench.py \
 Mọi thí nghiệm đo trên `dev`. Được đọc từng câu trượt của `dev`; **không** mở file kết quả
 `holdout` để đọc câu trượt (xem bước 7).
 
+Lượt đo thoát **mã 2** với "KHÔNG GHI KẾT QUẢ" khi từ 20% số đơn vị trở lên là lỗi vận chuyển
+(hệ chưa chạy, sai cổng, hết hạn mức): không có file, không có số đo — sửa hạ tầng rồi đo lại,
+đừng ghi gì vào sổ. Bảng tổng in số đơn vị lỗi vận chuyển; lượt mốc có lỗi trên đơn vị tiêu
+đề thì chạy lại.
+
 ### 6. Chạy gate
 
 ```bash
@@ -170,6 +175,9 @@ hỏng thì lần sau khỏi thử lại:
 **Giả thuyết:** cửa sổ 4000 làm đứt quan hệ ở biên; 8000 sẽ giảm tỉ lệ cạnh mồ côi.
 
 **Thay đổi:** `document_loader.py` — `chunk_size` 4000 → 8000.
+
+**Lượt nạp:** (mức B, khi cấu hình `services/` đổi) commit `<sha>`, `INGEST_LLM_MODEL=…`,
+hằng số quan sát được: <số chunk> chunk, <số file> file.
 
 **Mức A** — `bench_chunk_model.py`, một file, model `gemma-4-31b-it`:
 

@@ -1693,7 +1693,8 @@ async def main() -> int:
         print("⚠️  Có --exp nhưng thiếu --baseline: kết quả này không gắn được vào chuỗi "
               "thí nghiệm.")
     if args.baseline:
-        print(f"Chạy gate:  uv run python bench/run_bench.py --gate {args.baseline} {out}")
+        print(f"Chạy gate:  uv run --project services/chat-service python bench/run_bench.py "
+              f"--gate {args.baseline} {out}")
     return 0
 
 

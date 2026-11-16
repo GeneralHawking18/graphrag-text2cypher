@@ -273,3 +273,14 @@ def test_cau_don_cua_he_co_trang_thai_co_thread_rieng_theo_t0(monkeypatch):
     chay(run_bench.chay_de(he, [don("S01"), chuoi()], None, {"S01": "dev", "H01": "dev"}, "dev"))
     threads = [t for _, _, t in he.goi]
     assert threads == ["bench-S01-1790000000", "bench-H01-1790000000", "bench-H01-1790000000"]
+
+
+def test_goi_y_lenh_gate_co_project(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(run_bench, "kiem_corpus", lambda root, manifest: None)
+    monkeypatch.setattr(run_bench, "corpus_sha", lambda manifest: "abc")
+    _chuan_bi_main(tmp_path, monkeypatch, 4, {"S01": "dev"}, GiaCoTrangThai(), corpus=tmp_path)
+    monkeypatch.setattr(run_bench.sys, "argv", ["run_bench.py", "--system", "chatbot",
+                                                "--baseline", "bench/results/moc.json"])
+    assert chay(run_bench.main()) == 0
+    dong = [d for d in capsys.readouterr().out.splitlines() if "--gate" in d][0]
+    assert "uv run --project services/chat-service python bench/run_bench.py --gate" in dong
