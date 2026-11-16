@@ -208,8 +208,9 @@ Ba luật đi kèm:
 
 - **Đề đóng băng.** Câu hỏi và đáp án bất biến sau khi đóng băng; muốn thêm câu thì nâng
   phiên bản (v5), và chạy lại *mọi* hệ.
-- **Không so điểm khác phiên bản đề, khác tập, khác corpus.** Mọi nút so sánh tự từ chối
-  chạy. Điểm v4 không so với v2/v3.
+- **Không so điểm khác phiên bản đề, khác tập, khác corpus, khác thước chấm.** Mọi nút so
+  sánh tự từ chối chạy. Điểm v4 không so với v2/v3. Mỗi file điểm mang dấu băm của đề và
+  của các hằng số chấm; hai file khác dấu thì chấm lại bằng `--regrade` rồi mới so.
 - **Luật bão hoà.** Khi `chatbot` đạt ≥ 95% của trần trên `holdout`, thước hết phân biệt —
   việc tiếp theo là đề v5, không đo tiếp.
 

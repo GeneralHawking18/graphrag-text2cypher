@@ -94,7 +94,11 @@ uv run --project services/chat-service python bench/run_bench.py --compare bench
 
 (A và B cùng tập; lượt `all` mà so với lượt `dev` thì thêm `--split dev`.)
 
-Hai lượt chỉ so được khi cùng phiên bản đề, cùng `split`, cùng sha corpus.
+Hai lượt chỉ so được khi cùng phiên bản đề, cùng `split`, cùng sha corpus, và cùng
+**thước chấm**: mỗi file ghi `de_sha` (băm lời hỏi + trường chấm của đề active, không gồm
+quote/chú thích) và `cham_sha` (băm `ABSTAIN_MARKERS`, `CLARIFY_MARKERS`, `MAX_NGUON_THUA`,
+`norm`). Hai lượt cùng có băm mà lệch thì runner từ chối — chấm lại cả hai bằng `--regrade`
+(file `-regrade.json` mang băm hiện hành) rồi so. Lượt cũ không có băm thì so như trước.
 
 ## Ba con số tiêu đề
 

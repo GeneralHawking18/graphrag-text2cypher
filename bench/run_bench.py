@@ -38,6 +38,7 @@ import argparse
 import asyncio
 import datetime
 import hashlib
+import inspect
 import json
 import os
 import re
@@ -384,6 +385,32 @@ def summarize(results: list[QuestionResult], judge_calibrated: bool = False) -> 
     }
 
 
+# Trường của một đơn vị quyết định nó được hỏi gì và chấm thế nào. `quote`/`quotes`/
+# `note`… là chú thích bằng chứng — sửa chúng không đổi thước nên không vào băm.
+_TRUONG_THUOC = ("id", "group", "question", "expect_all", "expect_any", "expect_abstain",
+                 "expect_clarify", "source", "sources", "source_any", "claims", "reference",
+                 "chain", "turn", "variant_of", "variant", "cham")
+
+
+def _bam(obj: Any) -> str:
+    return hashlib.sha256(json.dumps(obj, ensure_ascii=False, sort_keys=True,
+                                     default=str).encode("utf-8")).hexdigest()[:16]
+
+
+def bam_de(questions: list[dict[str, Any]]) -> str:
+    """Băm nội dung đề active: lời hỏi + trường chấm của mọi đơn vị (mọi tập).
+
+    Băm cả đề chứ không theo tập, để lượt `all` chiếu về `dev` vẫn so được với lượt `dev`.
+    """
+    return _bam([{k: u[k] for k in _TRUONG_THUOC if k in u} for u in mo_don_vi(questions)])
+
+
+def bam_cham() -> str:
+    """Băm các hằng số chấm và phép `norm` (theo mã nguồn: sửa gì cũng đổi băm)."""
+    return _bam({"ABSTAIN_MARKERS": ABSTAIN_MARKERS, "CLARIFY_MARKERS": CLARIFY_MARKERS,
+                 "MAX_NGUON_THUA": MAX_NGUON_THUA, "norm": inspect.getsource(norm)})
+
+
 def git_rev() -> str:
     """Commit hiện tại, để mỗi kết quả gắn được với đúng phiên bản code."""
     try:
@@ -475,6 +502,15 @@ def check_same_version(runs: list[dict[str, Any]]) -> str | None:
             return ("Các file kết quả chạy trên corpus khác nhau (corpus_manifest_sha "
                     "lệch) — cùng câu hỏi có thể có đáp án khác, không so được. "
                     "Chạy lại trên cùng một corpus.")
+    # Cùng `questions_version` chưa chắc cùng thước: đề sửa trước đóng băng, hay hằng số
+    # chấm đổi sau mốc, đều không để lại dấu ở phiên bản. Lượt cũ không có băm thì bỏ qua.
+    for khoa, ten in (("de_sha", "nội dung đề"), ("cham_sha", "hằng số chấm")):
+        bams = {r[khoa] for r in runs if r.get(khoa)}
+        if len(bams) > 1:
+            return (f"Các file kết quả được chấm trên {ten} khác nhau ({khoa} lệch) — điểm "
+                    "không cùng thước, không so được. Chấm lại từng file bằng "
+                    "`run_bench.py --regrade <file>` trên mã và đề hiện hành rồi so các file "
+                    "`-regrade.json`.")
     return None
 
 
@@ -788,6 +824,8 @@ def build_result_doc(
     split: str | None = None,
     corpus_manifest_sha: str | None = None,
     judge: dict | None = None,
+    de_sha: str | None = None,
+    cham_sha: str | None = None,
 ) -> dict[str, Any]:
     """Dựng tài liệu kết quả.
 
@@ -813,6 +851,10 @@ def build_result_doc(
         doc["corpus_manifest_sha"] = corpus_manifest_sha
     if judge is not None:
         doc["judge"] = judge
+    if de_sha is not None:
+        doc["de_sha"] = de_sha
+    if cham_sha is not None:
+        doc["cham_sha"] = cham_sha
     return doc
 
 
@@ -1186,6 +1228,9 @@ async def cham_lai(run: dict[str, Any], questions: list[dict[str, Any]],
         corpus_manifest_sha=run.get("corpus_manifest_sha"),
         judge=({"model": JUDGE_MODEL, "version": JUDGE_VERSION, "calibrated": calibrated}
                if judge is not None else None),
+        # Đóng dấu thước HIỆN HÀNH: file chấm lại so được với lượt mới chấm cùng thước.
+        de_sha=bam_de(questions),
+        cham_sha=bam_cham(),
     ) | {"regraded_from": run["run_id"]}
 
 
@@ -1534,6 +1579,8 @@ async def main() -> int:
         corpus_manifest_sha=corpus_sha_v4,
         judge=({"model": JUDGE_MODEL, "version": JUDGE_VERSION, "calibrated": judge_calibrated}
                if giam_khao is not None else None),
+        de_sha=bam_de(questions),
+        cham_sha=bam_cham(),
     ), ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"\nĐã ghi: {out}")
 

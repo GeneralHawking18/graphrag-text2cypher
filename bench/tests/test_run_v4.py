@@ -252,3 +252,13 @@ def test_dry_run_mac_dinh_chatbot_van_chay_tren_de_chua_dong_bang(tmp_path, monk
                    frozen_at="CHƯA ĐÓNG BĂNG")
     monkeypatch.setattr(run_bench.sys, "argv", ["run_bench.py", "--dry-run"])
     assert chay(run_bench.main()) == 0
+
+
+def test_file_ket_qua_co_bam_de_va_bam_cham(tmp_path, monkeypatch):
+    monkeypatch.setattr(run_bench, "kiem_corpus", lambda root, manifest: None)
+    monkeypatch.setattr(run_bench, "corpus_sha", lambda manifest: "abc")
+    _chuan_bi_main(tmp_path, monkeypatch, 4, {"S01": "dev"}, GiaCoTrangThai(), corpus=tmp_path)
+    assert chay(run_bench.main()) == 0
+    d = json.loads(next((tmp_path / "res").glob("*.json")).read_text(encoding="utf-8"))
+    assert d["de_sha"] == run_bench.bam_de([don("S01")])
+    assert d["cham_sha"] == run_bench.bam_cham()

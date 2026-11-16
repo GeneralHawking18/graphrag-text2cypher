@@ -214,6 +214,9 @@ trung bình mỗi phía của gate (bước 6).
 Đề v4 đóng băng thì câu hỏi và đáp án **bất biến** — không sửa theo điểm đã thấy; thêm câu
 thì sang v5. Khi chỉ **cách chấm** đổi (thêm biến thể đáp án, giám khảo hiệu chuẩn xong), không
 đo lại: `run_bench.py --regrade bench/results/<lượt>.json` chấm lại từ câu trả lời đã lưu.
+Runner từ chối so hai lượt mang băm đề (`de_sha`) hoặc băm hằng số chấm (`cham_sha`) khác
+nhau — khi đó `--regrade` cả hai rồi so các file `-regrade.json`. Câu nào đã đổi lời thì
+`--regrade` ghi "câu hỏi đã đổi — phải hỏi lại": phải đo lại, không chấm lại được.
 
 ## Chi phí
 
