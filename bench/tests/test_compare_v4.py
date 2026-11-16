@@ -461,3 +461,35 @@ def test_compare_systems_khong_in_nhom_rong(capsys):
     run_bench.compare_systems([], runs)
     out = capsys.readouterr().out
     assert "Câu hỏi thật" not in out and "Giải thích" not in out and "Một bước" in out
+
+
+# --- M4: biên nhiễu thuộc về hệ ở phía "trước" -------------------------------------
+
+def _gate_voi_noise(tmp_path, monkeypatch, noise_extra, system="chatbot"):
+    a = _ghi(tmp_path, "a.json", run(system=system))
+    b = _ghi(tmp_path, "b.json", run(system=system))
+    noise = tmp_path / "noise.json"
+    noise.write_text(json.dumps({"questions_version": 4, "split": "dev", "band": _band(),
+                                 **noise_extra}), encoding="utf-8")
+    monkeypatch.setattr(run_bench, "NOISE_FILE", noise)
+    return _chay_gate(monkeypatch, "--gate", a, b)
+
+
+def test_gate_canh_bao_khi_bien_do_tren_he_khac(tmp_path, monkeypatch, capsys):
+    _gate_voi_noise(tmp_path, monkeypatch, {"system": "vector"})
+    out = capsys.readouterr().out
+    assert "hệ vector" in out and "chatbot" in out
+
+
+@pytest.mark.parametrize("extra", [{}, {"system": "chatbot"}])
+def test_gate_khong_canh_bao_he_khi_cung_he_hoac_noise_cu(tmp_path, monkeypatch, capsys, extra):
+    _gate_voi_noise(tmp_path, monkeypatch, extra)
+    assert "đo trên hệ" not in capsys.readouterr().out
+
+
+def test_noise_band_ghi_he(tmp_path, monkeypatch):
+    paths = [_ghi(tmp_path, f"r{i}.json", run(system="chatbot", run_id=f"r{i}")) for i in range(3)]
+    noise = tmp_path / "noise.json"
+    monkeypatch.setattr(run_bench, "NOISE_FILE", noise)
+    assert _chay_gate(monkeypatch, "--noise-band", *paths) == 0
+    assert json.loads(noise.read_text(encoding="utf-8"))["system"] == "chatbot"

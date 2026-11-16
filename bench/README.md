@@ -167,7 +167,8 @@ thì mỗi phía của gate phải là hai lượt lấy trung bình.** Mã tho�
 `FAIL` 2.
 
 Biên nhiễu đo bằng ≥ 3 lượt cùng cấu hình: `--noise-band r1.json r2.json r3.json`, ghi
-`bench/noise.json`. **Biên nhiễu thuộc về hệ đứng ở phía "trước" của gate.** Khi một thí
+`bench/noise.json` (kèm hệ đã đo; gate cảnh báo khi hệ đó khác hệ phía "trước"). **Biên
+nhiễu thuộc về hệ đứng ở phía "trước" của gate.** Khi một thí
 nghiệm được giữ mà đổi kiến trúc bên trong chatbot, đo lại ba lượt `dev` cho hệ mới — nó là
 mốc kế tiếp.
 

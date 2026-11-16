@@ -726,6 +726,17 @@ def load_noise(path: Path | None = None) -> tuple[dict[str, float], bool, int | 
             doc.get("questions_version"), doc.get("split"))
 
 
+def noise_he(path: Path | None = None) -> str | None:
+    """Hệ đã dùng để đo biên nhiễu; None nếu không có file hoặc file cũ không ghi."""
+    path = path or NOISE_FILE
+    if not path.exists():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8")).get("system")
+    except (OSError, ValueError):
+        return None
+
+
 # Ba trạng thái chứ không phải đạt/trượt: "không hỏng gì" khác hẳn "tốt lên", gộp lại
 # thì mọi thay đổi vô thưởng vô phạt đều được ghi công.
 EXIT_CODE = {"PASS": 0, "NEUTRAL": 1, "FAIL": 2}
@@ -1472,6 +1483,8 @@ async def main() -> int:
             "runs": len(runs),
             "questions_version": noise_version,
             "split": runs[0].get("split"),
+            # Biên nhiễu thuộc về hệ đứng ở phía "trước" của gate (spec §9).
+            "system": runs[0].get("system"),
             "band": band,
         }, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"\nBiên nhiễu qua {len(runs)} lần chạy:")
@@ -1524,6 +1537,12 @@ async def main() -> int:
                   "ngưỡng này.\n")
             band = {k: DEFAULT_BAND for k in METRIC_KEYS}
             tam = True
+        he_noise = noise_he()
+        if not tam and he_noise is not None and he_noise != a.get("system"):
+            # Chỉ cảnh báo: biên vẫn là số đo thật, nhưng của một hệ khác.
+            print(f"⚠️  Biên nhiễu đo trên hệ {he_noise}, phía \"trước\" của gate là hệ "
+                  f"{a.get('system')} — biên nhiễu thuộc về hệ phía trước (spec §9); đo lại "
+                  "bằng --noise-band trên ba lượt của hệ đó.\n")
         return EXIT_CODE[print_gate(diff(a, b), band, tam, khoa_phan_quyet(compare_ver))]
 
     doc = yaml.safe_load(QUESTIONS.read_text(encoding="utf-8"))
