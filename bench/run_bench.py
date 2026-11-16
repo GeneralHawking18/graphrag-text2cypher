@@ -17,10 +17,13 @@ Ba con số tiêu đề (đề v4, đọc cùng nhau):
 Cột riêng: `explain` (giám khảo LLM, nhãn "tham khảo" tới khi hiệu chuẩn xong),
 robustness, bảng chẩn đoán 2×2. Gate chỉ phán theo ba số tiêu đề.
 
-Hệ được tối ưu là `chatbot` (mặc định; `graphrag` là bí danh cũ). `no_retrieval`,
-`long_context`, `vector` là sàn / trần / mốc tham khảo — không tối ưu chúng. Đề v4 cần
-CORPUS_PATH trỏ `bench/corpus_v4`. Mặc định đo tập `dev`; `holdout` chỉ chạy một lượt cho
-thay đổi đã PASS trên `dev`, rồi `--confirm`. Chi tiết: bench/README.md.
+Hệ được tối ưu là `chatbot` (mặc định; `graphrag` là bí danh cũ) — adapter khai
+`duoc_toi_uu = True`, chỉ đo được trên đề đã đóng băng. `no_retrieval`, `long_context`,
+`vector` là sàn / trần / mốc tham khảo — không tối ưu chúng. Đề v4 cần CORPUS_PATH trỏ
+`bench/corpus_v4` và `bench/splits.json`. Mặc định đo tập `dev`; `holdout` chỉ chạy một lượt
+cho thay đổi đã PASS trên `dev`, rồi `--confirm`. Hai lượt chỉ so được khi cùng phiên bản
+đề, tập, corpus và thước chấm (`de_sha`, `cham_sha`). Lỗi vận chuyển không chấm theo nội
+dung; ≥ 20% lỗi thì không ghi kết quả (thoát 2). Chi tiết: bench/README.md.
 
 Dùng (từ gốc repo: `uv run --project services/chat-service python bench/run_bench.py ...`):
     --system chatbot [--split dev|holdout|all]   chạy và ghi kết quả
@@ -29,8 +32,8 @@ Dùng (từ gốc repo: `uv run --project services/chat-service python bench/run
     --noise-band FILE FILE FILE                  đo biên nhiễu
     --gate TRƯỚC SAU                             PASS/NEUTRAL/FAIL (mỗi phía có thể nhiều file, cách bằng dấu phẩy)
     --confirm MỐC_HOLDOUT LƯỢT_MỚI               xác nhận trên holdout (thoát 0/1/2; 3 = lỗi sử dụng)
-    --regrade FILE                               chấm lại từ câu trả lời đã lưu
-    --dry-run                                    kiểm bộ đề, không gọi API
+    --regrade FILE                               chấm lại từ câu trả lời đã lưu (câu đổi lời: phải hỏi lại)
+    --dry-run                                    kiểm bộ đề + corpus, không gọi API
 """
 from __future__ import annotations
 
