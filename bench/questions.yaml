@@ -1457,16 +1457,23 @@ questions:
   - id: E05
     group: explain
     since: 4
-    question: "Theo bài giám sát, vì sao chỉ phát hiện ngoại lệ (outlier) trên từng điểm dữ liệu là không đủ để bắt hiện tượng trôi dạt (drift)?"
+    question: "Theo bài giám sát, vì sao chỉ phát hiện ngoại lệ (outlier) trên từng điểm dữ liệu là không đủ để bắt hiện tượng trôi dạt (drift), và tài liệu minh hoạ điều này bằng tình huống nào?"
     # Vòng sửa 2: thay câu về MLflow từ xa (07-reproducibility) — đoán được bằng hiểu
     # biết MLflow. Lý lẽ riêng ở đây là ví dụ phản trực giác của tài liệu: cấp liên tục
     # CÙNG MỘT điểm bình thường cũng gây trôi. Outlier ở 02-data/05-preprocessing là
     # bước làm sạch dữ liệu, không bàn về trôi dạt — không nói ngược.
-    reference: "Đo trôi dạt là so sánh một cửa sổ dữ liệu sản xuất với dữ liệu tham chiếu, trái với việc xem xét từng điểm dữ liệu riêng lẻ. Mỗi điểm riêng lẻ có thể không phải là bất thường hay ngoại lệ, nhưng nhóm điểm vẫn có thể gây trôi dạt: chẳng hạn liên tục cấp cùng một điểm dữ liệu đầu vào (không có đặc trưng dị thường) cho mô hình đang chạy sẽ khiến phân bố các đặc trưng thay đổi và dẫn đến trôi dạt."
+    # Vòng sửa 3: lời hỏi đòi cả tình huống minh hoạ (không nói tình huống là gì), nên
+    # ý 3 không còn phạt oan câu trả lời đúng trọng tâm. Đã xét 02-data/05-preprocessing
+    # .md:64 ("bất thường tập thể": các điểm riêng lẻ không bất thường nhưng toàn bộ nhóm
+    # là một ngoại lai) — cùng ý "nhóm điểm, không phải từng điểm" với :555, chỉ gọi tên
+    # khác (ngoại lai tập thể thay vì trôi dạt); không khẳng định phát hiện theo từng điểm
+    # là đủ, nên không nói ngược reference. Câu trả lời nhắc "bất thường tập thể" vẫn
+    # không mâu thuẫn.
+    reference: "Đo trôi dạt là so sánh một cửa sổ dữ liệu sản xuất với dữ liệu tham chiếu, trái với việc xem xét từng điểm dữ liệu riêng lẻ. Mỗi điểm riêng lẻ có thể không phải là bất thường hay ngoại lệ, nhưng nhóm điểm vẫn có thể gây trôi dạt. Tài liệu minh hoạ bằng việc liên tục cấp cùng một điểm dữ liệu đầu vào (không có đặc trưng dị thường) cho mô hình đang chạy: việc đó khiến phân bố các đặc trưng thay đổi và dẫn đến trôi dạt."
     claims:
       - "Đo trôi dạt so sánh một cửa sổ dữ liệu sản xuất với dữ liệu tham chiếu, thay vì xét từng điểm dữ liệu riêng lẻ."
       - "Từng điểm riêng lẻ có thể không phải ngoại lệ nhưng cả nhóm điểm vẫn có thể gây trôi dạt."
-      - "Liên tục cấp cùng một điểm dữ liệu đầu vào bình thường (không dị thường) cho mô hình cũng có thể làm phân bố đặc trưng thay đổi, dẫn đến trôi dạt."
+      - "Tài liệu minh hoạ bằng tình huống liên tục cấp cùng một điểm dữ liệu đầu vào bình thường (không dị thường) cho mô hình đang chạy."
     source: "08-production/22-monitoring.md"
     quote: "Với độ lệch, chúng ta đang so sánh một cửa sổ dữ liệu sản xuất với dữ liệu tham chiếu trái ngược với việc xem xét bất kỳ một điểm dữ liệu cụ thể nào. Mặc dù mỗi điểm riêng lẻ có thể không phải là một sự bất thường (anomaly) hoặc ngoại lệ (outlier), nhóm điểm có thể gây ra hiện tượng trôi (drift). Cách dễ nhất để minh họa điều này là tưởng tượng việc cung cấp cho mô hình trực tiếp (live model) của chúng ta cùng một điểm dữ liệu đầu vào liên tục. Các điểm dữ liệu thực tế có thể không có các tính năng dị thường nhưng cấp dữ liệu liên tục cho nó sẽ khiến sự phân bố các tính năng thay đổi và dẫn đến sự trôi dạt."
 
