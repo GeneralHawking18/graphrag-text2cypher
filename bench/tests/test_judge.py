@@ -531,6 +531,7 @@ def test_gk_hong_che_do_giau_khong_in_id_va_chu_tho(tmp_path, capsys):
 class HeChatbot:
     name = "chatbot"
     stateful = True
+    duoc_toi_uu = True
 
     async def ask(self, client, qid, question, thread=None):
         return adapters.Answer(text="câu trả lời", latency_ms=1)

@@ -9,7 +9,8 @@ Nhờ vậy khi có hệ retrieval mới — vector thuần, hybrid, rerank, age
 adapter là so ngang được với chatbot (chat-service, gọi qua HTTP/SSE như hộp đen) trên
 **cùng bộ đề, cùng cách chấm**. Không có bước này thì mỗi hệ đo bằng thước riêng và mọi
 so sánh đều vô nghĩa. Adapter có `stateful = True` (chatbot) còn nhận thêm `thread` để
-nhiều lượt hỏi dùng chung một cuộc trò chuyện.
+nhiều lượt hỏi dùng chung một cuộc trò chuyện. Adapter có `duoc_toi_uu = True` là hệ được
+tối ưu: kết quả `holdout` của nó bị giấu id (mặc định False).
 
 Adapter `no_retrieval` là quan trọng nhất và hay bị bỏ qua nhất: nó hỏi thẳng LLM, không
 đưa tài liệu nào. Nếu chatbot chỉ hơn nó vài điểm thì công sức dựng graph gần như không
@@ -100,6 +101,10 @@ class ChatServiceAdapter:
 
     name = "chatbot"
     stateful = True
+    # Hệ được tối ưu: runner giấu id từng câu `holdout` của nó, chỉ đo nó trên đề đã đóng
+    # băng, và không đưa bài làm của nó vào hiệu chuẩn giám khảo. Adapter mới của chính
+    # sản phẩm (tên khác) phải khai thuộc tính này — đừng dựa vào tên "chatbot".
+    duoc_toi_uu = True
 
     def __init__(self, url: str | None = None) -> None:
         # Cổng lấy từ CÙNG biến môi trường mà compose dùng

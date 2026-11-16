@@ -80,7 +80,13 @@ def ket_qua_loi_van_chuyen(r: dict[str, Any]) -> bool:
 
 def la_he_duoc_toi_uu(run: dict[str, Any]) -> bool:
     """File kết quả có phải của hệ được tối ưu không — bài làm của nó trên `holdout` không
-    được in hay đưa cho người đọc."""
+    được in hay đưa cho người đọc.
+
+    Quyết định bởi trường `duoc_toi_uu` (thuộc tính của adapter, ghi vào file lúc đo);
+    file cũ không có trường này thì rơi về so `system == "chatbot"`.
+    """
+    if "duoc_toi_uu" in run:
+        return run["duoc_toi_uu"] is True
     return run.get("system") == "chatbot"
 
 

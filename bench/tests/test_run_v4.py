@@ -15,6 +15,7 @@ def chay(coro):
 class GiaCoTrangThai:
     name = "chatbot"
     stateful = True
+    duoc_toi_uu = True
 
     def __init__(self, tra=None):
         self.goi = []

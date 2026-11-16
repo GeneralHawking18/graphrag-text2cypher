@@ -10,7 +10,10 @@ dùng gì là *kết quả* của việc tối ưu, không phải thứ thước
 
 Bộ đề (`questions.yaml`) không biết hệ nào đang trả lời. Hệ thống đến từ `adapters.py`;
 muốn đo một hệ mới thì thêm một adapter là so ngang được trên **cùng bộ đề, cùng cách
-chấm**. Không có ranh giới này thì mỗi hệ đo bằng thước riêng và mọi so sánh đều vô nghĩa.
+chấm**. Adapter của chính hệ được tối ưu (kể cả một phiên bản mới mang tên khác) phải khai
+`duoc_toi_uu = True`: thuộc tính này được ghi vào file kết quả và quyết định việc giấu id
+`holdout`, việc chỉ đo trên đề đã đóng băng, và việc không đưa bài làm vào hiệu chuẩn
+giám khảo (file cũ không có trường này thì xét theo `system == "chatbot"`). Không có ranh giới này thì mỗi hệ đo bằng thước riêng và mọi so sánh đều vô nghĩa.
 
 ## Bốn hệ thống
 

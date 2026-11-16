@@ -610,7 +610,7 @@ def diff(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
         "questions_version": a.get("questions_version") or 1,
         "rong": [k for k in keys if nhom_rong([a, b], k)],
         "holdout": holdout,
-        "giau_holdout": "chatbot" in (a.get("system"), b.get("system")),
+        "giau_holdout": la_he_duoc_toi_uu(a) or la_he_duoc_toi_uu(b),
     }
 
 
@@ -898,6 +898,7 @@ def build_result_doc(
     judge: dict | None = None,
     de_sha: str | None = None,
     cham_sha: str | None = None,
+    duoc_toi_uu: bool | None = None,
 ) -> dict[str, Any]:
     """Dựng tài liệu kết quả.
 
@@ -923,6 +924,8 @@ def build_result_doc(
         doc["corpus_manifest_sha"] = corpus_manifest_sha
     if judge is not None:
         doc["judge"] = judge
+    if duoc_toi_uu is not None:
+        doc["duoc_toi_uu"] = duoc_toi_uu
     if de_sha is not None:
         doc["de_sha"] = de_sha
     if cham_sha is not None:
@@ -1212,7 +1215,7 @@ async def chay_de(system, questions: list[dict[str, Any]], client,
     don_vi = _don_vi_se_chay(questions, splits, split)
 
     co_trang_thai = getattr(system, "stateful", False)
-    giau_id = getattr(system, "name", "") == "chatbot"
+    giau_id = getattr(system, "duoc_toi_uu", False) is True
     history: dict[str, list[tuple[str, str]]] = {}
     gay: dict[str, int] = {}
     t0 = int(time.time())
@@ -1311,6 +1314,7 @@ async def cham_lai(run: dict[str, Any], questions: list[dict[str, Any]],
         # Đóng dấu thước HIỆN HÀNH: file chấm lại so được với lượt mới chấm cùng thước.
         de_sha=bam_de(questions),
         cham_sha=bam_cham(),
+        duoc_toi_uu=run.get("duoc_toi_uu"),
     ) | {"regraded_from": run["run_id"]}
 
 
@@ -1344,7 +1348,7 @@ async def _chay_cham_lai(args_regrade: str, no_judge: bool) -> int:
         print(e)
         return 1
     cu = {r["id"]: r for r in run["results"]}
-    giau = run.get("system") == "chatbot"
+    giau = la_he_duoc_toi_uu(run)
     doi = [r["id"] for r in moi["results"] if r["passed"] != cu[r["id"]]["passed"]]
     bi_bo = len(run["results"]) - len(moi["results"])
     out = nguon.with_name(re.sub(r"\.json$", "", nguon.name) + "-regrade.json")
@@ -1585,7 +1589,7 @@ async def main() -> int:
 
     # Anti-goal §3: đề không được sửa sau khi thấy điểm của hệ được đo — nên hệ được đo
     # chỉ chạy trên đề đã đóng băng. Ba hệ đối chứng vẫn chạy được để soát đề (§8.4).
-    if de_v4 and adapters.REGISTRY.get(args.system) is adapters.REGISTRY["chatbot"] \
+    if de_v4 and getattr(adapters.REGISTRY.get(args.system), "duoc_toi_uu", False) is True \
             and not da_dong_bang(doc["meta"].get("frozen_at")):
         print(f"Đề v{doc['meta']['version']} chưa đóng băng (frozen_at = "
               f"{doc['meta'].get('frozen_at')!r}, cần một ngày YYYY-MM-DD) — không đo hệ "
@@ -1679,6 +1683,7 @@ async def main() -> int:
                 "calibrated": judge_calibrated} if giam_khao is not None else None),
         de_sha=bam_de(questions),
         cham_sha=bam_cham(),
+        duoc_toi_uu=getattr(system, "duoc_toi_uu", False) is True,
     ), ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"\nĐã ghi: {out}")
 
