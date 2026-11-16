@@ -250,7 +250,8 @@ ghi `<tên>-regrade.json` cạnh file gốc. Hai lượt khác phiên bản giá
 `--regrade` chỉ đổi **cách chấm**, không đổi **lời hỏi**: file kết quả lưu nguyên văn lời
 hỏi của từng đơn vị, và đơn vị nào có lời hỏi khác đề hiện hành thì bị ghi trượt với lý do
 "câu hỏi đã đổi — phải hỏi lại" (đổi lời một lượt thì các lượt sau của chuỗi cũng vậy),
-đếm và in riêng. Câu đổi lời phải chạy lại hệ (chuỗi nhiều lượt: cả chuỗi).
+đếm và in riêng. Câu đổi lời phải chạy lại hệ (chuỗi nhiều lượt: cả chuỗi); trong lúc đó
+file `-regrade.json` mang `de_sha` lệch có chủ đích nên không so được với lượt nào.
 
 ## Nhóm "ngoài phạm vi" — nhóm hay bị quên nhất
 

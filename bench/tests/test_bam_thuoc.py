@@ -81,3 +81,17 @@ def test_regrade_dong_dau_bam_hien_hanh():
                         "latency_ms": 1, "answer": "MLflow", "split": "dev"}]}
     doc = asyncio.run(cham_lai(run, [cau()], {"S01": "dev"}))
     assert doc["de_sha"] == bam_de([cau()]) and doc["cham_sha"] == bam_cham()
+
+
+def test_regrade_con_cau_hoi_da_doi_khong_mang_bam_de_hien_hanh():
+    """Câu đã đổi lời bị tính là trượt — file đó không được so như lượt chấm trên đề hiện
+    hành (ví dụ: lượt trần soát đề dùng lại làm trần của mốc)."""
+    run = {"run_id": "r", "system": "long_context", "questions_version": 4, "git": "g",
+           "split": "all", "corpus_manifest_sha": "s",
+           "results": [{"id": "S01", "group": "single_hop", "passed": True, "reason": "",
+                        "latency_ms": 1, "answer": "MLflow", "split": "dev",
+                        "question": "Hỏi cũ?"}]}
+    doc = asyncio.run(cham_lai(run, [cau()], {"S01": "dev"}))
+    assert doc["de_sha"] != bam_de([cau()])
+    moi = {**doc, "de_sha": bam_de([cau()]), "run_id": "moi"}
+    assert check_same_version([doc, moi])

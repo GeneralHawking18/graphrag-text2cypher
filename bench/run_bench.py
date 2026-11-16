@@ -1303,6 +1303,11 @@ async def cham_lai(run: dict[str, Any], questions: list[dict[str, Any]],
             **r, **c, "group": u["group"], "cham": u["cham"],
             "variant_of": u["variant_of"], "variant": u["variant"]}))
     calibrated = da_hieu_chuan() if judge is not None else False
+    # Còn đơn vị phải hỏi lại thì file này KHÔNG phải lượt chấm trên đề hiện hành (các
+    # đơn vị đó đang tính là trượt): băm đề cố ý lệch để mọi phép so từ chối nó.
+    de_sha = bam_de(questions)
+    if any(r.reason.startswith(CAU_HOI_DOI) for r in moi):
+        de_sha += "-chua-hoi-lai"
     return build_result_doc(
         run_id=f"{run['run_id']}-regrade",
         system=run["system"],
@@ -1317,7 +1322,7 @@ async def cham_lai(run: dict[str, Any], questions: list[dict[str, Any]],
         judge=({"model": JUDGE_MODEL, "version": JUDGE_VERSION, "prompt_sha": PROMPT_SHA,
                 "calibrated": calibrated} if judge is not None else None),
         # Đóng dấu thước HIỆN HÀNH: file chấm lại so được với lượt mới chấm cùng thước.
-        de_sha=bam_de(questions),
+        de_sha=de_sha,
         cham_sha=bam_cham(),
         duoc_toi_uu=run.get("duoc_toi_uu"),
     ) | {"regraded_from": run["run_id"]}
@@ -1369,7 +1374,8 @@ async def _chay_cham_lai(args_regrade: str, no_judge: bool) -> int:
     if doi_loi:
         print(f"\n⚠️  Đơn vị có câu hỏi đã đổi: {len(doi_loi)} — câu trả lời đã lưu trả lời "
               "lời hỏi cũ nên tính là trượt; phải chạy lại hệ cho các câu này (chuỗi nhiều "
-              "lượt: cả chuỗi).")
+              "lượt: cả chuỗi). File này mang de_sha lệch có chủ đích: không so được với "
+              "lượt nào cho tới khi các câu đó được hỏi lại.")
         hien = [i for i in doi_loi if not (giau and cu[i].get("split") == "holdout")]
         if hien:
             print("  Câu hỏi đã đổi: " + ", ".join(hien))
