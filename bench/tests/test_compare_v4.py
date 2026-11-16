@@ -373,3 +373,46 @@ def test_compare_de_cu_van_chot_answer_recall(capsys):
     print_diff(diff(make_run(questions_version=3), make_run(questions_version=3, recall=60.0)))
     out = capsys.readouterr().out
     assert "ANSWER RECALL" in out and "TRẢ LỜI ĐÚNG" not in out
+
+
+# --- M3 / T8: explain không trộn qua các phiên bản giám khảo; trung_binh không giữ
+#     giá trị của runs[0] cho chỉ số vắng ở lượt khác
+
+def _ex(r, version, pct, prompt_sha=None):
+    r["summary"]["explain"] = {"pass": 1, "total": 2, "pct": pct, "calibrated": True}
+    r["judge"] = {"version": version, **({"prompt_sha": prompt_sha} if prompt_sha else {})}
+    return r
+
+
+def test_noise_band_bo_explain_khi_khac_giam_khao():
+    runs = [_ex(run(), "1", 0.0), _ex(run(), "2", 100.0), _ex(run(), "2", 50.0)]
+    assert "explain" not in run_bench.noise_band(runs)
+    runs = [_ex(run(), "2", 0.0), _ex(run(), "2", 100.0), _ex(run(), "2", 50.0)]
+    assert run_bench.noise_band(runs)["explain"] == 100.0
+
+
+def test_khac_bam_prompt_cung_la_khac_giam_khao():
+    assert "explain" not in diff(_ex(run(), "2", 0.0, "a"), _ex(run(), "2", 0.0, "b"))["metrics"]
+
+
+def test_trung_binh_bo_explain_khi_khac_giam_khao():
+    m = trung_binh([_ex(run(), "1", 0.0), _ex(run(), "2", 100.0)])
+    assert "explain" not in m["summary"]
+    m = trung_binh([_ex(run(), "2", 0.0), _ex(run(), "2", 100.0)])
+    assert m["summary"]["explain"]["pct"] == 50.0
+
+
+def test_trung_binh_khong_giu_chi_so_vang_o_luot_khac():
+    a, b = run(), run()
+    a["summary"]["structured"] = {"pass": 1, "total": 1, "pct": 100.0}
+    m = trung_binh([a, b])
+    assert "structured" not in m["summary"]
+
+
+def test_compare_systems_bo_dong_explain_khi_khac_giam_khao(tmp_path, capsys):
+    runs = [_ex(run(), "1", 0.0), _ex(run(), "2", 100.0)]
+    for r in runs:
+        r["summary"]["hallucination_rate"] = 0.0
+    run_bench.compare_systems([], runs)
+    out = capsys.readouterr().out
+    assert "Giải thích" not in out.split("ANSWER RECALL")[0] and "giám khảo" in out

@@ -532,6 +532,19 @@ def chieu_split(run: dict[str, Any], split: str) -> dict[str, Any]:
             "summary": summarize([ket_qua_tu_dict(r) for r in rs], judge_calibrated=calibrated)}
 
 
+def khoa_giam_khao(run: dict[str, Any]) -> tuple:
+    """Thước của cột `explain`: (phiên bản, model, băm khuôn prompt) của giám khảo.
+
+    Lượt không có `judge` cho `(None, None, None)` — chỉ so được với lượt cũng vắng."""
+    j = run.get("judge") or {}
+    return (j.get("version"), j.get("model"), j.get("prompt_sha"))
+
+
+def cung_giam_khao(runs: list[dict[str, Any]]) -> bool:
+    """Mọi lượt có cùng thước `explain` không (spec §6.4)."""
+    return len({khoa_giam_khao(r) for r in runs}) <= 1
+
+
 def trung_binh(runs: list[dict[str, Any]]) -> dict[str, Any]:
     """Gộp nhiều lượt cùng cấu hình thành một lượt giả để so với phía bên kia.
 
@@ -540,7 +553,11 @@ def trung_binh(runs: list[dict[str, Any]]) -> dict[str, Any]:
     """
     summary = dict(runs[0]["summary"])
     for key in METRIC_KEYS:
-        if not all(key in r["summary"] for r in runs):
+        # Chỉ số vắng ở một lượt nào đó thì không có trung bình — bỏ hẳn, không để giá trị
+        # của runs[0] đứng tên cả nhóm. `explain` qua hai thước giám khảo cũng vậy.
+        if not all(key in r["summary"] for r in runs) or \
+                (key == "explain" and not cung_giam_khao(runs)):
+            summary.pop(key, None)
             continue
         tb = round(sum(metric_pct(r, key) for r in runs) / len(runs), 1)
         summary[key] = tb if key in _TOP_LEVEL_KEYS else {**runs[0]["summary"][key], "pct": tb}
@@ -564,7 +581,7 @@ def diff(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
     keys = [k for k in METRIC_KEYS if k in a["summary"] and k in b["summary"]]
     # Điểm giải thích do giám khảo LLM chấm: đổi phiên bản giám khảo là đổi thước đo
     # (spec §6.4). Một bên vắng `judge` cũng tính là khác, trừ khi cả hai cùng vắng.
-    khac_judge = (a.get("judge") or {}).get("version") != (b.get("judge") or {}).get("version")
+    khac_judge = not cung_giam_khao([a, b])
     if khac_judge:
         keys = [k for k in keys if k != "explain"]
     metrics = {
@@ -673,7 +690,8 @@ def noise_band(runs: list[dict[str, Any]]) -> dict[str, float]:
     chạy — cùng nguyên tắc với `diff()` — để đo nhiễu trên các file kết quả v1 cũ
     (chưa có `cross_doc`/`trap`) không vỡ vì thiếu khoá.
     """
-    keys = [k for k in METRIC_KEYS if all(k in r["summary"] for r in runs)]
+    keys = [k for k in METRIC_KEYS if all(k in r["summary"] for r in runs)
+            and not (k == "explain" and not cung_giam_khao(runs))]
     return {
         key: round(max(metric_pct(r, key) for r in runs)
                    - min(metric_pct(r, key) for r in runs), 1)
@@ -1057,8 +1075,11 @@ def compare_systems(paths: list[Path], runs: list[dict[str, Any]] | None = None)
             if all(key in r["summary"] for r in runs):
                 print(f"{label:<22}" + "".join(f"{metric_pct(r, key):>15.1f}%" for r in runs))
         print("─" * len(header))
+    bo_explain = not cung_giam_khao(runs)
     for key, label in GROUPS:
         if not all(key in r["summary"] for r in runs):
+            continue
+        if key == "explain" and bo_explain:
             continue
         row = f"{label:<22}" + "".join(f"{r['summary'][key]['pct']:>15.1f}%" for r in runs)
         print(row)
@@ -1079,6 +1100,8 @@ def compare_systems(paths: list[Path], runs: list[dict[str, Any]] | None = None)
             dm = r["summary"]["multi_hop"]["pct"] - base["summary"]["multi_hop"]["pct"]
             da = r["summary"]["abstention"]["pct"] - base["summary"]["abstention"]["pct"]
             print(f"  {n:<16} recall {d:>+6.1f}   nhiều bước {dm:>+6.1f}   từ chối {da:>+6.1f}")
+    if bo_explain and any("explain" in r["summary"] for r in runs):
+        print(f"\nℹ️  {LY_DO_BO_EXPLAIN.replace('hai lượt', 'các lượt')}")
 
 
 LOI_THIEU_SPLITS = ("Đề v{v} cần bench/splits.json (vắng hoặc rỗng) — dừng. Thiếu nó thì "
