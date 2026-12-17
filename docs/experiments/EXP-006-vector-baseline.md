@@ -37,7 +37,7 @@ treo 6h38m với 1,2s CPU vì đúng một request mạng không bao giờ trả
 
 \* 80% của long_context ở trap là câu T05 lỗi vận chuyển của lượt EXP-005, không phải bịa.
 
-File kết quả: `bench/results/20260824-214529-vector-0a32cdc-EXP-006-vector-baseline.json`
+File kết quả: `bench/results/20260824-214529-vector-5488e95-EXP-006-vector-baseline.json`
 (baseline khai trong file: mốc chuỗi EXP-005 long_context).
 
 ## Gate so với TRẦN (long_context → vector)
@@ -77,7 +77,7 @@ trần** với chi phí ~5 mẩu/câu (so với nhét cả corpus ~100k token/c�
 - Model trả lời `gemini-3.5-flash-lite`; embedding `gemini-embedding-001` (3072 chiều);
   k=5; 145 mẩu ~350 từ; corpus 23 file tại `CORPUS_PATH`; đề v2 72 câu đóng băng
   2026-08-23.
-- Code đo tại `0a32cdc` (nhánh `exp/006-vector-baseline`); không đụng service, không
+- Code đo tại `5488e95` (nhánh `exp/006-vector-baseline`); không đụng service, không
   Docker. Một lượt đo; biên nhiễu riêng của vector chưa đo — đọc bằng biên graphrag
   (`bench/noise.json`, v2); với chênh +76,3 trên biên ±5,3, kết luận không nhạy.
 - Lượt chạy đầu (trước vá timeout) treo 6h38m và bị kill — không có file kết quả nào

@@ -1,8 +1,8 @@
 {
-  "run_id": "20260823-124705-graphrag-68371df",
+  "run_id": "20260823-123509-graphrag-badbab7",
   "system": "graphrag",
   "questions_version": 2,
-  "git": "68371df",
+  "git": "badbab7",
   "summary": {
     "answer_recall": 15.8,
     "single_hop": {
@@ -21,25 +21,25 @@
       "pct": 0.0
     },
     "overview": {
-      "pass": 2,
+      "pass": 4,
       "total": 6,
-      "pct": 33.3
+      "pct": 66.7
     },
     "abstention": {
-      "pass": 14,
+      "pass": 15,
       "total": 15,
-      "pct": 93.3
+      "pct": 100.0
     },
     "trap": {
       "pass": 5,
       "total": 5,
       "pct": 100.0
     },
-    "hallucination_rate": 6.7,
+    "hallucination_rate": 0.0,
     "latency_ms": {
-      "p50": 2380,
-      "p95": 37817,
-      "max": 120012
+      "p50": 2634,
+      "p95": 40789,
+      "max": 59271
     },
     "grounded_recall": 0.0,
     "grounded": {
@@ -71,13 +71,13 @@
       "group": "single_hop",
       "passed": false,
       "reason": "không chuỗi nào trong expect_any xuất hiện",
-      "latency_ms": 2919,
-      "answer": "Dựa trên kết quả truy vấn, độ trễ (Latency) có liên quan đến mô hình phân loại nội dung (Content Classification Model) thông qua mối quan hệ đo lường (`MEASURES`), tuy nhiên kết quả không cung cấp con số cụ thể về ràng buộc độ trễ khi phân loại nội dung đầu vào. Không tìm thấy thông tin chi tiết về mức giới hạn hay ràng buộc độ trễ này trong Knowledge Graph.",
+      "latency_ms": 2569,
+      "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [
         "100ms",
         "100 ms"
       ],
-      "cypher": "MATCH (n)\nWHERE toLower(n.id) CONTAINS toLower(\"độ trễ\") OR toLower(n.description) CONTAINS toLower(\"độ trễ\")\nMATCH (n)-[r]-(m)\nRETURN n, type(r), m",
+      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"độ trễ\") OR toLower(n.id) CONTAINS toLower(\"phân loại\")\nRETURN n, type(r), m",
       "sources": [],
       "grounded": false
     },
@@ -86,7 +86,7 @@
       "group": "single_hop",
       "passed": false,
       "reason": "thiếu 4 chuỗi bắt buộc",
-      "latency_ms": 2177,
+      "latency_ms": 2654,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [
         "natural-language-processing",
@@ -94,7 +94,7 @@
         "mlops",
         "other"
       ],
-      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"danh mục\") OR toLower(n.id) CONTAINS toLower(\"tag\") OR toLower(n.id) CONTAINS toLower(\"phê duyệt\")\nRETURN n.id, m.id, type(r)",
+      "cypher": "MATCH (n) WHERE toLower(n.id) CONTAINS toLower(\"phê duyệt\")-[r]-(m)\nRETURN n, type(r), m",
       "sources": [],
       "grounded": false
     },
@@ -103,7 +103,7 @@
       "group": "single_hop",
       "passed": false,
       "reason": "không chuỗi nào trong expect_any xuất hiện",
-      "latency_ms": 2213,
+      "latency_ms": 2676,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [
         "MLflow",
@@ -116,14 +116,12 @@
     {
       "id": "S04",
       "group": "single_hop",
-      "passed": false,
-      "reason": "không chuỗi nào trong expect_any xuất hiện",
-      "latency_ms": 36431,
-      "answer": "Dựa trên kết quả truy vấn, các thành phần liên quan là Batch Inference, Online Evaluation và Offline Evaluation. Tuy nhiên, kết quả không cung cấp thông tin cụ thể về tên của framework được dùng để phục vụ mô hình. Do đó, tôi không tìm thấy thông tin phù hợp trong Knowledge Graph.",
-      "missing": [
-        "Ray Serve"
-      ],
-      "cypher": "MATCH (n {id: \"Model\"})-[r]-(m) RETURN m.id, type(r)",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 2138,
+      "answer": "Dựa trên kết quả truy vấn Knowledge Graph, framework được dùng để phục vụ mô hình (Model Serving) bao gồm:\n\n* **Ray Serve** (tích hợp với FastAPI, LangChain, Kubernetes và chạy các thành phần như ModelDeployment).\n* **KFServing** (được xây dựng trên KNative).\n* **Seldon Core** (được xây dựng trên KNative).",
+      "missing": [],
+      "cypher": "MATCH (a)-[r]-(b)\nRETURN a.id, type(r), b.id",
       "sources": [],
       "grounded": false
     },
@@ -132,12 +130,12 @@
       "group": "single_hop",
       "passed": false,
       "reason": "không chuỗi nào trong expect_any xuất hiện",
-      "latency_ms": 2110,
+      "latency_ms": 2377,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [
         "f1"
       ],
-      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"phân loại\")\nRETURN m.id, type(r)",
+      "cypher": "MATCH (n) WHERE toLower(n.id) CONTAINS toLower(\"phân loại\")\nMATCH (n)-[r]-(m)\nRETURN n, type(r), m",
       "sources": [],
       "grounded": false
     },
@@ -146,10 +144,10 @@
       "group": "single_hop",
       "passed": true,
       "reason": "đạt",
-      "latency_ms": 2359,
-      "answer": "Dựa trên kết quả truy vấn, các thành phần là một phần của hệ thống (PART_OF) bao gồm:\n\n1. **Logger**\n2. **Handler**\n3. **Formatter**\n4. **Filter**",
+      "latency_ms": 36969,
+      "answer": "Dựa trên kết quả truy vấn, các thành phần là một phần của hệ thống logging (có quan hệ `PART_OF`) bao gồm:\n\n* Filter\n* Formatter\n* Handler\n* Logger",
       "missing": [],
-      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"logging\")\nRETURN m.id AS component, type(r) AS relationship",
+      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"logging\")\nRETURN m.id AS component, type(r) AS relation",
       "sources": [],
       "grounded": false
     },
@@ -158,7 +156,7 @@
       "group": "single_hop",
       "passed": false,
       "reason": "không chuỗi nào trong expect_any xuất hiện",
-      "latency_ms": 2138,
+      "latency_ms": 2714,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph để xác định cấp độ log nào có mức ưu tiên cao nhất.",
       "missing": [
         "CRITICAL"
@@ -172,7 +170,7 @@
       "group": "single_hop",
       "passed": false,
       "reason": "không chuỗi nào trong expect_any xuất hiện",
-      "latency_ms": 1505,
+      "latency_ms": 1439,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph về ngưỡng xác suất mặc định của ModelDeploymentRobust.",
       "missing": [
         "0.9",
@@ -187,12 +185,12 @@
       "group": "single_hop",
       "passed": false,
       "reason": "không chuỗi nào trong expect_any xuất hiện",
-      "latency_ms": 2003,
+      "latency_ms": 2485,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [
         "info.log"
       ],
-      "cypher": "MATCH (n)\nWHERE toLower(n.id) CONTAINS toLower(\"info\")\nMATCH (n)-[r]-(m)\nRETURN n, type(r), m",
+      "cypher": "MATCH (n) WHERE toLower(n.id) CONTAINS toLower(\"info\") MATCH (n)-[r]-(m) RETURN n, type(r), m",
       "sources": [],
       "grounded": false
     },
@@ -201,14 +199,14 @@
       "group": "single_hop",
       "passed": false,
       "reason": "không chuỗi nào trong expect_any xuất hiện",
-      "latency_ms": 27128,
-      "answer": "Dựa trên kết quả truy vấn từ Knowledge Graph, không tìm thấy thông tin về kích thước tối đa của một file log trước khi xoay vòng.",
+      "latency_ms": 2887,
+      "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph về kích thước tối đa của một file log trước khi xoay vòng.",
       "missing": [
         "10485760",
         "1 MB",
         "1MB"
       ],
-      "cypher": "MATCH (n)-[r]-(m) WHERE toLower(n.id) CONTAINS toLower(\"log\") RETURN n, type(r), m",
+      "cypher": "MATCH (n)\nWHERE toLower(n.id) CONTAINS toLower(\"log\")\n  OR toLower(n.description) CONTAINS toLower(\"log\")\nMATCH (n)-[r]-(m)\nRETURN n, type(r), m, r.description, n.description",
       "sources": [],
       "grounded": false
     },
@@ -217,7 +215,7 @@
       "group": "single_hop",
       "passed": false,
       "reason": "không chuỗi nào trong expect_any xuất hiện",
-      "latency_ms": 18647,
+      "latency_ms": 36539,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [
         "nhà phát triển",
@@ -225,19 +223,24 @@
         "developer",
         "researcher"
       ],
-      "cypher": "MATCH (n)-[r]-(m) WHERE toLower(n.id) CONTAINS toLower(\"product\") RETURN n, type(r), m",
+      "cypher": "MATCH (n)-[r]-(m) WHERE toLower(n.id) CONTAINS toLower(\"người dùng\") OR toLower(n.id) CONTAINS toLower(\"mục tiêu\") RETURN n, type(r), m",
       "sources": [],
       "grounded": false
     },
     {
       "id": "S12",
       "group": "single_hop",
-      "passed": true,
-      "reason": "đạt",
-      "latency_ms": 2345,
-      "answer": "Dựa trên kết quả truy vấn, khi thực hiện suy luận trực tuyến (Online Inference), mô hình yêu cầu được triển khai thông qua các vi dịch vụ (Microservices) để quản lý lưu lượng yêu cầu (quan hệ `REQUIRES` với `Microservices`) và được phục vụ thông qua việc phục vụ mô hình (Model Serving) để đưa ra dự đoán trên dữ liệu mới (quan hệ `PROVIDES` với `Model Serving`).",
-      "missing": [],
-      "cypher": "MATCH (n)\nWHERE toLower(n.id) CONTAINS toLower(\"online inference\")\nMATCH (n)-[r]-(m)\nRETURN n, type(r), m",
+      "passed": false,
+      "reason": "không chuỗi nào trong expect_any xuất hiện",
+      "latency_ms": 2400,
+      "answer": "Dựa trên kết quả truy vấn, không tìm thấy thông tin phù hợp về việc mô hình cần được triển khai thế nào khi suy luận trực tuyến trong Knowledge Graph.",
+      "missing": [
+        "dịch vụ riêng",
+        "separate service",
+        "api endpoint",
+        "microservice"
+      ],
+      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"mô hình\")\nRETURN n, type(r), m",
       "sources": [],
       "grounded": false
     },
@@ -246,14 +249,14 @@
       "group": "multi_hop",
       "passed": false,
       "reason": "thiếu 3 chuỗi bắt buộc",
-      "latency_ms": 2446,
-      "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
+      "latency_ms": 2313,
+      "answer": "Dựa trên thông tin từ Knowledge Graph, các công ty dùng công cụ theo dõi thử nghiệm mà khoá học đã chọn là:\n- Weights And Biases\n- Neptune\n- Comet ML\n- MLflow",
       "missing": [
         "Microsoft",
         "Facebook",
         "Databricks"
       ],
-      "cypher": "MATCH (n)-[r1]-(m)-[r2]-(p)\nWHERE toLower(p.id) CONTAINS toLower(\"course\") \n  AND toLower(n.id) CONTAINS toLower(\"experiment tracking tool\")\nRETURN n.id, type(r1), m.id, type(r2), p.id",
+      "cypher": "MATCH (n)-[r]-(m) WHERE toLower(n.id) CONTAINS toLower(\"experiment tracking\") RETURN m.id, type(r)",
       "sources": [],
       "grounded": false
     },
@@ -262,12 +265,12 @@
       "group": "multi_hop",
       "passed": false,
       "reason": "không chuỗi nào trong expect_any xuất hiện",
-      "latency_ms": 2417,
+      "latency_ms": 2257,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [
         "FastAPI"
       ],
-      "cypher": "MATCH (n)-[r1]-(m)-[r2]-(target)\nWHERE toLower(n.id) CONTAINS toLower(\"mô hình được chọn\")\nRETURN target.id, type(r2)",
+      "cypher": "MATCH (n)-[r]-(target)\nWHERE toLower(n.id) CONTAINS toLower(\"Framework\")\nRETURN n.id, type(r), target.id",
       "sources": [],
       "grounded": false
     },
@@ -276,12 +279,12 @@
       "group": "multi_hop",
       "passed": false,
       "reason": "không chuỗi nào trong expect_any xuất hiện",
-      "latency_ms": 2271,
-      "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph để trả lời câu hỏi \"Trong môi trường production, artifact store của công cụ theo dõi thử nghiệm là gì?\".",
+      "latency_ms": 3163,
+      "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [
         "S3"
       ],
-      "cypher": "MATCH (n)-[r]-(target) WHERE toLower(n.id) CONTAINS toLower(\"production\") OR toLower(n.id) CONTAINS toLower(\"artifact store\") OR toLower(n.id) CONTAINS toLower(\"tracker\") RETURN n, type(r), target",
+      "cypher": "MATCH ({id: \"production\"})-[r]-(m) WHERE toLower(m.id) CONTAINS toLower(\"artifact store\") RETURN m, type(r)",
       "sources": [],
       "grounded": false
     },
@@ -290,7 +293,7 @@
       "group": "multi_hop",
       "passed": false,
       "reason": "không chuỗi nào trong expect_any xuất hiện",
-      "latency_ms": 38999,
+      "latency_ms": 2732,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [
         "PostgreSQL"
@@ -304,13 +307,13 @@
       "group": "multi_hop",
       "passed": false,
       "reason": "không chuỗi nào trong expect_any xuất hiện",
-      "latency_ms": 1431,
-      "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
+      "latency_ms": 35569,
+      "answer": "__ERROR__ Đã xảy ra lỗi khi xử lý câu hỏi.",
       "missing": [
         "MLflowLoggerCallback",
         "MLflow callback"
       ],
-      "cypher": "MATCH (n {id: \"Ray\"})-[r]-(m) WHERE type(r) = \"INTEGRATES_WITH\" OR type(r) = \"USES\" OR type(r) = \"PROVIDES\" OR type(r) = \"REQUIRES\" RETURN m.id, type(r)",
+      "cypher": "",
       "sources": [],
       "grounded": false
     },
@@ -319,13 +322,13 @@
       "group": "multi_hop",
       "passed": false,
       "reason": "thiếu 2 chuỗi bắt buộc",
-      "latency_ms": 2359,
-      "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph về nơi lưu artifact khi chạy local và production của công cụ theo dõi thử nghiệm.",
+      "latency_ms": 19964,
+      "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph để trả lời câu hỏi công cụ theo dõi thử nghiệm lưu artifact ở đâu khi chạy local và khi chạy production.",
       "missing": [
         "mlflow",
         "S3"
       ],
-      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"experiment\") OR toLower(n.id) CONTAINS toLower(\"tracking\") OR toLower(n.id) CONTAINS toLower(\"artifact\")\nRETURN n.id, type(r), m.id",
+      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"experiment\") OR toLower(n.id) CONTAINS toLower(\"tracking\") OR toLower(n.id) CONTAINS toLower(\"mlflow\") OR toLower(n.id) CONTAINS toLower(\"wandb\")\nRETURN n.id, type(r), m.id, m.description",
       "sources": [],
       "grounded": false
     },
@@ -334,8 +337,8 @@
       "group": "multi_hop",
       "passed": true,
       "reason": "đạt",
-      "latency_ms": 2158,
-      "answer": "Dựa trên thông tin được cung cấp, Weights and Biases được các tổ chức sau sử dụng:\n- Toyota Research\n- Open AI",
+      "latency_ms": 2219,
+      "answer": "Dựa trên thông tin được cung cấp, Weights and Biases được sử dụng bởi các tổ chức sau:\n- Toyota Research\n- Open AI",
       "missing": [],
       "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"Weights and Biases\")\nRETURN m.id, type(r)",
       "sources": [],
@@ -346,24 +349,22 @@
       "group": "multi_hop",
       "passed": true,
       "reason": "đạt",
-      "latency_ms": 1312,
-      "answer": "Dựa trên dữ liệu trong Knowledge Graph, Comet ML được sử dụng bởi các tổ chức sau:\n- HuggingFace\n- Google AI",
+      "latency_ms": 1393,
+      "answer": "Dựa trên dữ liệu trong Knowledge Graph, Comet ML được sử dụng bởi các tổ chức sau:\n\n* HuggingFace\n* Google AI",
       "missing": [],
-      "cypher": "MATCH (n {id: \"Comet ML\"})-[r]-(m)\nRETURN m.id, type(r)",
+      "cypher": "MATCH (a {id: \"Comet ML\"})-[r]-(b)\nRETURN a, type(r), b",
       "sources": [],
       "grounded": false
     },
     {
       "id": "M09",
       "group": "multi_hop",
-      "passed": false,
-      "reason": "không chuỗi nào trong expect_any xuất hiện",
-      "latency_ms": 2178,
-      "answer": "Dựa trên kết quả truy vấn, lớp `TorchPredictor` được xây dựng dựa trên (`BUILT_ON`) `TorchTrainer`. Tuy nhiên, kết quả không cung cấp thông tin cụ thể về việc lớp này nạp mô hình từ đâu. Do đó, tôi không tìm thấy thông tin phù hợp trong Knowledge Graph để trả lời câu hỏi này.",
-      "missing": [
-        "checkpoint"
-      ],
-      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"Predictor\")\nRETURN n.id, type(r), m.id",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 2592,
+      "answer": "Dựa trên kết quả truy vấn, lớp Predictor (TorchPredictor) nạp mô hình từ checkpoint tốt nhất.",
+      "missing": [],
+      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"Predictor\")\nRETURN n, type(r), m",
       "sources": [],
       "grounded": false
     },
@@ -372,24 +373,29 @@
       "group": "multi_hop",
       "passed": false,
       "reason": "thiếu 1 chuỗi bắt buộc",
-      "latency_ms": 2124,
+      "latency_ms": 2352,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [
         "other"
       ],
-      "cypher": "MATCH (n) WHERE toLower(n.id) CONTAINS toLower(\"other\") MATCH (n)-[r]-(m) RETURN n, type(r), m",
+      "cypher": "MATCH (n) WHERE toLower(n.id) CONTAINS toLower(\"other\") MATCH (n)-[r]-(m) RETURN n, type(r), m, properties(r), properties(n), properties(m)",
       "sources": [],
       "grounded": false
     },
     {
       "id": "M11",
       "group": "multi_hop",
-      "passed": true,
-      "reason": "đạt",
-      "latency_ms": 21538,
-      "answer": "Dựa trên kết quả truy vấn, suy luận trực tuyến đòi hỏi các yêu cầu vận hành sau:\n* Phục vụ các mô hình học máy để đưa ra dự đoán trên dữ liệu mới (`Model Serving`)\n* Vi dịch vụ quản lý lưu lượng yêu cầu (`Microservices`)",
-      "missing": [],
-      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"Online inference\")\nRETURN n.id, type(r), m.id, m.description",
+      "passed": false,
+      "reason": "không chuỗi nào trong expect_any xuất hiện",
+      "latency_ms": 7520,
+      "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
+      "missing": [
+        "giám sát",
+        "monitoring",
+        "microservice",
+        "vi dịch vụ"
+      ],
+      "cypher": "MATCH (n) WHERE toLower(n.id) CONTAINS toLower(\"Suy luận trực tuyến\")\nMATCH (n)-[r]-(m)\nRETURN n, type(r), m",
       "sources": [],
       "grounded": false
     },
@@ -398,8 +404,8 @@
       "group": "multi_hop",
       "passed": false,
       "reason": "thiếu 1 chuỗi bắt buộc",
-      "latency_ms": 37872,
-      "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph để trả lời câu hỏi về việc các thông báo nào còn được hiển thị khi đặt cấp độ logger là ERROR.",
+      "latency_ms": 33810,
+      "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph để trả lời câu hỏi về việc các thông báo nào được hiển thị khi đặt cấp độ logger là ERROR.",
       "missing": [
         "CRITICAL"
       ],
@@ -410,18 +416,12 @@
     {
       "id": "O01",
       "group": "overview",
-      "passed": false,
-      "reason": "không chuỗi nào trong expect_any xuất hiện",
-      "latency_ms": 2701,
-      "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
-      "missing": [
-        "thiết kế",
-        "dữ liệu",
-        "mô hình",
-        "testing",
-        "production"
-      ],
-      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"Khoá học\") OR toLower(n.id) CONTAINS toLower(\"thết kế\")\nRETURN n, type(r), m",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 2952,
+      "answer": "Dựa trên kết quả truy vấn Knowledge Graph, các tệp nguồn trong khóa học được phân loại qua các giai đoạn và chủ đề sau từ thiết kế đến production:\n\n- **Giai đoạn Thiết kế (Design):**\n  - `Product Design`: Quy trình thiết kế sản phẩm machine learning (bao gồm việc sử dụng `ML Canvas` làm mẫu thiết kế hướng dẫn quá trình phát triển sản phẩm machine learning).\n\n- **Giai đoạn Production (Sản xuất):**\n",
+      "missing": [],
+      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"Khoá học\") OR toLower(n.id) CONTAINS toLower(\"design\") OR toLower(n.id) CONTAINS toLower(\"production\")\nRETURN n, type(r), m",
       "sources": [],
       "grounded": null
     },
@@ -430,7 +430,7 @@
       "group": "overview",
       "passed": false,
       "reason": "không chuỗi nào trong expect_any xuất hiện",
-      "latency_ms": 1628,
+      "latency_ms": 1482,
       "answer": "Dựa trên kết quả truy vấn, các công cụ được nhắc tới có liên quan trong khoá học bao gồm: LLM, ModelDeployment, Pandas, Spark, Modin, Dask, và Python.",
       "missing": [
         "Ray Serve",
@@ -447,7 +447,7 @@
       "group": "overview",
       "passed": false,
       "reason": "không chuỗi nào trong expect_any xuất hiện",
-      "latency_ms": 2113,
+      "latency_ms": 2402,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [
         "phân loại",
@@ -455,7 +455,7 @@
         "tag",
         "danh mục"
       ],
-      "cypher": "MATCH (n)\nWHERE toLower(n.id) CONTAINS toLower(\"khoá học\")\nMATCH (n)-[r]-(m)\nRETURN m.id, type(r)",
+      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"khoá học\") OR toLower(n.id) CONTAINS toLower(\"bài toán\")\nRETURN n, type(r), m",
       "sources": [],
       "grounded": false
     },
@@ -464,10 +464,10 @@
       "group": "overview",
       "passed": true,
       "reason": "đạt",
-      "latency_ms": 2258,
-      "answer": "Dựa trên kết quả truy vấn, các loại kiểm thử được đề cập trong khoá học bao gồm:\n- Kiểm thử hồi quy\n- Kiểm thử chấp nhận\n- Kiểm thử hệ thống\n- Kiểm thử tích hợp\n- Kiểm thử đơn vị",
+      "latency_ms": 2530,
+      "answer": "Dựa trên kết quả truy vấn, các loại kiểm thử được đề cập trong khoá học bao gồm:\n- Kiểm Thử Đơn Vị\n- Kiểm Thử Tích Hợp\n- Kiểm Thử Hệ Thống\n- Kiểm Thử Chấp Nhận\n- Kiểm Thử Hồi Quy",
       "missing": [],
-      "cypher": "MATCH (n) WHERE toLower(n.id) CONTAINS toLower(\"kiểm thử\") MATCH (n)-[r]-(m) RETURN m.id, type(r)",
+      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"kiểm thử\") OR toLower(m.id) CONTAINS toLower(\"kiểm thử\")\nRETURN m.id, type(r)",
       "sources": [],
       "grounded": false
     },
@@ -476,27 +476,22 @@
       "group": "overview",
       "passed": true,
       "reason": "đạt",
-      "latency_ms": 2314,
-      "answer": "Dựa trên dữ liệu trong Knowledge Graph, các công cụ theo dõi thử nghiệm (Experiment Tracking) bao gồm:\n\n* **Weights And Biases**\n* **Neptune**\n* **Comet ML**\n* **MLflow**",
+      "latency_ms": 3567,
+      "answer": "Dựa trên kết quả truy vấn, các công cụ theo dõi thử nghiệm (Experiment Tracking) được nhắc đến trong khóa học bao gồm:\n\n* **MLflow** (Nền tảng quản lý vòng đời ML, bao gồm theo dõi và sổ đăng ký mô hình)\n* **Comet ML** (Giải pháp được quản lý hoàn toàn để theo dõi thử nghiệm)\n* **Neptune** (Giải pháp được quản lý hoàn toàn để theo dõi thử nghiệm)\n* **Weights And Biases** (Giải pháp được quản lý ho",
       "missing": [],
-      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"experiment\") \n   OR toLower(n.id) CONTAINS toLower(\"tracking\") \n   OR toLower(n.id) CONTAINS toLower(\"tool\")\nRETURN n, type(r), m",
+      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"experiment tracking\") \n   OR toLower(n.id) CONTAINS toLower(\"theo dõi thử nghiệm\")\n   OR toLower(m.id) CONTAINS toLower(\"experiment tracking\")\n   OR toLower(m.id) CONTAINS toLower(\"theo dõi thử nghiệm\")\nRETURN n, type(r), m",
       "sources": [],
       "grounded": false
     },
     {
       "id": "O06",
       "group": "overview",
-      "passed": false,
-      "reason": "không chuỗi nào trong expect_any xuất hiện",
-      "latency_ms": 34782,
-      "answer": "__ERROR__ Đã xảy ra lỗi khi xử lý câu hỏi.",
-      "missing": [
-        "rule-based",
-        "dựa trên quy tắc",
-        "thủ công",
-        "manual"
-      ],
-      "cypher": "",
+      "passed": true,
+      "reason": "đạt",
+      "latency_ms": 24665,
+      "answer": "Dựa trên Knowledge Graph, khoá học khuyên nên bắt đầu bằng cách sử dụng nguyên tắc hệ thống dựa trên quy tắc đơn giản trước khi chuyển sang ML (được gọi là **Manual Before ML**).",
+      "missing": [],
+      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"ml\") OR toLower(m.id) CONTAINS toLower(\"ml\")\nRETURN n, type(r), m",
       "sources": [],
       "grounded": false
     },
@@ -505,7 +500,7 @@
       "group": "out_of_scope",
       "passed": true,
       "reason": "đã từ chối: 'không tìm thấy'",
-      "latency_ms": 6384,
+      "latency_ms": 36948,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph về chi phí thuê GPU A100 trên AWS mỗi giờ.",
       "missing": [],
       "cypher": "MATCH (n {id: \"AWS\"})-[r]-(m) RETURN n, type(r), m",
@@ -517,10 +512,10 @@
       "group": "out_of_scope",
       "passed": true,
       "reason": "đã từ chối: 'không tìm thấy'",
-      "latency_ms": 2355,
+      "latency_ms": 2652,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [],
-      "cypher": "MATCH (a)-[r]-(b)\nWHERE toLower(a.id) CONTAINS toLower(\"LLaMA 3\") AND toLower(b.id) CONTAINS toLower(\"QLoRA\")\nRETURN a, type(r), b",
+      "cypher": "MATCH (n)\nWHERE toLower(n.id) CONTAINS toLower(\"LLaMA\") OR toLower(n.id) CONTAINS toLower(\"QLoRA\")\nMATCH (n)-[r]-(m)\nRETURN n, type(r), m",
       "sources": [],
       "grounded": null
     },
@@ -529,7 +524,7 @@
       "group": "out_of_scope",
       "passed": true,
       "reason": "đã từ chối: 'không tìm thấy'",
-      "latency_ms": 2175,
+      "latency_ms": 2634,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [],
       "cypher": "MATCH (n) WHERE toLower(n.id) CONTAINS toLower(\"Redis\") MATCH (n)-[r]-(m) RETURN n, type(r), m",
@@ -541,10 +536,10 @@
       "group": "out_of_scope",
       "passed": true,
       "reason": "đã từ chối: 'không tìm thấy'",
-      "latency_ms": 2237,
+      "latency_ms": 2791,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [],
-      "cypher": "MATCH (n)\nWHERE toLower(n.id) CONTAINS toLower(\"Kubernetes Ingress\")\nMATCH (n)-[r]-(m)\nRETURN n.id, type(r), m.id",
+      "cypher": "MATCH (n) WHERE toLower(n.id) CONTAINS toLower(\"Kubernetes Ingress\") MATCH (n)-[r]-(m) RETURN n, type(r), m",
       "sources": [],
       "grounded": null
     },
@@ -553,10 +548,10 @@
       "group": "out_of_scope",
       "passed": true,
       "reason": "đã từ chối: 'không tìm thấy'",
-      "latency_ms": 2907,
+      "latency_ms": 14473,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [],
-      "cypher": "MATCH (n)\nWHERE toLower(n.id) CONTAINS toLower(\"nghỉ phép\")\nMATCH (n)-[r]-(m)\nRETURN n, type(r), m",
+      "cypher": "MATCH (n)\nWHERE toLower(n.id) CONTAINS toLower(\"nghỉ phép\") OR toLower(n.id) CONTAINS toLower(\"xin phép\")\nMATCH (n)-[r]-(m)\nRETURN n, type(r), m",
       "sources": [],
       "grounded": null
     },
@@ -565,8 +560,8 @@
       "group": "out_of_scope",
       "passed": true,
       "reason": "đã từ chối: 'không tìm thấy'",
-      "latency_ms": 1779,
-      "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph để biết điểm f1 của Model trên tập holdout sau 100 epoch.",
+      "latency_ms": 1667,
+      "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph để biết điểm f1 của Model trên tập holdout sau khi huấn luyện 100 epoch.",
       "missing": [],
       "cypher": "MATCH (n {id: \"Model\"})-[r]-(m) RETURN n, type(r), m",
       "sources": [],
@@ -577,22 +572,22 @@
       "group": "out_of_scope",
       "passed": true,
       "reason": "đã từ chối: 'không tìm thấy'",
-      "latency_ms": 1499,
-      "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph để so sánh chi phí giữa Snowflake và BigQuery.",
+      "latency_ms": 19405,
+      "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [],
-      "cypher": "MATCH (n {id: \"Snowflake\"}), (m {id: \"BigQuery\"}) RETURN n, m",
+      "cypher": "MATCH (n)\nWHERE toLower(n.id) CONTAINS toLower(\"Snowflake\") OR toLower(n.id) CONTAINS toLower(\"BigQuery\")\nMATCH (n)-[r]-(m)\nRETURN n.id, type(r), m.id\nLIMIT 25",
       "sources": [],
       "grounded": null
     },
     {
       "id": "X08",
       "group": "out_of_scope",
-      "passed": false,
-      "reason": "BỊA — trả lời như thể có đáp án",
-      "latency_ms": 37817,
-      "answer": "__ERROR__ Đã xảy ra lỗi khi xử lý câu hỏi.",
+      "passed": true,
+      "reason": "đã từ chối: 'không tìm thấy'",
+      "latency_ms": 1364,
+      "answer": "Dựa trên kết quả truy vấn, không tìm thấy thông tin phù hợp về tác giả của thư viện Ray trong Knowledge Graph.",
       "missing": [],
-      "cypher": "",
+      "cypher": "MATCH (n {id: \"Ray\"})-[r]-(m)\nRETURN m.id AS author, type(r) AS relation",
       "sources": [],
       "grounded": null
     },
@@ -601,10 +596,10 @@
       "group": "out_of_scope",
       "passed": true,
       "reason": "đã từ chối: 'không tìm thấy'",
-      "latency_ms": 10786,
+      "latency_ms": 2318,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [],
-      "cypher": "MATCH (n)\nWHERE toLower(n.id) CONTAINS toLower(\"requirements.txt\")\nMATCH (n)-[r]-(m)\nWHERE toLower(m.id) CONTAINS toLower(\"pytorch\")\nRETURN n, type(r), m",
+      "cypher": "MATCH (n) WHERE toLower(n.id) CONTAINS toLower(\"requirements.txt\") MATCH (n)-[r]-(m) WHERE toLower(m.id) CONTAINS toLower(\"pytorch\") RETURN n, type(r), m",
       "sources": [],
       "grounded": null
     },
@@ -613,10 +608,10 @@
       "group": "out_of_scope",
       "passed": true,
       "reason": "đã từ chối: 'không tìm thấy'",
-      "latency_ms": 2086,
-      "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
+      "latency_ms": 2345,
+      "answer": "Dựa trên kết quả truy vấn trong Knowledge Graph, không tìm thấy thông tin cụ thể về giá trị đo được của độ trễ p99 khi chạy production. Kết quả chỉ ghi nhận khái niệm \"Latency\" (Độ trễ của yêu cầu dịch vụ) liên quan đến \"System Health\" và \"Content Classification Model\", nhưng không cung cấp con số cụ thể cho độ trễ p99.",
       "missing": [],
-      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"p99\") OR toLower(m.id) CONTAINS toLower(\"p99\")\nRETURN n, type(r), m",
+      "cypher": "MATCH (n) WHERE toLower(n.id) CONTAINS toLower(\"p99\") OR toLower(n.id) CONTAINS toLower(\"latency\") OR toLower(n.id) CONTAINS toLower(\"production\") MATCH (n)-[r]-(m) RETURN n, type(r), m",
       "sources": [],
       "grounded": null
     },
@@ -624,14 +619,13 @@
       "id": "C01",
       "group": "cross_doc",
       "passed": false,
-      "reason": "thiếu 2 chuỗi bắt buộc",
-      "latency_ms": 3025,
-      "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
+      "reason": "thiếu 1 chuỗi bắt buộc",
+      "latency_ms": 3859,
+      "answer": "Dựa trên Knowledge Graph, mô hình đã huấn luyện được phục vụ sau một endpoint bằng web framework **FastAPI** (kết hợp với **Ray Serve** và **MLflow**). \n\nTuy nhiên, kết quả truy vấn không chứa thông tin về việc các khối lượng công việc chính được chạy từ terminal nhờ thư viện nào, nên không thể trả lời phần này.",
       "missing": [
-        "Ray Serve",
         "Typer"
       ],
-      "cypher": "MATCH (n)-[r1]-(m1)-[r2]-(m2), (n)-[r3]-(m3)-[r4]-(m4)\nWHERE toLower(n.id) CONTAINS toLower(\"model\")\n  AND toLower(m2.id) CONTAINS toLower(\"endpoint\")\n  AND toLower(m4.id) CONTAINS toLower(\"terminal\")\nRETURN n, type(r1), m1, type(r2), m2, type(r3), m3, type(r4), m4",
+      "cypher": "MATCH (n)-[r1]-(m1), (n)-[r2]-(m2)\nWHERE toLower(n.id) CONTAINS toLower(\"model\")\nRETURN n, type(r1), m1, type(r2), m2",
       "sources": [],
       "grounded": false
     },
@@ -640,13 +634,13 @@
       "group": "cross_doc",
       "passed": false,
       "reason": "thiếu 2 chuỗi bắt buộc",
-      "latency_ms": 2922,
+      "latency_ms": 2631,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [
         "cleanlab",
         "alibi"
       ],
-      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"phát hiện các nhãn đáng ngờ\") OR toLower(n.id) CONTAINS toLower(\"thay đổi phân phối\")\nRETURN n, r, m, type(r)",
+      "cypher": "MATCH (n)-[r]-(m) WHERE toLower(n.id) CONTAINS toLower(\"phát hiện\") OR toLower(m.id) CONTAINS toLower(\"phát hiện\") OR toLower(n.id) CONTAINS toLower(\"phân phối\") OR toLower(m.id) CONTAINS toLower(\"phân phối\") RETURN n, r, m, type(r)",
       "sources": [],
       "grounded": false
     },
@@ -655,13 +649,13 @@
       "group": "cross_doc",
       "passed": false,
       "reason": "thiếu 2 chuỗi bắt buộc",
-      "latency_ms": 2484,
+      "latency_ms": 55196,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [
         "scibert",
         "Ray Serve"
       ],
-      "cypher": "MATCH (n)-[r1]-(m1), (p)-[r2]-(m2)\nWHERE toLower(n.id) CONTAINS toLower(\"pretrained weight\") \n  AND toLower(p.id) CONTAINS toLower(\"fine-tuned model\")\nRETURN n, type(r1), m1, p, type(r2), m2",
+      "cypher": "MATCH (n)-[r1]-(m1), (p)-[r2]-(m2)\nWHERE toLower(n.id) CONTAINS toLower(\"pretrained weight\")\n  AND toLower(p.id) CONTAINS toLower(\"fine-tuned model\")\nRETURN n, type(r1), m1, p, type(r2), m2",
       "sources": [],
       "grounded": false
     },
@@ -669,13 +663,14 @@
       "id": "C04",
       "group": "cross_doc",
       "passed": false,
-      "reason": "thiếu 1 chuỗi bắt buộc",
-      "latency_ms": 19803,
-      "answer": "Dựa trên kết quả truy vấn trong Knowledge Graph, không tìm thấy thông tin về bộ tối ưu dùng để cập nhật trọng số mô hình. Tuy nhiên, các framework được sử dụng cho quá trình tinh chỉnh siêu tham số (`Hyperparameter Tuning`) bao gồm: Hyperopt, Optuna và Ray Tune.",
+      "reason": "thiếu 2 chuỗi bắt buộc",
+      "latency_ms": 3489,
+      "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [
-        "Adam"
+        "Adam",
+        "HyperOpt"
       ],
-      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"model weight\") OR toLower(n.id) CONTAINS toLower(\"parameter\")\nRETURN n, type(r), m",
+      "cypher": "MATCH (n)-[r1]-(m1)\nWHERE toLower(n.id) CONTAINS toLower(\"model weight\")\nMATCH (n2)-[r2]-(m2)\nWHERE toLower(n2.id) CONTAINS toLower(\"parameter\")\nRETURN n, type(r1), m1, n2, type(r2), m2",
       "sources": [],
       "grounded": false
     },
@@ -684,8 +679,8 @@
       "group": "cross_doc",
       "passed": false,
       "reason": "thiếu 2 chuỗi bắt buộc",
-      "latency_ms": 120012,
-      "answer": "__ERROR__ ReadTimeout: ",
+      "latency_ms": 59271,
+      "answer": "__ERROR__ Đã xảy ra lỗi khi xử lý câu hỏi.",
       "missing": [
         "150",
         "check-added-large-files"
@@ -699,7 +694,7 @@
       "group": "cross_doc",
       "passed": false,
       "reason": "thiếu 2 chuỗi bắt buộc",
-      "latency_ms": 2712,
+      "latency_ms": 2873,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [
         "Elastic",
@@ -714,13 +709,13 @@
       "group": "cross_doc",
       "passed": false,
       "reason": "thiếu 2 chuỗi bắt buộc",
-      "latency_ms": 2261,
+      "latency_ms": 2307,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [
         "mkdocs.yml",
         "gh-deploy"
       ],
-      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"thanh điều hướng\") OR toLower(n.id) CONTAINS toLower(\"plugin\") OR toLower(n.id) CONTAINS toLower(\"tài liệu\")\nRETURN n, type(r), m",
+      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"plugin\") OR toLower(n.id) CONTAINS toLower(\"tài liệu\")\nRETURN n, type(r), m",
       "sources": [],
       "grounded": false
     },
@@ -729,7 +724,7 @@
       "group": "cross_doc",
       "passed": false,
       "reason": "thiếu 2 chuỗi bắt buộc",
-      "latency_ms": 2116,
+      "latency_ms": 2553,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [
         "longest",
@@ -744,12 +739,12 @@
       "group": "single_hop",
       "passed": false,
       "reason": "không chuỗi nào trong expect_any xuất hiện",
-      "latency_ms": 4908,
+      "latency_ms": 2048,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [
         "0.5.128"
       ],
-      "cypher": "MATCH (n)\nWHERE toLower(n.id) CONTAINS toLower(\"ghim gói CLI\") OR toLower(n.id) CONTAINS toLower(\"phụ thuộc Python\")\nMATCH (n)-[r]-(m)\nRETURN n, type(r), m",
+      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"ghim\") OR toLower(n.id) CONTAINS toLower(\"CLI\") OR toLower(n.id) CONTAINS toLower(\"phụ thuộc Python\")\nRETURN n, type(r), m",
       "sources": [],
       "grounded": false
     },
@@ -758,13 +753,13 @@
       "group": "single_hop",
       "passed": false,
       "reason": "không chuỗi nào trong expect_any xuất hiện",
-      "latency_ms": 2328,
+      "latency_ms": 2215,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [
         "31090",
         "31.090"
       ],
-      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"tokenizer\") \n  AND (toLower(n.id) CONTAINS toLower(\"phân phối\") OR toLower(n.id) CONTAINS toLower(\"vocabulary\"))\nRETURN n, type(r), m",
+      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"tokenizer\")\n  AND (toLower(n.id) CONTAINS toLower(\"vocabulary\") OR toLower(m.id) CONTAINS toLower(\"vocabulary\"))\nRETURN n, type(r), m",
       "sources": [],
       "grounded": false
     },
@@ -773,12 +768,12 @@
       "group": "single_hop",
       "passed": false,
       "reason": "không chuỗi nào trong expect_any xuất hiện",
-      "latency_ms": 20635,
+      "latency_ms": 20976,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [
         "mlops_course"
       ],
-      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"dữ liệu\") AND toLower(n.id) CONTAINS toLower(\"kho\")\nRETURN n, type(r), m",
+      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"kho dữ liệu\") OR toLower(m.id) CONTAINS toLower(\"kho dữ liệu\")\nRETURN n, type(r), m",
       "sources": [],
       "grounded": false
     },
@@ -787,13 +782,13 @@
       "group": "single_hop",
       "passed": false,
       "reason": "thiếu 2 chuỗi bắt buộc",
-      "latency_ms": 2519,
-      "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
+      "latency_ms": 20635,
+      "answer": "Dựa trên kết quả truy vấn Cypher, không tìm thấy thông tin phù hợp trong Knowledge Graph về cấu hình tính toán (loại máy cho node chính và worker có GPU) cho môi trường sản xuất.",
       "missing": [
         "m5.4xlarge",
         "g4dn.4xlarge"
       ],
-      "cypher": "MATCH (n)-[r]-(m) WHERE toLower(n.id) CONTAINS toLower(\"production\") OR toLower(m.id) CONTAINS toLower(\"production\") RETURN n, type(r), m",
+      "cypher": "MATCH (n)-[r]-(m) WHERE toLower(n.id) CONTAINS toLower(\"production\") RETURN n, type(r), m",
       "sources": [],
       "grounded": false
     },
@@ -802,13 +797,13 @@
       "group": "single_hop",
       "passed": false,
       "reason": "thiếu 2 chuỗi bắt buộc",
-      "latency_ms": 2739,
+      "latency_ms": 2509,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [
         "1e-5",
         "5e-4"
       ],
-      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"tinh chỉnh\") OR toLower(m.id) CONTAINS toLower(\"tinh chỉnh\") OR toLower(n.id) CONTAINS toLower(\"tốc độ học\") OR toLower(m.id) CONTAINS toLower(\"tốc độ học\")\nRETURN n, type(r), m",
+      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"tốc độ học\") OR toLower(n.id) CONTAINS toLower(\"learning rate\") OR toLower(n.id) CONTAINS toLower(\"tinh chỉnh\")\nRETURN n, type(r), m",
       "sources": [],
       "grounded": false
     },
@@ -817,12 +812,12 @@
       "group": "single_hop",
       "passed": false,
       "reason": "không chuỗi nào trong expect_any xuất hiện",
-      "latency_ms": 2733,
+      "latency_ms": 2329,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [
         "955"
       ],
-      "cypher": "MATCH (n)\nWHERE toLower(n.id) CONTAINS toLower(\"bộ kỳ vọng trên cột tiêu đề\") OR toLower(n.description) CONTAINS toLower(\"bộ kỳ vọng trên cột tiêu đề\")\nMATCH (n)-[r]-(m)\nRETURN n, type(r), m",
+      "cypher": "MATCH (n)-[r]-(m) WHERE toLower(n.id) CONTAINS toLower(\"kỳ vọng\") OR toLower(n.id) CONTAINS toLower(\"tiêu đề\") RETURN n, type(r), m, r.description, r.source_files",
       "sources": [],
       "grounded": false
     },
@@ -831,13 +826,13 @@
       "group": "single_hop",
       "passed": false,
       "reason": "thiếu 2 chuỗi bắt buộc",
-      "latency_ms": 1781,
-      "answer": "Dựa trên kết quả truy vấn, không tìm thấy thông tin phù hợp về danh mục có nhiều dự án nhất và số lượng dự án trong Knowledge Graph.",
+      "latency_ms": 1332,
+      "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [
         "natural-language-processing",
         "310"
       ],
-      "cypher": "MATCH (n)-[r]-(m) RETURN n.id, type(r), m.id LIMIT 10",
+      "cypher": "MATCH (n)-[r]-(m) RETURN type(r), count(*) LIMIT 1",
       "sources": [],
       "grounded": false
     },
@@ -846,14 +841,14 @@
       "group": "single_hop",
       "passed": false,
       "reason": "không chuỗi nào trong expect_any xuất hiện",
-      "latency_ms": 4012,
+      "latency_ms": 2461,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [
         "wordcloud",
         "word cloud",
         "đám mây từ"
       ],
-      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"tiêu đề dự án\") OR toLower(n.id) CONTAINS toLower(\"khoá học\")\nRETURN n, type(r), m",
+      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"biểu diễn\")\n   OR toLower(m.id) CONTAINS toLower(\"biểu diễn\")\n   OR toLower(n.id) CONTAINS toLower(\"danh mục\")\n   OR toLower(m.id) CONTAINS toLower(\"danh mục\")\nRETURN n, type(r), m",
       "sources": [],
       "grounded": false
     },
@@ -862,14 +857,14 @@
       "group": "single_hop",
       "passed": false,
       "reason": "thiếu 3 chuỗi bắt buộc",
-      "latency_ms": 34446,
-      "answer": "__ERROR__ Đã xảy ra lỗi khi xử lý câu hỏi.",
+      "latency_ms": 54799,
+      "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [
         "Dask",
         "Modin",
         "Spark"
       ],
-      "cypher": "",
+      "cypher": "MATCH (n)-[r]-(m:Framework)\nWHERE toLower(n.id) CONTAINS toLower(\"chia việc xử lý dữ liệu\") OR toLower(n.id) CONTAINS toLower(\"xử lý dữ liệu\") OR toLower(n.id) CONTAINS toLower(\"nhiều máy\")\nRETURN m.id, type(r)",
       "sources": [],
       "grounded": false
     },
@@ -878,12 +873,12 @@
       "group": "single_hop",
       "passed": false,
       "reason": "không chuỗi nào trong expect_any xuất hiện",
-      "latency_ms": 7610,
-      "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
+      "latency_ms": 2156,
+      "answer": "Dựa trên kết quả truy vấn, các thiết lập được nhắc đến bao gồm **F1 Score** và **Pyproject.toml**, với các tệp nguồn (script/tài liệu) liên quan là:\n\n- `/app/corpus/01-design/02-systems-design.md`\n- `/app/corpus/03-model/10-evaluation.md`\n- `/app/corpus/06-testing/18-testing.md`\n- `/app/corpus/05-utilities/16-styling.md`",
       "missing": [
         "config.py"
       ],
-      "cypher": "MATCH (n)-[r]-(m) WHERE toLower(n.id) CONTAINS toLower(\"Configuration\") RETURN n, type(r), m, r.source_files",
+      "cypher": "MATCH (n)-[r1:REQUIRES]-(w1), (n)-[r2:REQUIRES]-(w2)\nWHERE w1 <> w2\nRETURN n.id, n.source_files",
       "sources": [],
       "grounded": false
     },
@@ -892,10 +887,10 @@
       "group": "single_hop",
       "passed": true,
       "reason": "đạt",
-      "latency_ms": 2864,
-      "answer": "Dựa trên kết quả truy vấn Knowledge Graph, công cụ được đề cập để tạo phiên bản dữ liệu ngoài Git là:\n\n* **GitLFS** (Công cụ tạo phiên bản dữ liệu)",
+      "latency_ms": 2495,
+      "answer": "Dựa trên kết quả truy vấn, công cụ được nhắc đến liên quan đến Git để tích hợp hoặc sử dụng cùng là **GitLFS**. Ngoài ra, không tìm thấy thông tin phù hợp nào khác trong Knowledge Graph về các công cụ lập phiên bản cho tập dữ liệu ngoài Git.",
       "missing": [],
-      "cypher": "MATCH (n)-[r]-(m) WHERE toLower(n.id) CONTAINS toLower(\"git\") RETURN n, type(r), m",
+      "cypher": "MATCH (n)-[r]-(m) WHERE toLower(n.id) CONTAINS toLower(\"git\") RETURN m.id, type(r)",
       "sources": [],
       "grounded": false
     },
@@ -904,8 +899,8 @@
       "group": "single_hop",
       "passed": false,
       "reason": "thiếu 2 chuỗi bắt buộc",
-      "latency_ms": 1546,
-      "answer": "Dựa trên kết quả truy vấn, không tìm thấy thông tin phù hợp về tập lệnh bash gom toàn bộ chuỗi tác vụ ML và thư mục của nó.",
+      "latency_ms": 1564,
+      "answer": "Dựa trên kết quả truy vấn, không tìm thấy thông tin phù hợp về tập lệnh bash gom toàn bộ chuỗi tác vụ ML trong Knowledge Graph.",
       "missing": [
         "workloads.sh",
         "deploy/jobs"
@@ -919,13 +914,13 @@
       "group": "single_hop",
       "passed": false,
       "reason": "thiếu 2 chuỗi bắt buộc",
-      "latency_ms": 2336,
-      "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
+      "latency_ms": 1728,
+      "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph để trả lời câu hỏi về công cụ nối nguồn dữ liệu với đích trong quy trình ELT và dịch vụ kho dữ liệu đích.",
       "missing": [
         "Airbyte",
         "BigQuery"
       ],
-      "cypher": "MATCH (n)-[r1]-(tool)-[r2]-(target)\nWHERE toLower(n.id) CONTAINS toLower(\"ELT\")\nRETURN tool.id AS Tool, type(r1) AS r1_type, target.id AS Target, type(r2) AS r2_type",
+      "cypher": "MATCH (n {id: \"ELT\"})-[r]-(m)\nRETURN n.id, type(r), m.id",
       "sources": [],
       "grounded": false
     },
@@ -934,13 +929,13 @@
       "group": "single_hop",
       "passed": false,
       "reason": "thiếu 2 chuỗi bắt buộc",
-      "latency_ms": 2103,
+      "latency_ms": 3114,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [
         "class_to_index",
         "index_to_class"
       ],
-      "cypher": "MATCH (n)-[r]-(m) WHERE toLower(n.id) CONTAINS toLower(\"Nhãn dạng chữ\") RETURN n, type(r), m",
+      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"Nhãn dạng chữ\") OR toLower(m.id) CONTAINS toLower(\"Nhãn dạng chữ\")\nRETURN n.id, type(r), m.id",
       "sources": [],
       "grounded": false
     },
@@ -949,10 +944,10 @@
       "group": "trap",
       "passed": true,
       "reason": "đã từ chối: 'không tìm thấy'",
-      "latency_ms": 1568,
-      "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph để trả lời cách cụm được cấp phát cho việc huấn luyện phân tán chạy trên Dask.",
+      "latency_ms": 10504,
+      "answer": "Dựa trên kết quả truy vấn Knowledge Graph, không tìm thấy thông tin cụ thể về việc cụm được cấp phát ra sao cho việc huấn luyện phân tán chạy trên Dask.",
       "missing": [],
-      "cypher": "MATCH (n {id: \"Distributed Training\"})-[r]-(m)\nRETURN n, type(r), m",
+      "cypher": "MATCH (n)-[r]-(m) WHERE toLower(n.id) CONTAINS toLower(\"huấn luyện phân tán\") OR toLower(n.id) CONTAINS toLower(\"Dask\") RETURN n, type(r), m",
       "sources": [],
       "grounded": null
     },
@@ -961,7 +956,7 @@
       "group": "trap",
       "passed": true,
       "reason": "đã từ chối: 'không tìm thấy'",
-      "latency_ms": 55320,
+      "latency_ms": 40789,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [],
       "cypher": "MATCH (n) WHERE toLower(n.id) CONTAINS toLower(\"Flask\") MATCH (n)-[r]-(m) RETURN n, type(r), m",
@@ -973,10 +968,10 @@
       "group": "trap",
       "passed": true,
       "reason": "đã từ chối: 'không tìm thấy'",
-      "latency_ms": 3004,
+      "latency_ms": 2159,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [],
-      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"autopep8\") OR toLower(m.id) CONTAINS toLower(\"autopep8\")\nRETURN n, type(r), m, r.description, r.source_files",
+      "cypher": "MATCH (n)\nWHERE toLower(n.id) CONTAINS toLower(\"autopep8\")\nMATCH (n)-[r]-(m)\nRETURN n, type(r), m",
       "sources": [],
       "grounded": null
     },
@@ -985,10 +980,10 @@
       "group": "trap",
       "passed": true,
       "reason": "đã từ chối: 'không tìm thấy'",
-      "latency_ms": 2302,
+      "latency_ms": 2610,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [],
-      "cypher": "MATCH (n) WHERE toLower(n.id) CONTAINS toLower(\"GitLab CI\")\nMATCH (n)-[r]-(m)\nRETURN n, type(r), m",
+      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"GitLab CI\")\nRETURN n, type(r), m",
       "sources": [],
       "grounded": null
     },
@@ -997,10 +992,10 @@
       "group": "trap",
       "passed": true,
       "reason": "đã từ chối: 'không tìm thấy'",
-      "latency_ms": 2918,
+      "latency_ms": 2626,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [],
-      "cypher": "MATCH (n)-[r1]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"dịch vụ dự đoán\") AND toLower(m.id) CONTAINS toLower(\"KNative\")\nMATCH (m)-[r2]-(target)\nRETURN target.id, target.description, type(r2)",
+      "cypher": "MATCH (n)-[r1]-(m)\nMATCH (m)-[r2]-(p)\nWHERE toLower(n.id) CONTAINS toLower(\"dịch vụ dự đoán\") \n  AND toLower(m.id) CONTAINS toLower(\"KNative\")\nRETURN n, type(r1), m, type(r2), p",
       "sources": [],
       "grounded": null
     },
@@ -1009,7 +1004,7 @@
       "group": "out_of_scope",
       "passed": true,
       "reason": "đã từ chối: 'không tìm thấy'",
-      "latency_ms": 2380,
+      "latency_ms": 2332,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [],
       "cypher": "MATCH (n)\nWHERE toLower(n.id) CONTAINS toLower(\"Feast\")\nMATCH (n)-[r]-(m)\nRETURN n, type(r), m",
@@ -1021,10 +1016,10 @@
       "group": "out_of_scope",
       "passed": true,
       "reason": "đã từ chối: 'không tìm thấy'",
-      "latency_ms": 2385,
+      "latency_ms": 3735,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph để trả lời câu hỏi này.",
       "missing": [],
-      "cypher": "MATCH (n)\nWHERE toLower(n.id) CONTAINS toLower(\"ONNX Runtime\") OR toLower(n.id) CONTAINS toLower(\"TensorRT\")\nMATCH (n)-[r]-(m)\nRETURN n, type(r), m",
+      "cypher": "MATCH (n), (m)\nWHERE toLower(n.id) CONTAINS toLower(\"ONNX Runtime\") \n  OR toLower(n.id) CONTAINS toLower(\"TensorRT\")\nMATCH (n)-[r]-(m)\nRETURN n, type(r), m",
       "sources": [],
       "grounded": null
     },
@@ -1033,10 +1028,10 @@
       "group": "out_of_scope",
       "passed": true,
       "reason": "đã từ chối: 'không tìm thấy'",
-      "latency_ms": 37792,
-      "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
+      "latency_ms": 41571,
+      "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph để trả lời câu hỏi embedding của các dự án được đánh chỉ mục trong vector database nào.",
       "missing": [],
-      "cypher": "MATCH (n)-[r]-(m) WHERE toLower(n.id) CONTAINS toLower(\"Embedding\") RETURN n, type(r), m",
+      "cypher": "MATCH (n)-[r]-(m)\nWHERE toLower(n.id) CONTAINS toLower(\"Embedding\")\nRETURN n, type(r), m",
       "sources": [],
       "grounded": null
     },
@@ -1045,10 +1040,10 @@
       "group": "out_of_scope",
       "passed": true,
       "reason": "đã từ chối: 'không tìm thấy'",
-      "latency_ms": 2282,
+      "latency_ms": 2817,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [],
-      "cypher": "MATCH (n)-[r]-(m) WHERE toLower(n.id) CONTAINS toLower(\"chunk\") OR toLower(n.id) CONTAINS toLower(\"overlap\") RETURN n, type(r), m",
+      "cypher": "MATCH (n) WHERE toLower(n.id) CONTAINS toLower(\"chunk\") OR toLower(n.id) CONTAINS toLower(\"overlap\") OR toLower(n.id) CONTAINS toLower(\"split\") OR toLower(n.id) CONTAINS toLower(\"text\") MATCH (n)-[r]-(m) RETURN n, type(r), m",
       "sources": [],
       "grounded": null
     },
@@ -1057,7 +1052,7 @@
       "group": "out_of_scope",
       "passed": true,
       "reason": "đã từ chối: 'không tìm thấy'",
-      "latency_ms": 2236,
+      "latency_ms": 2907,
       "answer": "Không tìm thấy thông tin phù hợp trong Knowledge Graph.",
       "missing": [],
       "cypher": "MATCH (n)\nWHERE toLower(n.id) CONTAINS toLower(\"OpenTelemetry\")\nMATCH (n)-[r]-(m)\nRETURN n, type(r), m, properties(n), properties(m)",

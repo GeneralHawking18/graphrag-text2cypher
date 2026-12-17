@@ -7,7 +7,7 @@ toàn bộ corpus". Hai vế sau có lệnh cụ thể; vế đầu thì không,
 Nó không chạy. `up` chỉ build khi image chưa tồn tại. Image đã có thì nó dùng lại, bao
 nhiêu tuổi cũng dùng. Đo thật trên máy này lúc chuẩn bị mốc: `ingest-service` build
 05/08, `chat-service` build 03/08 — tức cũ 13 và 15 ngày, và cả hai đều **trước** commit
-`c6ffdb4` vốn đã siết từ vựng quan hệ, thêm sàn kích thước chunk và vá schema 21.300
+`b552324` vốn đã siết từ vựng quan hệ, thêm sàn kích thước chunk và vá schema 21.300
 token. Mốc suýt được đo trên đúng những khuyết tật mà commit đó đã sửa xong từ lâu, rồi
 mọi cải tiến sau đó sẽ được ghi công oan.
 

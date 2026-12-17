@@ -1,8 +1,8 @@
 {
-  "run_id": "20260823-162747-long_context-ff351cb",
+  "run_id": "20260823-162747-long_context-422f400",
   "system": "long_context",
   "questions_version": 2,
-  "git": "ff351cb",
+  "git": "422f400",
   "summary": {
     "answer_recall": 100.0,
     "single_hop": {
@@ -932,5 +932,5 @@
     }
   ],
   "exp": "EXP-005-long-context",
-  "baseline": "20260823-123509-graphrag-68371df-EXP-004-moc-de-v2.json"
+  "baseline": "20260823-123509-graphrag-badbab7-EXP-004-moc-de-v2.json"
 }

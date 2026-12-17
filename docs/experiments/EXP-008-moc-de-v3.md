@@ -32,12 +32,12 @@ v3 sau, (3) đo biên nhiễu **của chính vector** thay vì mượn biên `gr
 - **Model:** trả lời `google_genai:gemini-3.5-flash-lite`; embedding `gemini-embedding-001`
   (3072 chiều); **k=10**; mẩu ~350 từ. Không Docker, không service — adapter tự chứa.
 - **Hai commit, khai cả hai:**
-  - sàn `no_retrieval` đo tại **`b6e0c04`** (file `20260826-164310-...`);
-  - ba lượt `vector` đo tại **`df16a72`**.
-  `df16a72` chỉ thêm `CacheEmbedder` + một nhánh **chỉ dành cho `vector`** trong `main()`
+  - sàn `no_retrieval` đo tại **`4ea82ff`** (file `20260826-164310-...`);
+  - ba lượt `vector` đo tại **`9cfd507`**.
+  `9cfd507` chỉ thêm `CacheEmbedder` + một nhánh **chỉ dành cho `vector`** trong `main()`
   của `run_bench.py`; đường `no_retrieval` và toàn bộ khâu chấm không bị chạm (88 test
-  bench passed, gồm mọi test chấm điểm cũ). Nên sàn đo ở `b6e0c04` vẫn so được với vector
-  đo ở `df16a72`. Cột `Commit` của README lấy SHA của file "sau" = `df16a72`.
+  bench passed, gồm mọi test chấm điểm cũ). Nên sàn đo ở `4ea82ff` vẫn so được với vector
+  đo ở `9cfd507`. Cột `Commit` của README lấy SHA của file "sau" = `9cfd507`.
 - **Ba lượt vector dùng CHUNG chỉ mục embedding qua cache đĩa**
   (`bench/.embed_cache.json`). Embedding là **tất định** (xem docstring
   `bench_k_sweep.py`), và `top_k` chỉ là `argsort` cosine trên tập vector cố định — nên
@@ -49,14 +49,14 @@ Lệnh tái lập:
 ```bash
 set -a && source .env && set +a
 export CORPUS_PATH=$PWD/bench/corpus_v3
-# sàn (đã chạy 26/8 tại b6e0c04) — không gọi embedding
+# sàn (đã chạy 26/8 tại 4ea82ff) — không gọi embedding
 uv run --project services/chat-service python bench/run_bench.py \
   --system no_retrieval --exp EXP-008-moc-de-v3
-# ba lượt vector (27/8 tại df16a72)
+# ba lượt vector (27/8 tại 9cfd507)
 for i in 1 2 3; do
   uv run --project services/chat-service python bench/run_bench.py --system vector \
     --exp EXP-008-moc-de-v3 \
-    --baseline bench/results/20260826-164310-no_retrieval-b6e0c04-EXP-008-moc-de-v3.json
+    --baseline bench/results/20260826-164310-no_retrieval-4ea82ff-EXP-008-moc-de-v3.json
 done
 ```
 
@@ -80,8 +80,8 @@ Cột `vector` là **lượt 1** (mốc chính thức của chuỗi v3); ba lư�
 | Độ trễ max | 36122ms | 900001ms | — | — | S01 hết hạn 900s, xem dưới |
 
 Files:
-- sàn: `bench/results/20260826-164310-no_retrieval-b6e0c04-EXP-008-moc-de-v3.json`
-- **mốc v3:** `bench/results/20260827-144604-vector-df16a72-EXP-008-moc-de-v3.json`
+- sàn: `bench/results/20260826-164310-no_retrieval-4ea82ff-EXP-008-moc-de-v3.json`
+- **mốc v3:** `bench/results/20260827-144604-vector-9cfd507-EXP-008-moc-de-v3.json`
 
 ### Gate `--gate <sàn> <vector lượt 1>`
 
@@ -112,9 +112,9 @@ kéo vào chi tiết; `C07` thiếu đúng một chuỗi (`gh-deploy`) và trư�
 
 Files (đúng thứ tự chạy):
 
-1. `20260827-144604-vector-df16a72-EXP-008-moc-de-v3.json`
-2. `20260827-145155-vector-df16a72-EXP-008-moc-de-v3.json`
-3. `20260827-145709-vector-df16a72-EXP-008-moc-de-v3.json`
+1. `20260827-144604-vector-9cfd507-EXP-008-moc-de-v3.json`
+2. `20260827-145155-vector-9cfd507-EXP-008-moc-de-v3.json`
+3. `20260827-145709-vector-9cfd507-EXP-008-moc-de-v3.json`
 
 `S01` ở lượt 1 là **lỗi vận chuyển** (`__ERROR__ TimeoutError`, đụng trần `wait_for` 900s
 — cũng là nguồn của `max 900001ms`), runner tính là trượt đúng chủ ý. Dưới ngưỡng dừng
@@ -199,7 +199,7 @@ khi EXP-007 kéo nó lên 100% trên v2.
 ## Biên nhiễu v3 — ba lượt vector liền nhau, không sửa gì ở giữa
 
 Lệnh: `--noise-band <lượt 1> <lượt 2> <lượt 3>` → ghi đè `bench/noise.json`
-(`measured_at: 2026-08-27`, `git: df16a72`, **`questions_version: 3`**).
+(`measured_at: 2026-08-27`, `git: 9cfd507`, **`questions_version: 3`**).
 
 | Chỉ số | Biên `±` (v3) | Biên cũ (v2, graphrag) |
 |---|---|---|
@@ -328,7 +328,7 @@ Lần đo đầu tiên (26/8) **thất bại hoàn toàn** và đáng ghi lại,
   lúc 14:11 (+07) ngày 23/8 = **00:11 PDT** — 11 phút sau nửa đêm Pacific (mốc UTC bị loại:
   sẽ hồi sớm hơn 7 tiếng). Trước khi chạy, kiểm `TZ=America/Los_Angeles date`.
 - **Cách vá đã dùng:** cache embedding tầng runner (`CacheEmbedder` trong `run_bench.py`,
-  commit `df16a72`), cùng file/dạng khoá với `bench_k_sweep.py`, ghi đĩa sau **mỗi lô** nên
+  commit `9cfd507`), cùng file/dạng khoá với `bench_k_sweep.py`, ghi đĩa sau **mỗi lô** nên
   một lượt hỏng mất tối đa một lô. `adapters.py` không bị sửa. Kết quả thực đo 27/8: lượt 1
   tốn ~536 mẩu mới (145 mẩu lõi đã có sẵn trong cache từ EXP-007 vì corpus lõi v3 y nguyên
   v2, cộng khử trùng lặp), **lượt 2 và 3 tốn 0** — cả hai chạy xong trong ~5 phút thay vì
@@ -338,7 +338,7 @@ Lần đo đầu tiên (26/8) **thất bại hoàn toàn** và đáng ghi lại,
 
 1. **Đề v3 là thước dùng được.** Sàn 29,5% ↔ mốc 88,6% ↔ trần (chưa đo trên v3). Biên
    recall ±2,3 đủ hẹp để bắt cải tiến nhỏ.
-2. **Mốc mới của chuỗi v3 = `20260827-144604-vector-df16a72`.** Mọi thí nghiệm v3 sau lấy
+2. **Mốc mới của chuỗi v3 = `20260827-144604-vector-9cfd507`.** Mọi thí nghiệm v3 sau lấy
    file này làm "trước".
 3. **Chỗ cần cải tiến đã chỉ đích danh và tái lập được:** 8 câu `since:3` trượt cố định
    (`L02 L05 L06 C09–C13`), dồn vào `cross_doc` (57,1%) và câu từ-vựng-lệch. Vì `top_k` tất

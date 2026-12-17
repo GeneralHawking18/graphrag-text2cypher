@@ -1,8 +1,8 @@
 {
-  "run_id": "20260818-164809-graphrag-b4723dd",
+  "run_id": "20260818-164809-graphrag-a50cd7e",
   "system": "graphrag",
   "questions_version": 1,
-  "git": "b4723dd",
+  "git": "a50cd7e",
   "summary": {
     "answer_recall": 29.2,
     "single_hop": {

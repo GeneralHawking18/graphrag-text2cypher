@@ -1,8 +1,8 @@
 {
-  "run_id": "20260823-122310-no_retrieval-68371df",
+  "run_id": "20260823-122310-no_retrieval-badbab7",
   "system": "no_retrieval",
   "questions_version": 2,
-  "git": "68371df",
+  "git": "badbab7",
   "summary": {
     "answer_recall": 23.7,
     "single_hop": {

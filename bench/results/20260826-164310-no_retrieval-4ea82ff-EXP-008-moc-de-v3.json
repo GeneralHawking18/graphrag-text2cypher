@@ -1,8 +1,8 @@
 {
-  "run_id": "20260826-164310-no_retrieval-b6e0c04",
+  "run_id": "20260826-164310-no_retrieval-4ea82ff",
   "system": "no_retrieval",
   "questions_version": 3,
-  "git": "b6e0c04",
+  "git": "4ea82ff",
   "summary": {
     "answer_recall": 29.5,
     "single_hop": {

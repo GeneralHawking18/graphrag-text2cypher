@@ -46,7 +46,7 @@ rằng phần trượt (trừ P02) đúng là bị chặn ở tầng truy xuất
 | CÓ NGUỒN (grounded) | 88,0% | **100,0%** | +12,0 | 0,0 | ✅ |
 
 Tỉ lệ bịa giữ 0,0%. Độ trễ p50 1,8s (ngang k=5). Mới đạt (6): C02, C03, C04, F06,
-P01, P02. File kết quả: `bench/results/20260825-224131-vector-8b0285a-EXP-007-k-sweep.json`.
+P01, P02. File kết quả: `bench/results/20260825-224131-vector-3455b04-EXP-007-k-sweep.json`.
 
 **Phán quyết: PASS, exit 0 — giữ k=10.** Giả thuyết ĐÚNG ở mọi vế đo được (phủ 6/6 ≥
 4/6 tại k=10; cross_doc 100% ≥ 87,5%; không hồi quy), trừ vế chẩn đoán nguyên nhân
@@ -71,7 +71,7 @@ sai cho P02 như trên.
 
 - Như EXP-006, chỉ khác k=10: model trả lời `gemini-3.5-flash-lite`, embedding
   `gemini-embedding-001`, 145 mẩu ~350 từ, đề v2 đóng băng 2026-08-23.
-- Code đo tại `8b0285a`; một lượt mức B; biên đọc từ `bench/noise.json` (graphrag,
+- Code đo tại `3455b04`; một lượt mức B; biên đọc từ `bench/noise.json` (graphrag,
   v2). Mức A tất định nên không cần biên; cache embedding tại
   `bench/.embed_cache.json` (gitignore).
 

@@ -283,10 +283,10 @@ def test_build_result_doc_khong_co_exp_thi_khong_them_khoa():
 
 
 def test_build_result_doc_ghi_exp_va_baseline():
-    d = _doc(exp="EXP-004-chunk-window", baseline="20260815-143022-graphrag-f808ce9.json")
+    d = _doc(exp="EXP-004-chunk-window", baseline="20260815-143022-graphrag-c7c3eb6.json")
 
     assert d["exp"] == "EXP-004-chunk-window"
-    assert d["baseline"] == "20260815-143022-graphrag-f808ce9.json"
+    assert d["baseline"] == "20260815-143022-graphrag-c7c3eb6.json"
 
 
 def test_main_ghi_file_gan_id_thi_nghiem(tmp_path, monkeypatch):

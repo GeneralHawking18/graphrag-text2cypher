@@ -39,7 +39,7 @@ services:
     ports:
       # host 27017 is already used by an unrelated pre-existing "mongodb"
       # container on this machine, so the default here stays 27018 (set by
-      # commit cfd9dc9 for that exact reason, and matched by MONGODB_URI in
+      # commit 8c53621 for that exact reason, and matched by MONGODB_URI in
       # the root .env and each service's own .env for local `uv run` use).
       # Still overridable via MONGODB_PORT, same pattern as neo4j above, for
       # machines where 27018 also collides.

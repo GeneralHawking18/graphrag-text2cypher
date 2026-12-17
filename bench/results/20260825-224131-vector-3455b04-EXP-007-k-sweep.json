@@ -1,8 +1,8 @@
 {
-  "run_id": "20260825-224131-vector-8b0285a",
+  "run_id": "20260825-224131-vector-3455b04",
   "system": "vector",
   "questions_version": 2,
-  "git": "8b0285a",
+  "git": "3455b04",
   "summary": {
     "answer_recall": 100.0,
     "single_hop": {
@@ -1348,5 +1348,5 @@
     }
   ],
   "exp": "EXP-007-k-sweep",
-  "baseline": "20260824-214529-vector-0a32cdc-EXP-006-vector-baseline.json"
+  "baseline": "20260824-214529-vector-5488e95-EXP-006-vector-baseline.json"
 }

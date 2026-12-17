@@ -95,13 +95,13 @@ lời cảnh báo chung:**
 **I3 = 0/492 vững, và flash-lite còn làm nó vững hơn.** Để một cạnh rơi thì đầu mút của
 nó phải không được khai báo ở **bất kỳ chunk nào trong 115 chunk**. Tập đối chiếu là
 toàn lượt nạp nên không phụ thuộc model; chỉ mức tuân thủ prompt là phụ thuộc. Model
-*yếu hơn* — `c6ffdb4` đo recall cặp 0,77–0,92 so với 1,00 của `gemini-3.6-flash` — vẫn
+*yếu hơn* — `b552324` đo recall cặp 0,77–0,92 so với 1,00 của `gemini-3.6-flash` — vẫn
 cho ra 0. Model mạnh hơn khó lòng tệ hơn ở chỉ số này. **Đừng đốt hạn mức một ngày của
 3.6-flash để chạy lại; nó không mang thêm thông tin nào.**
 
 **17 nhóm ở I1 thì KHÔNG vững, và nhiều khả năng là chặn trên.** Trôi danh tính đúng là
 chỗ model yếu hơn phải tệ hơn, nên HEAD chạy bằng `gemini-3.6-flash` có lẽ cho **≤ 17**
-nhóm. Kéo theo: câu "phần siết prompt ở `c6ffdb4` đã lấy được quá nửa" là so một con số
+nhóm. Kéo theo: câu "phần siết prompt ở `b552324` đã lấy được quá nửa" là so một con số
 đo bằng flash-lite với một graph ba phiên bản trước, không rõ sinh ra bằng model nào —
 đúng chiều nhưng chưa phải phép so ngang. Con số cần cho spec §1 vẫn là một lượt
 `gemini-3.6-flash` đủ 115 chunk.

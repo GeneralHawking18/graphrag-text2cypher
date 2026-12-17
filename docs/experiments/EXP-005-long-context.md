@@ -39,8 +39,8 @@ lượt chạy đầu không có retry hỏng 23/72 câu vì 429 và bị runner
 không phải model bịa — kiểm bằng `jq` trên file kết quả). 4 trap còn lại: 3 từ chối,
 1 cải chính tiền đề. Về thực chất long_context đạt **71/71 câu chấm được**.
 
-File kết quả: `bench/results/20260823-162747-long_context-ff351cb-EXP-005-long-context.json`
-(baseline: `20260823-123509-graphrag-68371df-EXP-004-moc-de-v2.json`).
+File kết quả: `bench/results/20260823-162747-long_context-422f400-EXP-005-long-context.json`
+(baseline: `20260823-123509-graphrag-badbab7-EXP-004-moc-de-v2.json`).
 
 ## Gate (hình thức, giữa hai HỆ khác nhau)
 
@@ -72,7 +72,7 @@ phép đọc chính của thí nghiệm này là bảng so ba hệ ở trên.
 
 - Model `gemini-3.5-flash-lite`, temperature 0 (bị model bỏ qua — cảnh báo langchain),
   corpus 23 file ~336k ký tự tại `CORPUS_PATH`, đề v2 72 câu đóng băng 2026-08-23.
-- Code đo tại `ff351cb` (nhánh `exp/005-long-context`); không đụng service nào, không
+- Code đo tại `422f400` (nhánh `exp/005-long-context`); không đụng service nào, không
   cần Docker (adapter gọi thẳng API).
 - Một lượt đo duy nhất — biên nhiễu của riêng long_context chưa đo; đọc chênh lệch
   bằng biên đã đo của graphrag (`bench/noise.json`, v2). Với chênh +84,2 trên biên

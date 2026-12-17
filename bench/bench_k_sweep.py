@@ -40,7 +40,7 @@ from run_bench import norm  # noqa: E402
 
 MODEL = "models/gemini-embedding-001"
 K_XET = [5, 10, 15, 20, 30]
-# 6 câu trượt của EXP-006 (mốc 20260824-214529-vector-0a32cdc) — luôn in chi tiết
+# 6 câu trượt của EXP-006 (mốc 20260824-214529-vector-5488e95) — luôn in chi tiết
 TRUOT_EXP006 = ["C02", "C03", "C04", "F06", "P01", "P02"]
 CACHE_PATH = BENCH_DIR / ".embed_cache.json"
 

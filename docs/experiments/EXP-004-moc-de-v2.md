@@ -11,9 +11,9 @@ thay vì dùng ngưỡng tạm.
 ## Điều kiện đo
 
 - **Bộ đề:** v2, 72 câu, đóng băng `2026-08-23` (`bench/questions.yaml`, commit
-  `68371df`) — `single_hop` 26, `multi_hop` 12, `cross_doc` 8, `overview` 6,
+  `badbab7`) — `single_hop` 26, `multi_hop` 12, `cross_doc` 8, `overview` 6,
   `out_of_scope` 15, `trap` 5.
-- **Code HEAD:** `68371df` cho cả hai service. Xác minh **không tin "Started"**:
+- **Code HEAD:** `badbab7` cho cả hai service. Xác minh **không tin "Started"**:
   `docker compose exec -T ingest-service sh -c 'grep -c "_merge_small" \
   .../markdown_loader.py'` → `3` (đúng kỳ vọng của bài học "image cũ không báo lỗi",
   xem EXP-003). Image được build lại (`docker compose build ingest-service
@@ -25,11 +25,11 @@ thay vì dùng ngưỡng tạm.
 - **Graph: giữ nguyên từ EXP-003, không nạp lại.** Xác minh bằng diff trực tiếp thay vì
   `git log --since` (lệnh đó kèm pathspec trả về nhiễu — in ra cả commit không đụng tới
   đường dẫn lọc, xem `git log --oneline --since=2026-08-18 -- services/ingest-service/src`
-  so với `git diff --name-only c6ffdb4 68371df -- services/ingest-service/src`, cách thứ
-  hai đáng tin hơn): `git diff --name-only c6ffdb4 68371df -- services/ingest-service/src`
-  → **rỗng thật** — không file nào trong `services/ingest-service/src` đổi từ `c6ffdb4`
-  (2026-08-05, commit ingest gần nhất) tới `68371df` (HEAD của mốc này). Commit `68371df`
-  chỉ sửa `bench/questions.yaml` (`git show --name-only 68371df`). Xác minh độc lập bằng
+  so với `git diff --name-only b552324 badbab7 -- services/ingest-service/src`, cách thứ
+  hai đáng tin hơn): `git diff --name-only b552324 badbab7 -- services/ingest-service/src`
+  → **rỗng thật** — không file nào trong `services/ingest-service/src` đổi từ `b552324`
+  (2026-08-05, commit ingest gần nhất) tới `badbab7` (HEAD của mốc này). Commit `badbab7`
+  chỉ sửa `bench/questions.yaml` (`git show --name-only badbab7`). Xác minh độc lập bằng
   đếm trực tiếp trên Neo4j đang chạy: `MATCH (n) RETURN count(n)` → **520**,
   `MATCH ()-[r]->() RETURN count(r)` → **482** — khớp chính xác con số EXP-003 ("520 node
   / 482 quan hệ"). Đồng nghĩa: **hai hệ trong mốc này dùng cùng một graph vật lý với
@@ -58,7 +58,7 @@ uv run --project services/chat-service python bench/run_bench.py --system graphr
 ## Kết quả — `no_retrieval` so với `graphrag` (đề v2, 72 câu)
 
 Cột `graphrag` lấy từ lượt đầu tiên trong ba lượt liền nhau (`20260823-123509-graphrag-
-68371df-EXP-004-moc-de-v2.json`) — xem mục biên nhiễu bên dưới để biết dao động qua ba
+badbab7-EXP-004-moc-de-v2.json`) — xem mục biên nhiễu bên dưới để biết dao động qua ba
 lượt.
 
 | Chỉ số | `no_retrieval` | `graphrag` | Chênh | Đọc |
@@ -134,9 +134,9 @@ nó thắng **0/6**, cả ba lần đo.
 Ba file, đúng thứ tự chạy (lượt 3 chạy cách lượt 2 khoảng 1,5 giờ do gián đoạn hạn mức
 API — xem mục "Lỗi hạ tầng" bên dưới; không sửa gì ở code/cấu hình giữa ba lượt):
 
-1. `20260823-123509-graphrag-68371df-EXP-004-moc-de-v2.json`
-2. `20260823-124705-graphrag-68371df-EXP-004-moc-de-v2.json`
-3. `20260823-142227-graphrag-68371df-EXP-004-moc-de-v2.json`
+1. `20260823-123509-graphrag-badbab7-EXP-004-moc-de-v2.json`
+2. `20260823-124705-graphrag-badbab7-EXP-004-moc-de-v2.json`
+3. `20260823-142227-graphrag-badbab7-EXP-004-moc-de-v2.json`
 
 Lệnh: `uv run --project services/chat-service python bench/run_bench.py --noise-band
 bench/results/20260823-123509-....json bench/results/20260823-124705-....json
@@ -275,13 +275,13 @@ ngày, hoặc dùng project/API key riêng cho từng lượt.
 - Phiên này (người tiếp quản) bắt đầu sau đó; `docker compose ps` phát hiện Docker daemon
   đã dừng hẳn (sự cố hạ tầng máy chủ cục bộ, không liên quan tới hạn mức API) — khởi động
   lại Docker Desktop, container tự phục hồi đúng trạng thái cũ (image build từ trước, cùng
-  code HEAD `68371df`, không build lại).
+  code HEAD `badbab7`, không build lại).
 - `14:11` — gửi một câu hỏi thăm dò tới `chat-service` (`POST /api/kg/chat`) để kiểm hạn
   mức: trả lời bình thường (không có `RESOURCE_EXHAUSTED`/429) → hạn mức đã hồi (ngày UTC
   mới, hoặc dự trữ 500 lượt/ngày mới được cấp lại).
 - `14:11` → `14:22:27` — chạy lại **nguyên** lệnh lượt `graphrag` 3, không sửa gì ở code,
   cấu hình, hay container so với lượt 1 và 2. Ghi file
-  `20260823-142227-graphrag-68371df-EXP-004-moc-de-v2.json` thành công, 71/72 câu có câu
+  `20260823-142227-graphrag-badbab7-EXP-004-moc-de-v2.json` thành công, 71/72 câu có câu
   trả lời thật (1 câu `C02` lỗi vận chuyển, dưới ngưỡng dừng).
 
 **Ghi nhận trung thực về "ba lượt liền nhau":** đúng nghĩa đen là "liền nhau" — không sửa

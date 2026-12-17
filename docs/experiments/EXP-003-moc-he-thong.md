@@ -94,7 +94,7 @@ Kéo theo hai điều cho việc chọn hướng tiếp theo:
 Cả hai đều cho ra con số trông hợp lệ, không cái nào báo lỗi.
 
 **Image Docker không phải code HEAD.** `docker compose up -d` dùng lại image có sẵn;
-`ingest-service` build 05/08, `chat-service` build 03/08 — trước cả `c6ffdb4`. Lượt nạp
+`ingest-service` build 05/08, `chat-service` build 03/08 — trước cả `b552324`. Lượt nạp
 đầu ra **480 chunk** thay vì 115 mới lộ ra. §8.1 đòi "code HEAD" nhưng không có bước
 build lại, nên mốc suýt đo code cũ 13–15 ngày.
 
