@@ -5,7 +5,7 @@ Lõi v4 = lõi v3 (cùng đường dẫn, cùng hash), bỏ phần nhiễu `nhie
 (không phụ thuộc ngày build), `kiem_corpus` xác minh thư mục corpus còn đúng manifest.
 
 Nội dung `bench/corpus_v4/` không commit (học liệu cá nhân); manifest commit.
-Spec: docs/superpowers/specs/2026-11-14-benchmark-v4-chatbot-design.md
+Spec: docs/design/2026-11-14-benchmark-v4-chatbot-design.md
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ import json
 import time
 from pathlib import Path
 
-from build_corpus_v3 import build, lech_manifest, quet
+from build_corpus_v3 import build, lech_manifest, quet, src_manifest
 
 BENCH_DIR = Path(__file__).resolve().parent
 NGUON: list[tuple[str, Path]] = [
@@ -66,7 +66,7 @@ def main() -> int:
     MANIFEST.write_text(json.dumps({
         "version": 4, "built_at": time.strftime("%Y-%m-%d"),
         "tong_file": len(entries), "tong_bytes": sum(e["bytes"] for e in entries),
-        "files": entries,
+        "files": src_manifest(entries),
     }, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"Corpus v4: {len(entries)} file, {sum(e['bytes'] for e in entries):,} bytes "
           f"→ {DICH}\nManifest: {MANIFEST}" + ("  (đã --update: corpus MỚI)" if lech else ""))

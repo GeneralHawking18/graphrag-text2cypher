@@ -31,7 +31,7 @@ ma trận 145 × 3072  ◄──────────────────
 **Input:** thư mục corpus (`CORPUS_PATH`), mỗi file là markdown.
 
 ```json
-{"corpus_root": "~/workspaces/study/mlops/docs/course", "so_file": 23}
+{"corpus_root": "bench/corpus_v4", "so_file": 23}
 ```
 
 **Xử lý:** `chunk_corpus()` — cắt theo ranh giới đoạn văn (dòng trống), gom đoạn tới

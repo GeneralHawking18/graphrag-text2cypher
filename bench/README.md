@@ -6,7 +6,7 @@ dùng gì là *kết quả* của việc tối ưu, không phải thứ thước
 
 > Mới đọc lần đầu? Bắt đầu từ [bản dễ hiểu](../docs/bench-cam-nang.md) — giải thích đề
 > thi, các chế độ chạy, và bảng xếp hạng bằng lời thường.
-> Ý định và quyết định thiết kế: [spec v4](../docs/superpowers/specs/2026-11-14-benchmark-v4-chatbot-design.md).
+> Ý định và quyết định thiết kế: [spec v4](../docs/design/2026-11-14-benchmark-v4-chatbot-design.md).
 
 Bộ đề (`questions.yaml`) không biết hệ nào đang trả lời. Hệ thống đến từ `adapters.py`;
 muốn đo một hệ mới thì thêm một adapter là so ngang được trên **cùng bộ đề, cùng cách

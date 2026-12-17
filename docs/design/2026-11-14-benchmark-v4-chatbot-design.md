@@ -1,7 +1,6 @@
 # Bench v4 — thước đo chatbot hỏi-đáp tài liệu
 
-**Ngày:** 2026-11-14 · **Trạng thái:** đã duyệt 2026-11-15 ·
-**Kế hoạch triển khai:** [2026-11-15-bench-v4.md](../plans/2026-11-15-bench-v4.md)
+**Ngày:** 2026-11-14 · **Trạng thái:** đã duyệt 2026-11-15
 
 Những chỗ đánh dấu **[QĐ người viết]** là quyết định của người viết spec, người dùng chưa
 chốt — bác được.
@@ -18,7 +17,7 @@ Bench v1–v3 lệch khỏi ý định đó ở năm chỗ, đều đo được 
 |---|---|
 | Mốc tối ưu không phải chatbot | 88,6% của v3 thuộc adapter `vector` tự chứa trong `bench/adapters.py`; chatbot thật (`services/chat-service`) chỉ được đo trên v2, đạt 15,8% |
 | Corpus không phải corpus của bài toán | v3 thêm 119 file nhiễu chỉ để làm cosine hụt; chatbot thật nạp 23 file |
-| Chỉ có câu tra dữ kiện một lượt, gõ sạch | 5/8 nhóm của [spec gốc](2026-08-12-benchmark-design.md) §6 chưa làm: nhiều lượt, gõ lỗi, có cấu trúc, mơ hồ, dẫn nguồn |
+| Chỉ có câu tra dữ kiện một lượt, gõ sạch | 5/8 nhóm của spec gốc (v1, không kèm repo) §6 chưa làm: nhiều lượt, gõ lỗi, có cấu trúc, mơ hồ, dẫn nguồn |
 | Con số tiêu đề giấu nhóm yếu | `answer_recall` chỉ tính `single_hop` + `multi_hop` (44/90 câu) |
 | Không có gì chống khớp đề | mọi câu trượt đều được đọc từng câu rồi sửa hệ theo đó |
 
@@ -91,7 +90,7 @@ Ba adapter sau **không được tối ưu** — chúng chỉ để đọc đi�
 sàn và trần.
 
 **Giao thức nạp cho `chatbot`** (bài học
-[image cũ](../../knowledge/image-cu-khong-bao-loi.md)):
+[image cũ](../knowledge/image-cu-khong-bao-loi.md)):
 
 - **Nạp một lần cho mỗi cấu hình, không nạp lại trước từng lượt đo.** Một cấu hình =
   một trạng thái code + tham số của `services/`. Mỗi lần cấu hình đổi: `docker compose
@@ -129,7 +128,7 @@ Tổng không kể `real`: 90 + 20 lượt + 10 + 10 + 8 + 24 = **162 đơn vị
 - Câu đếm phải yêu cầu kể tên ("có mấy loại, là những loại nào") và chấm trên **tên**,
   không chấm trên chữ số — "3" là chuỗi con của quá nhiều thứ.
 - Mọi `expect_*` chứa con số liệt kê đủ biến thể dấu ngàn (bài học
-  [chấm chuỗi](../../knowledge/cham-chuoi-phai-luong-bien-the-dinh-dang.md)).
+  [chấm chuỗi](../knowledge/cham-chuoi-phai-luong-bien-the-dinh-dang.md)).
 - `ambiguous`: câu thật sự thiếu đối tượng khi đứng một mình trong thread mới. Ba kết
   cục: **hỏi lại** (đạt), **từ chối** (không đạt, không tính là đoán), **đoán bừa** (tệ
   nhất). Dấu hiệu hỏi lại là một danh sách đóng như `ABSTAIN_MARKERS`.
@@ -294,7 +293,7 @@ Mở sau khi đề đóng băng, theo thủ tục `measured-improvement`.
 
 **Luật bão hoà:** khi `chatbot` đạt ≥ 95% của trần trên `holdout`, thước hết phân biệt —
 việc tiếp theo là đề v5, không phải đo tiếp
-([bài học](../../knowledge/diem-tuyet-doi-la-thuoc-het-do.md)).
+([bài học](../knowledge/diem-tuyet-doi-la-thuoc-het-do.md)).
 
 ## 10. Câu hỏi thật của người dùng
 

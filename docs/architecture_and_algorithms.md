@@ -90,7 +90,6 @@ Toàn bộ quá trình Ingestion không viết theo dạng hàm nối hàm (proc
 - `chat-service` dùng LangGraph state machine (`condense_question → generate_cypher → execute_cypher →
   synthesize_answer`) thay cho `GraphCypherQAChain`, với bộ nhớ hội thoại lưu persistent qua
   `langgraph-checkpoint-mongodb`, chặn ghi bằng keyword blocklist + Neo4j read transaction.
-- Xem chi tiết thiết kế tại `docs/superpowers/specs/2026-07-30-chatbot-microservices-design.md`.
 
 **Lưu ý quan trọng về `NEO4J_AUTH`:** Biến `NEO4J_AUTH` (dựng từ `NEO4J_USERNAME`/`NEO4J_PASSWORD`
 trong `.env`) chỉ được image `neo4j` áp dụng ở lần khởi tạo ĐẦU TIÊN của named volume `neo4j_data`.

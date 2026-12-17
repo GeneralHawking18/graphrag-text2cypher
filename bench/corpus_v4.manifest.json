@@ -5,139 +5,139 @@
  "tong_bytes": 394887,
  "files": [
   {
-   "src": "~/workspaces/study/mlops/docs/course/01-design/01-product-design.md",
+   "src": "mlops/docs/course/01-design/01-product-design.md",
    "dst": "01-design/01-product-design.md",
    "sha256": "a37217f29fda686ddddbbc21a45c7ff3c39793f7ed7e7932c1f6068c5f416ce5",
    "bytes": 7877
   },
   {
-   "src": "~/workspaces/study/mlops/docs/course/01-design/02-systems-design.md",
+   "src": "mlops/docs/course/01-design/02-systems-design.md",
    "dst": "01-design/02-systems-design.md",
    "sha256": "9f787cbcccf54076b365c4e8d656a9f91adb94420609cc47ba21e054adb88c71",
    "bytes": 15811
   },
   {
-   "src": "~/workspaces/study/mlops/docs/course/02-data/03-preparation.md",
+   "src": "mlops/docs/course/02-data/03-preparation.md",
    "dst": "02-data/03-preparation.md",
    "sha256": "f866634c97f73eaf395d2a41cee0f9f086835c1eaa7cbc625f83bca3637fdefd",
    "bytes": 6617
   },
   {
-   "src": "~/workspaces/study/mlops/docs/course/02-data/04-exploratory-data-analysis.md",
+   "src": "mlops/docs/course/02-data/04-exploratory-data-analysis.md",
    "dst": "02-data/04-exploratory-data-analysis.md",
    "sha256": "430a4e0974becc45d2f2cfcbe9f032b182fdcd54bffd06005bcf75b99d312be4",
    "bytes": 5562
   },
   {
-   "src": "~/workspaces/study/mlops/docs/course/02-data/05-preprocessing.md",
+   "src": "mlops/docs/course/02-data/05-preprocessing.md",
    "dst": "02-data/05-preprocessing.md",
    "sha256": "d5e82fee1daef56c5e94e62d5274d61344928a47c2306b2b7ea1c10aafb27135",
    "bytes": 20009
   },
   {
-   "src": "~/workspaces/study/mlops/docs/course/02-data/06-distributed-data.md",
+   "src": "mlops/docs/course/02-data/06-distributed-data.md",
    "dst": "02-data/06-distributed-data.md",
    "sha256": "34f6b3499e2fb2007b3da3656e94e71719cb555c93de8d46f014595080970f96",
    "bytes": 6760
   },
   {
-   "src": "~/workspaces/study/mlops/docs/course/03-model/07-training.md",
+   "src": "mlops/docs/course/03-model/07-training.md",
    "dst": "03-model/07-training.md",
    "sha256": "574a3d4146ba8c362a58ff38489b6fe8fe071f4e075902aebf27597c96c012d1",
    "bytes": 32677
   },
   {
-   "src": "~/workspaces/study/mlops/docs/course/03-model/08-experiment-tracking.md",
+   "src": "mlops/docs/course/03-model/08-experiment-tracking.md",
    "dst": "03-model/08-experiment-tracking.md",
    "sha256": "b11c51f3fb1b6c9dd6845e70708028c9756e70172769d2cf451d8567755e92a4",
    "bytes": 9459
   },
   {
-   "src": "~/workspaces/study/mlops/docs/course/03-model/09-tuning.md",
+   "src": "mlops/docs/course/03-model/09-tuning.md",
    "dst": "03-model/09-tuning.md",
    "sha256": "5e124ed7d30d69599ffc8908ad0d908cd55656cd08535488449d2a53ea966703",
    "bytes": 10623
   },
   {
-   "src": "~/workspaces/study/mlops/docs/course/03-model/10-evaluation.md",
+   "src": "mlops/docs/course/03-model/10-evaluation.md",
    "dst": "03-model/10-evaluation.md",
    "sha256": "7d3e830126acf00a8de6dbc8dd5fd74e8f13f64c8901c4a424d30a6b543bc3de",
    "bytes": 26624
   },
   {
-   "src": "~/workspaces/study/mlops/docs/course/03-model/11-serving.md",
+   "src": "mlops/docs/course/03-model/11-serving.md",
    "dst": "03-model/11-serving.md",
    "sha256": "46ac5ec48ebbd95afba13c9e4b064e00aae6ff8e0c8103b6e3b5bdc3094d0815",
    "bytes": 14713
   },
   {
-   "src": "~/workspaces/study/mlops/docs/course/04-developing/12-scripting.md",
+   "src": "mlops/docs/course/04-developing/12-scripting.md",
    "dst": "04-developing/12-scripting.md",
    "sha256": "f3e6e252166dc0663b7bf8cdeca3edb025b02dc97009d82499dda325256947e8",
    "bytes": 9993
   },
   {
-   "src": "~/workspaces/study/mlops/docs/course/04-developing/13-cli.md",
+   "src": "mlops/docs/course/04-developing/13-cli.md",
    "dst": "04-developing/13-cli.md",
    "sha256": "c59f6b1da4a173d29067bea2b2c4113b025ac54f4a1fc4ad0b695338faf2fa9f",
    "bytes": 6915
   },
   {
-   "src": "~/workspaces/study/mlops/docs/course/05-utilities/14-logging.md",
+   "src": "mlops/docs/course/05-utilities/14-logging.md",
    "dst": "05-utilities/14-logging.md",
    "sha256": "4c455c942593e618eeae673a74a18b3286941171d503cabc569261b8cdab981e",
    "bytes": 13885
   },
   {
-   "src": "~/workspaces/study/mlops/docs/course/05-utilities/15-documentation.md",
+   "src": "mlops/docs/course/05-utilities/15-documentation.md",
    "dst": "05-utilities/15-documentation.md",
    "sha256": "c821dc88c032e1d76fa3dac9c6ab077302121e2c25ccf8a52b34d1d03a0d9136",
    "bytes": 10293
   },
   {
-   "src": "~/workspaces/study/mlops/docs/course/05-utilities/16-styling.md",
+   "src": "mlops/docs/course/05-utilities/16-styling.md",
    "dst": "05-utilities/16-styling.md",
    "sha256": "44a482b9740ba66a85336dc45d2780f4994e022acaf765a6cdf9adcb116e319a",
    "bytes": 7814
   },
   {
-   "src": "~/workspaces/study/mlops/docs/course/05-utilities/17-pre-commit.md",
+   "src": "mlops/docs/course/05-utilities/17-pre-commit.md",
    "dst": "05-utilities/17-pre-commit.md",
    "sha256": "3ee16df2caabc7c2276f0ec60c9766f814776e240306581d57e31e8a5f56e1a2",
    "bytes": 7631
   },
   {
-   "src": "~/workspaces/study/mlops/docs/course/06-testing/18-testing.md",
+   "src": "mlops/docs/course/06-testing/18-testing.md",
    "dst": "06-testing/18-testing.md",
    "sha256": "f938fd967332276f11bedb8dd26cb1804dcf16b830c4ffc4bea3b2a6793d8a7d",
    "bytes": 40363
   },
   {
-   "src": "~/workspaces/study/mlops/docs/course/07-reproducibility/19-versioning.md",
+   "src": "mlops/docs/course/07-reproducibility/19-versioning.md",
    "dst": "07-reproducibility/19-versioning.md",
    "sha256": "a1b807666f3a2c3465837513a98235c15116a7f32ce045d87a485467cafd1eb8",
    "bytes": 5735
   },
   {
-   "src": "~/workspaces/study/mlops/docs/course/08-production/20-jobs-and-services.md",
+   "src": "mlops/docs/course/08-production/20-jobs-and-services.md",
    "dst": "08-production/20-jobs-and-services.md",
    "sha256": "0188653ce09d3dc1b9e97fde8f9b124d17edc00d13d68b1c688eb0a7efaab2c2",
    "bytes": 21116
   },
   {
-   "src": "~/workspaces/study/mlops/docs/course/08-production/21-cicd.md",
+   "src": "mlops/docs/course/08-production/21-cicd.md",
    "dst": "08-production/21-cicd.md",
    "sha256": "dcbb9c1f0a79664d27292405defdfa2724f823c3c1c7bead4bba4ad1b4c878c5",
    "bytes": 18782
   },
   {
-   "src": "~/workspaces/study/mlops/docs/course/08-production/22-monitoring.md",
+   "src": "mlops/docs/course/08-production/22-monitoring.md",
    "dst": "08-production/22-monitoring.md",
    "sha256": "eb08a863325f85c45cb8bcc72ad79b5015f78fb11f1ddbe73721a918f36dad6a",
    "bytes": 48443
   },
   {
-   "src": "~/workspaces/study/mlops/docs/course/08-production/23-data-engineering.md",
+   "src": "mlops/docs/course/08-production/23-data-engineering.md",
    "dst": "08-production/23-data-engineering.md",
    "sha256": "898edba62d150c465f6c3b0f3e30e114c3b2b66451f30ace320b04888d03362d",
    "bytes": 47185

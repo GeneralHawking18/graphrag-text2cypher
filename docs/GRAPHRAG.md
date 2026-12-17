@@ -4,7 +4,7 @@
 > [mục 6](#6-nguồn), hoặc từ phép đo trên chính repo này (được ghi rõ là "đo tại repo").
 > Chỗ nào tôi chưa kiểm chứng thì có ghi "chưa kiểm chứng".
 >
-> Thuật ngữ tiếng Anh không dịch: xem [từ điển thuật ngữ](superpowers/THUAT-NGU.md).
+> Thuật ngữ tiếng Anh không dịch: xem [từ điển thuật ngữ](THUAT-NGU.md).
 
 ## 1. GraphRAG là gì, và tại sao có hai họ
 

@@ -8,7 +8,7 @@ Chiều ngược lại cũng đo được: quan hệ mà chỉ bản cửa sổ 
 một-cửa-sổ bỏ sót do loãng chú ý.
 
 CHẾ ĐỘ `--extract` + `--resolve` — đo cạnh rơi im lặng (EXP-002, bất biến I1/I3/I7 của
-[spec ingest-01](../../docs/superpowers/specs/2026-08-12-ingest-01-lam-sach-design.md)).
+spec ingest-01 — đặc tả này không kèm repo; tóm tắt ở docs/experiments/EXP-002-entity-id-exact-match.md).
 
 Vì sao phải thêm chế độ mới thay vì dùng `orphan_pct` của `--sweep`: §8.3 của spec chỉ
 định dùng lại script này và không viết code đo mới, nhưng `orphan_pct` KHÔNG mang ngữ
@@ -55,11 +55,13 @@ from src.features.knowledge_graph.infrastructure.document_loaders.markdown_loade
     LocalMarkdownLoader,
 )
 
-DOC = os.environ.get(
-    "BENCH_DOC", "~/workspaces/study/mlops/docs/course/01-design/01-product-design.md"
+# Corpus nằm ngoài repo (`CORPUS_PATH`); bỏ trống thì dùng `bench/corpus_v4/` (23 file lõi,
+# dựng bằng `bench/build_corpus_v4.py`).
+CORPUS = os.environ.get("CORPUS_PATH") or os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "bench", "corpus_v4"
 )
+DOC = os.environ.get("BENCH_DOC") or os.path.join(CORPUS, "01-design", "01-product-design.md")
 MODEL = os.environ.get("BENCH_MODEL", "google_genai:gemma-4-31b-it")
-CORPUS = os.environ.get("CORPUS_PATH", "~/workspaces/study/mlops/docs/course")
 
 # Số chunk hỏng liên tiếp đủ để kết luận là hết hạn mức chứ không phải lỗi lẻ.
 _MAX_CONSECUTIVE_FAILURES = 5

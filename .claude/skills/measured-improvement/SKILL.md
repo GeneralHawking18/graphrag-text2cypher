@@ -12,8 +12,6 @@ description: >
 Không có cặp số trước–sau thì không được gọi là cải tiến. Thủ tục này bắt buộc cho mọi
 thay đổi nhằm làm hệ tốt lên.
 
-Đặc tả đầy đủ: `docs/superpowers/specs/2026-08-16-measured-improvement-design.md`
-
 ## Tám bước
 
 Tạo một todo cho mỗi bước và làm theo thứ tự.

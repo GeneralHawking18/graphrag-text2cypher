@@ -1,6 +1,6 @@
 # Từ điển thuật ngữ
 
-Giải thích các từ tiếng Anh dùng trong `docs/superpowers/`. Mỗi mục cố gắng kèm một ví
+Giải thích các từ tiếng Anh dùng trong `docs/` (nhất là `docs/design/` và `docs/GRAPHRAG.md`). Mỗi mục cố gắng kèm một ví
 dụ **có thật trong repo này** thay vì định nghĩa chung chung.
 
 ---

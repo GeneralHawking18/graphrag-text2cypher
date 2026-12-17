@@ -40,9 +40,11 @@ from pydantic import BaseModel, Field
 # chế mà service dùng khi chạy local.
 from src.core.config import settings  # noqa: F401
 
-DOC = os.environ.get(
-    "BENCH_DOC", "~/workspaces/study/mlops/docs/course/03-model/08-experiment-tracking.md"
+# Mặc định lấy một file của corpus (`CORPUS_PATH`, bỏ trống thì `bench/corpus_v4/`).
+_CORPUS = os.environ.get("CORPUS_PATH") or os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "bench", "corpus_v4"
 )
+DOC = os.environ.get("BENCH_DOC") or os.path.join(_CORPUS, "03-model", "08-experiment-tracking.md")
 MODEL = os.environ.get("BENCH_MODEL", "google_genai:gemini-3.6-flash")
 IDS_FILE = os.environ.get("BENCH_IDS", "/tmp/ids.txt")
 MAX_CHUNKS = int(os.environ.get("BENCH_MAX_CHUNKS", "4"))

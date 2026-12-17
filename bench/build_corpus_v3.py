@@ -8,7 +8,9 @@ manifest là LỖI, chỉ `--update` khi chấp nhận đây là một corpus M�
 đo trên corpus cũ hết so được, phải chạy lại mốc).
 
 Nội dung `bench/corpus_v3/` không commit (2MB học liệu cá nhân); manifest commit.
-Spec: docs/superpowers/specs/2026-08-26-bench-v3-design.md
+Trường `src` trong manifest ghi tương đối với `~/workspaces/study` (chỉ để tra nguồn;
+việc đối chiếu corpus chỉ dùng `dst` và `sha256`).
+Kết quả và bối cảnh: docs/experiments/EXP-008-moc-de-v3.md
 """
 from __future__ import annotations
 
@@ -62,6 +64,19 @@ def quet(nguon: list[tuple[str, Path]]) -> list[dict]:
     return entries
 
 
+def src_manifest(entries: list[dict]) -> list[dict]:
+    """Bản ghi cho manifest: `src` tương đối với `_STUDY`, không lộ đường dẫn tuyệt đối của máy."""
+    out = []
+    for e in entries:
+        src = Path(e["src"])
+        try:
+            src_rel = str(src.relative_to(_STUDY))
+        except ValueError:
+            src_rel = src.name
+        out.append({**e, "src": src_rel})
+    return out
+
+
 def lech_manifest(entries: list[dict], manifest_path: Path) -> str | None:
     """Nguồn hiện tại có lệch với manifest đã đóng băng không. None = chưa có/khớp."""
     if not manifest_path.exists():
@@ -102,7 +117,7 @@ def main() -> int:
     MANIFEST.write_text(json.dumps({
         "version": 3, "built_at": time.strftime("%Y-%m-%d"),
         "tong_file": len(entries), "tong_bytes": sum(e["bytes"] for e in entries),
-        "files": entries,
+        "files": src_manifest(entries),
     }, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"Corpus v3: {len(entries)} file, {sum(e['bytes'] for e in entries):,} bytes "
           f"→ {DICH}\nManifest: {MANIFEST}" + ("  (đã --update: corpus MỚI)" if lech else ""))

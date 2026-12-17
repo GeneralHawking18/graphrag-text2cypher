@@ -2,9 +2,8 @@
 
 Tài liệu này giải thích bộ đo bằng lời thường, cho người mới đọc lần đầu. Bản kỹ thuật
 đầy đủ: [`bench/README.md`](../bench/README.md) · đặc tả:
-[v4](superpowers/specs/2026-11-14-benchmark-v4-chatbot-design.md) (hiện hành),
-[v1](superpowers/specs/2026-08-12-benchmark-design.md),
-[v2](superpowers/specs/2026-08-21-benchmark-v2-design.md) · kết quả từng lần đo:
+[v4](design/2026-11-14-benchmark-v4-chatbot-design.md) (hiện hành; đặc tả v1–v3 không
+kèm repo) · kết quả từng lần đo:
 [sổ thí nghiệm](experiments/README.md).
 
 ## Benchmark là gì, để làm gì

@@ -56,7 +56,7 @@ def test_rejects_apoc_write_procedures_and_load_csv(cypher):
 # tầng cấu hình Neo4j, không phải ở đây. Test tồn tại để ghi nhận giới hạn — nếu ai
 # đọc luật trên rồi tưởng nó an toàn thì những test này nói ngược lại.
 #
-# Chi tiết: docs/superpowers/specs/2026-08-01-cypher-trust-boundary-problem.md
+# Chi tiết: docs/design/2026-08-01-cypher-trust-boundary-problem.md
 
 
 @pytest.mark.parametrize(

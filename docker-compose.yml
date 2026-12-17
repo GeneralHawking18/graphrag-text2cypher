@@ -105,9 +105,8 @@ services:
       context: services/chat-service
     restart: unless-stopped
     ports:
-      # Canonical default 8002; on this dev machine an unrelated container
-      # (another-local-container) already holds host 8002, so this is
-      # overridable the same way as the neo4j/mongodb ports above.
+      # Canonical default 8002; overridable the same way as the neo4j/mongodb
+      # ports above in case another local container already holds host 8002.
       - "${CHAT_SERVICE_PORT:-8002}:8000"
     environment:
       - NEO4J_URI=bolt://neo4j:7687

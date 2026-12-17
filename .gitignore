@@ -8,9 +8,12 @@ wheels/
 
 # Virtual environments
 .venv
+venv/
 
 # Environment variables / secrets
 .env
+.env.*
+!.env.example
 
 # Subagent-driven-development workspace (per-plan scratch, never committed)
 .superpowers/
@@ -25,3 +28,9 @@ bench/corpus_v3/
 bench/corpus_v4/
 bench/.judge_cache.json
 bench/.judge_cache.json.*
+
+# Tool caches / OS files
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.DS_Store

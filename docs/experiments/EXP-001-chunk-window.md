@@ -11,8 +11,8 @@ vì biên). Ba chỉ số khách quan không cần mốc: tỉ lệ cạnh mồ 
 vựng đóng, số id gần trùng.
 
 **Trạng thái:** chưa có số nào được ghi lại. Thí nghiệm chạy trước khi có thủ tục này;
-kết quả in ra terminal rồi mất — đây chính là vấn đề mà
-[thiết kế](../superpowers/specs/2026-08-16-measured-improvement-design.md) §1 mô tả.
+kết quả in ra terminal rồi mất — đây chính là vấn đề mà thủ tục
+[cải tiến có đo](../../.claude/skills/measured-improvement/SKILL.md) sinh ra để chặn.
 
 **Việc tiếp theo:** chạy lại `bench_chunk_model.py`, điền bảng trước–sau vào đây. Nếu
 kết quả dẫn tới đổi `chunk_size` trong code chính thì phải xác nhận bằng mức B trước khi
