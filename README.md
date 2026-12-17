@@ -117,7 +117,7 @@ uv run --project services/chat-service python bench/run_bench.py --system no_ret
 
 - **Code**: MIT, see [`LICENSE`](LICENSE).
 - **Corpus**: a Vietnamese translation of the [Made With ML](https://github.com/GokuMohandas/Made-With-ML) MLOps course by Goku Mohandas. It is not included. `bench/questions.yaml`, the experiment notes and the files in `bench/results/` contain short quotes from it, used as grading evidence. The upstream repository is MIT licensed. Attribution is in [`NOTICE.md`](NOTICE.md).
-- The v3 manifest also lists file names from some of my own study notes, which were used only as distractor documents. Their contents are not included.
+- The v3 corpus also used some of my own study notes as distractor documents. The notes are not included, but their file names appear in the v3 manifest. EXP-008 and the system answers in the three v3 vector result files contain short excerpts or paraphrases of them.
 
 ## Status
 
